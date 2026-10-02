@@ -177,7 +177,7 @@ describe('utils.project', () => {
       const result = checkGenerateLocation(path.join(projectDir, 'apps', 'plugins'));
 
       expect(result.error).toBeUndefined();
-      expect(result.project?.root).toBe(path.join(projectDir, 'apps', 'plugins'));
+      expect(result.monorepoRoot).toBe(path.join(projectDir, 'apps', 'plugins'));
     });
 
     it('allows generating in a create-plugin monorepo', () => {
@@ -187,7 +187,7 @@ describe('utils.project', () => {
       const result = checkGenerateLocation(projectDir);
 
       expect(result.error).toBeUndefined();
-      expect(result.project?.root).toBe(projectDir);
+      expect(result.monorepoRoot).toBe(projectDir);
     });
   });
 
