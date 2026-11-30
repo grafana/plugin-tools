@@ -610,6 +610,14 @@ func main() {
       expect(goMod).toContain('require github.com/grafana/grafana-plugin-sdk-go v0.285.0');
     });
 
+    it('does not add a require for the plugin package, which ships in the root module', () => {
+      const context = createAppContext({ hasBackend: true });
+
+      const result = appSdk(context);
+
+      expect(result.getFile('go.mod') ?? '').not.toContain('github.com/grafana/grafana-app-sdk/plugin');
+    });
+
     it('does not duplicate the go.mod dependency on a re-run', () => {
       const context = createAppContext({ hasBackend: true });
       appSdk(context);
