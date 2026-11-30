@@ -54,7 +54,7 @@
     "express": "5.3.0",
     "github-slugger": "2.0.0",
     "hast-util-to-html": "9.0.7",
-    "marked": "16.3.0",
+    "marked": "16.4.2",
     "minimist": "1.2.8",
     "xss": "1.0.17"
   },
