@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { join, relative, dirname, normalize } from 'node:path';
-import GithubSlugger from 'github-slugger';
+import { createHeadingSlugger } from '@grafana/plugin-docs-parser';
 import { type Diagnostic, type ValidationInput, Rule } from '../types.js';
 import {
   decodeRefPath,
@@ -22,12 +22,11 @@ const SKIP_URL_RE = /^(https?:\/\/|mailto:|tel:|data:|javascript:|vbscript:)/i;
 const HEADING_RE = /^(#{2,6})\s+(.+)$/;
 
 /**
- * Extracts heading anchor IDs from markdown content using github-slugger
- * (same algorithm as rehype-slug in the parser).
+ * Extracts heading anchor IDs from markdown content with the parser's slugger, so they match the IDs in the manifest.
  */
 function extractHeadingIds(content: string): Set<string> {
   const ids = new Set<string>();
-  const slugger = new GithubSlugger();
+  const slug = createHeadingSlugger();
   const lines = content.split('\n');
   const codeLines = getCodeBlockLines(content);
 
@@ -44,7 +43,10 @@ function extractHeadingIds(content: string): Set<string> {
         .replace(/`([^`]+)`/g, '$1') // inline code
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
         .trim();
-      ids.add(slugger.slug(text));
+      const id = slug(text);
+      if (id) {
+        ids.add(id);
+      }
     }
   }
 

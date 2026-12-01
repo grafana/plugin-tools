@@ -5,8 +5,13 @@ import { watch } from 'chokidar';
 import createDebug from 'debug';
 import { marked } from 'marked';
 import xss, { type IWhiteList } from 'xss';
-import Slugger from 'github-slugger';
-import { parseMarkdown, type Manifest, type Page, type SnippetValues } from '@grafana/plugin-docs-parser';
+import {
+  createHeadingSlugger,
+  parseMarkdown,
+  type Manifest,
+  type Page,
+  type SnippetValues,
+} from '@grafana/plugin-docs-parser';
 import { toHtml } from 'hast-util-to-html';
 import { scanDocsFolder } from '../scanner.js';
 import { validate } from '../validation/engine.js';
@@ -353,7 +358,7 @@ interface ReadmeResult {
 // renderer that slugs h2/h3 ids like the docs parser does and collects them for the "on this
 // page" rail. we skip h1 since the readme's title heading isn't a real on-page section.
 function renderReadme(source: string): ReadmeResult {
-  const slugger = new Slugger();
+  const slug = createHeadingSlugger();
   const headings: NavHeading[] = [];
 
   const renderer = new marked.Renderer();
@@ -363,9 +368,12 @@ function renderReadme(source: string): ReadmeResult {
     // plain text from the tokens, so `code` or **bold** in a heading doesn't leak markdown into the rail
     const label = textParser.parseInline(tokens, textParser.textRenderer);
     if (depth === 2 || depth === 3) {
-      const id = slugger.slug(label);
-      headings.push({ id, text: label, level: depth });
-      return `<h${depth} id="${escapeAttr(id)}">${inner}</h${depth}>\n`;
+      const id = slug(label);
+      if (id) {
+        headings.push({ id, text: label, level: depth });
+        return `<h${depth} id="${escapeAttr(id)}">${inner}</h${depth}>\n`;
+      }
+      return `<h${depth}>${inner}</h${depth}>\n`;
     }
     return `<h${depth}>${inner}</h${depth}>\n`;
   };

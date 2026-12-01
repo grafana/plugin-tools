@@ -284,11 +284,20 @@ describe('checkCrossFile', () => {
 
     it('should resolve duplicate heading slugs with suffix', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
-      // github-slugger appends -1 for the second occurrence of the same heading
+      // the second occurrence of the same heading gets -1
       await writeFile(join(tmp, 'index.md'), md('## Setup\n\n## Setup\n\n[first](#setup)\n[second](#setup-1)'));
 
       const findings = await checkCrossFile(input(tmp));
       expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should use the ids the manifest has for non-ASCII headings', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md('## Über uns\n\n[ok](#ber-uns)\n[not in the manifest](#über-uns)'));
+
+      const findings = (await checkCrossFile(input(tmp))).filter((f) => f.rule === Rule.AnchorLinksResolve);
+      expect(findings).toHaveLength(1);
+      expect(findings[0].detail).toContain('über-uns');
     });
   });
 });
