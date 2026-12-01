@@ -38,7 +38,7 @@ describe('checkRequiredSections', () => {
       'Section "Provision the data source" is missing',
       'Section "Query examples" is missing',
     ]);
-    expect(findings.every((f) => f.rule === Rule.RequiredSections && f.severity === 'warning')).toBe(true);
+    expect(findings.every((f) => f.rule === Rule.RequiredSections && f.severity === 'error')).toBe(true);
     expect(findings.map((f) => f.file)).toEqual(['configure.md', 'configure.md', 'query-editor.md']);
   });
 

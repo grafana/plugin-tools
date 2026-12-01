@@ -60,7 +60,7 @@ export async function checkRequiredSections(input: ValidationInput): Promise<Dia
       if (!ids.has(id)) {
         diagnostics.push({
           rule: Rule.RequiredSections,
-          severity: 'warning',
+          severity: 'error',
           file,
           title: `Section "${heading}" is missing`,
           detail: `Add an H2 or H3 heading "${heading}" to ${file}, outside any collapsed block. Plugins of type "${input.pluginType}" keep this section under a fixed heading, so users and agents can link to it as "#${id}" in every plugin. If the heading is already there, another heading on the page with the same text, such as one in a collapsed block or an H4, is taking that ID first.`,
