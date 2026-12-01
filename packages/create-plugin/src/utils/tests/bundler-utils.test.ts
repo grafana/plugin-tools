@@ -49,4 +49,13 @@ describe('templates / .config/bundler/utils.ts', () => {
     expect(getConfigDir()).toBe(path.join(projectRoot, '.config'));
     expect(getCPConfigVersion()).toBe('7.12.0');
   });
+
+  it('reports an unknown version, as a string, when no .cprc.json can be found', async () => {
+    const emptyDir = fs.mkdtempSync(path.join(tmpObj.name, 'empty-'));
+    vi.spyOn(process, 'cwd').mockReturnValue(emptyDir);
+    const { getCPConfigVersion, getConfigDir } = await importBundlerUtils();
+
+    expect(getConfigDir()).toBe(path.join(emptyDir, '.config'));
+    expect(getCPConfigVersion()).toBe('unknown');
+  });
 });

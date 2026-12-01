@@ -57,7 +57,7 @@ export function getConfigDir() {
 
 export function getCPConfigVersion() {
   const cprcJson = path.join(getConfigDir(), '.cprc.json');
-  return fs.existsSync(cprcJson) ? loadJson(cprcJson).version : { version: 'unknown' };
+  return fs.existsSync(cprcJson) ? loadJson(cprcJson).version : 'unknown';
 }
 
 export function hasReadme() {
