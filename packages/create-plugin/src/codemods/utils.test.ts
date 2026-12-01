@@ -17,6 +17,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import which from 'which';
 import { output } from '../utils/utils.console.js';
 import { getPackageManagerWithFallback } from '../utils/utils.packageManager.js';
@@ -28,6 +29,11 @@ vi.mock(import('node:child_process'), async (importOriginal) => ({
 }));
 
 // codemods run under `update` or `add`. Without a command, the config would use generate's defaults
+vi.mock(import('node:module'), async (importOriginal) => {
+  const originalModule = await importOriginal();
+  return { ...originalModule, createRequire: vi.fn(originalModule.createRequire) };
+});
+
 vi.mock(import('../utils/utils.cli.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   commandName: 'add',
@@ -145,6 +151,20 @@ describe('utils', () => {
       flushChanges(context);
       expect(readFileSync(join(tmpDir, 'file.json'), 'utf-8')).toBe('[{ "foo": "bar", "baz": "qux" }]\n');
       expect(readFileSync(join(tmpDir, 'file.txt'), 'utf-8')).toBe("file which isn't supported");
+    });
+
+    it('should leave files unformatted when prettier cannot be resolved', async () => {
+      const unresolvable = () => {
+        throw new Error("Cannot find module 'prettier'");
+      };
+      vi.mocked(createRequire).mockReturnValueOnce({ resolve: unresolvable } as unknown as NodeJS.Require);
+      const context = new Context(tmpDir);
+      context.addFile('file.json', '[{"foo":"bar", "baz": "qux"}]');
+
+      await expect(formatFiles(context)).resolves.toBeUndefined();
+      flushChanges(context);
+
+      expect(readFileSync(join(tmpDir, 'file.json'), 'utf-8')).toBe('[{"foo":"bar", "baz": "qux"}]');
     });
   });
 
