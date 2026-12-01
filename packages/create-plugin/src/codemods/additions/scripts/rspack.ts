@@ -8,6 +8,7 @@ import { getTemplateData } from '../../../utils/utils.templates.js';
 import {
   additionsDebug,
   addDependenciesToPackageJson,
+  isScaffoldedBundlerWrapper,
   readJsonFile,
   removeDependenciesFromPackageJson,
   renderTemplate,
@@ -133,8 +134,6 @@ const ROOT_CONFIG_EXTENSIONS = ['ts', 'js', 'cjs', 'mjs', 'cts', 'mts'];
 
 const CONFIG_PACKAGE_JSON_PATH = '.config/package.json';
 const ROOT_RSPACK_WRAPPER_PATH = 'rspack.config.ts';
-const SCAFFOLDED_WEBPACK_WRAPPER_PATTERN =
-  /^export \{ default \} from ['"]@grafana\/create-plugin-configs\/webpack['"];?$/;
 
 // the .config workspace package exports one bundler config, so it is rendered again to export rspack's
 function renderConfigPackageJson(context: Context): void {
@@ -144,16 +143,6 @@ function renderConfigPackageJson(context: Context): void {
 
   const rendered = renderTemplate(resolveTemplatePath('.config/_package.json'), false, getRspackTemplateData(context));
   context.updateFile(CONFIG_PACKAGE_JSON_PATH, rendered);
-}
-
-// the webpack.config.ts that create-plugin scaffolds in the plugin root only re-exports the shared config
-function isScaffoldedWebpackWrapper(content: string): boolean {
-  const codeLines = content
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('//'));
-
-  return codeLines.length === 1 && SCAFFOLDED_WEBPACK_WRAPPER_PATTERN.test(codeLines[0]);
 }
 
 // a root webpack config means the plugin extends the build. the stub makes the build fail loudly
@@ -171,7 +160,7 @@ function addRootRspackConfigStub(context: Context): string[] {
   );
 
   // nothing to port when the root config is the scaffolded wrapper, so it moves to rspack along with .config
-  if (isScaffoldedWebpackWrapper(context.getFile(rootWebpackConfig) ?? '')) {
+  if (isScaffoldedBundlerWrapper(context.getFile(rootWebpackConfig) ?? '', 'webpack')) {
     context.deleteFile(rootWebpackConfig);
     if (!existingRootRspackConfig) {
       renderTemplateFiles(context, [ROOT_RSPACK_WRAPPER_PATH], false);

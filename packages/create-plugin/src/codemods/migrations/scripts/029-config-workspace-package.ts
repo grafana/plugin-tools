@@ -4,7 +4,7 @@ import { applyEdits, modify, parse } from 'jsonc-parser';
 import * as recast from 'recast';
 import { parseDocument } from 'yaml';
 import type { Context } from '../../context.js';
-import { migrationsDebug } from '../../utils.js';
+import { isScaffoldedBundlerWrapper, migrationsDebug } from '../../utils.js';
 import { parseAsTypescript, printAST } from '../../utils.ast.js';
 import { renderHandlebarsTemplate } from '../../../utils/utils.handlebars.js';
 
@@ -211,7 +211,7 @@ function rewriteWrappers(context: Context) {
 }
 
 // Points scripts that still run the bundler config inside .config at a plugin-root wrapper instead.
-function useBundlerWrapper(context: Context, packageJson: PackageJson, bundler: Bundler): PackageJson {
+function useBundlerWrapper(context: Context, packageJson: PackageJson, bundler: Bundler, notes: string[]): PackageJson {
   const configPath = `./.config/${bundler}/${bundler}.config.ts`;
   const wrapperPath = `${bundler}.config.ts`;
   const scripts = { ...(packageJson.scripts ?? {}) };
@@ -228,14 +228,23 @@ function useBundlerWrapper(context: Context, packageJson: PackageJson, bundler: 
     return packageJson;
   }
 
-  if (!context.doesFileExist(wrapperPath)) {
+  if (context.doesFileExist(wrapperPath)) {
+    // The scripts never used this file, so pointing them at something that is not the scaffolded wrapper
+    // would change what gets built.
+    if (!isScaffoldedBundlerWrapper(context.getFile(wrapperPath) ?? '', bundler)) {
+      notes.push(
+        `${wrapperPath} already exists, but your scripts do not use it, so they were left calling ${configPath}. Point them at ./${wrapperPath} once it is ready to be the entry point.`
+      );
+      return packageJson;
+    }
+  } else {
     context.addFile(wrapperPath, readFileSync(templatePath(wrapperPath), 'utf-8'));
   }
 
   return { ...packageJson, scripts };
 }
 
-function allowYarn1WorkspaceRootCommands(context: Context) {
+function allowYarn1WorkspaceRootCommands(context: Context, notes: string[]) {
   const existing = context.doesFileExist(YARN1_RC) ? (context.getFile(YARN1_RC) ?? '') : undefined;
   const existingLines = (existing ?? '').split('\n').map((line) => line.trim());
   const missingOptions = YARN1_WORKSPACE_ROOT_OPTIONS.filter((option) => !existingLines.includes(option));
@@ -252,17 +261,17 @@ function allowYarn1WorkspaceRootCommands(context: Context) {
     }
   }
 
-  context.setMessage({
-    level: 'warning',
-    title: 'Yarn 1 is no longer supported for new plugins.',
-    body: [
-      `The update was applied, and ${YARN1_RC} now lets "yarn add" and "yarn remove" run in the plugin root.`,
-      'Consider moving to npm, pnpm or Yarn Berry.',
-    ],
-  });
+  notes.push(
+    `Yarn 1 is no longer supported for new plugins. The update was applied, and ${YARN1_RC} now lets "yarn add" and "yarn remove" run in the plugin root. Consider moving to npm, pnpm or Yarn Berry.`
+  );
 }
 
-function declareWorkspace(context: Context, packageJson: PackageJson, packageManager: PackageManager): PackageJson {
+function declareWorkspace(
+  context: Context,
+  packageJson: PackageJson,
+  packageManager: PackageManager,
+  notes: string[]
+): PackageJson {
   const entries: Record<string, unknown> = {};
   // Yarn 1 only allows workspaces in private packages. The other package managers don't care, so an explicit value stays.
   if (packageManager === 'yarn1' || packageJson.private === undefined) {
@@ -282,7 +291,7 @@ function declareWorkspace(context: Context, packageJson: PackageJson, packageMan
   }
 
   if (packageManager === 'yarn1') {
-    allowYarn1WorkspaceRootCommands(context);
+    allowYarn1WorkspaceRootCommands(context, notes);
   }
 
   if (packageManager === 'pnpm') {
@@ -341,11 +350,20 @@ export default function migrate(context: Context) {
     })
   );
 
-  packageJson = declareWorkspace(context, packageJson, packageManager);
-  packageJson = useBundlerWrapper(context, packageJson, bundler);
+  const notes: string[] = [];
+  packageJson = declareWorkspace(context, packageJson, packageManager, notes);
+  packageJson = useBundlerWrapper(context, packageJson, bundler, notes);
   context.updateFile('package.json', JSON.stringify(packageJson, null, 2) + '\n');
 
   rewriteWrappers(context);
+
+  if (notes.length > 0) {
+    context.setMessage({
+      level: 'warning',
+      title: 'Turned .config into a workspace package, with some notes.',
+      body: notes,
+    });
+  }
 
   return context;
 }

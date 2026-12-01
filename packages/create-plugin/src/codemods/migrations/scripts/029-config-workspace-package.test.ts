@@ -172,7 +172,7 @@ describe('029-config-workspace-package', () => {
         const context = migrate(createLegacyPlugin({}, { 'yarn.lock': '' }));
 
         expect(context.getMessage()?.level).toBe('warning');
-        expect(context.getMessage()?.title).toContain('Yarn 1');
+        expect(context.getMessage()?.body?.join('\n')).toContain('Yarn 1 is no longer supported');
       });
 
       it('keeps the existing .yarnrc content and only adds the missing options', () => {
@@ -197,6 +197,38 @@ describe('029-config-workspace-package', () => {
 
         expect(context.doesFileExist('.yarnrc')).toBe(false);
       });
+    });
+  });
+
+  describe('an existing root bundler config', () => {
+    const SCAFFOLDED_WEBPACK_WRAPPER = `// Webpack configuration provided by Grafana scaffolding.
+export { default } from '${CONFIG_PACKAGE}/webpack';
+`;
+
+    it('is used by the scripts when it is the scaffolded wrapper', () => {
+      const context = migrate(createLegacyPlugin({}, { 'webpack.config.ts': SCAFFOLDED_WEBPACK_WRAPPER }));
+
+      expect(readPackageJson(context).scripts.build).toBe('webpack -c ./webpack.config.ts --env production');
+    });
+
+    it('is not picked up by the scripts when it is something else, and the plugin is told', () => {
+      const custom = "export default { mode: 'production' };\n";
+      const context = migrate(createLegacyPlugin({}, { 'webpack.config.ts': custom }));
+
+      expect(readPackageJson(context).scripts.build).toBe(
+        'webpack -c ./.config/webpack/webpack.config.ts --env production'
+      );
+      expect(context.getFile('webpack.config.ts')).toBe(custom);
+      expect(context.getMessage()?.level).toBe('warning');
+      expect(context.getMessage()?.body?.join('\n')).toContain('webpack.config.ts');
+    });
+
+    it('keeps both notes when a yarn 1 plugin also has a custom root bundler config', () => {
+      const context = migrate(createLegacyPlugin({}, { 'yarn.lock': '', 'webpack.config.ts': 'export default {};\n' }));
+      const body = context.getMessage()?.body?.join('\n');
+
+      expect(body).toContain('Yarn 1 is no longer supported');
+      expect(body).toContain('webpack.config.ts');
     });
   });
 
