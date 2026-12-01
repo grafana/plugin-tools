@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { execSync } from 'node:child_process';
 import which from 'which';
 import { output } from '../utils/utils.console.js';
+import { getPackageManagerWithFallback } from '../utils/utils.packageManager.js';
 import { vi } from 'vitest';
 
 vi.mock(import('node:child_process'), async (importOriginal) => ({
@@ -226,6 +227,14 @@ describe('utils', () => {
         isNPM: false,
         frontendBundler: 'webpack',
       });
+    });
+
+    it('detects the package manager from the context root', () => {
+      vi.mocked(getPackageManagerWithFallback).mockClear();
+
+      getTemplateDataFromContext(pluginContext());
+
+      expect(getPackageManagerWithFallback).toHaveBeenCalledWith(tmpDir);
     });
 
     it('sees changes the codemod has not written yet', () => {

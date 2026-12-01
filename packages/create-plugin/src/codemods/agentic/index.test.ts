@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { Addition, PromptOnlyAddition } from '../additions/additions.js';
 import { Context } from '../context.js';
 import { selectPrompt } from '../../utils/utils.console.js';
+import { getPackageManagerWithFallback } from '../../utils/utils.packageManager.js';
 import { AGENT_RUNS_DIR } from './handoff.js';
 import {
   ABORT_CHOICE,
@@ -30,7 +31,7 @@ vi.mock('../../utils/utils.console.js', () => ({
   selectPrompt: vi.fn(),
 }));
 vi.mock('../../utils/utils.packageManager.js', () => ({
-  getPackageManagerWithFallback: () => ({ packageManagerName: 'npm', packageManagerVersion: '11.0.0' }),
+  getPackageManagerWithFallback: vi.fn(() => ({ packageManagerName: 'npm', packageManagerVersion: '11.0.0' })),
   getPackageManagerSilentInstallCmd: () => 'npm install --silent',
   getPackageManagerExecCmd: () => 'npx -y',
 }));
@@ -184,6 +185,15 @@ describe('runAgenticStep', () => {
         env: { FAKE_AGENT: '1' },
       })
     );
+  });
+
+  it('should detect the package manager from the project root', async () => {
+    runAgentSessionMock.mockResolvedValue(handoffResult('success', 'done'));
+    vi.mocked(getPackageManagerWithFallback).mockClear();
+
+    await runStep();
+
+    expect(getPackageManagerWithFallback).toHaveBeenCalledWith(basePath);
   });
 
   it('should create the run directory under the agent runs cache', async () => {

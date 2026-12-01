@@ -376,7 +376,7 @@ export function renderTemplate(
 export function getTemplateDataFromContext(context: Context): TemplateData {
   return buildTemplateData({
     pluginJson: readJsonFile(context, 'src/plugin.json'),
-    packageManager: getPackageManagerWithFallback(),
+    packageManager: getPackageManagerWithFallback(context.basePath),
     features: getConfig(context.basePath).features,
   });
 }
