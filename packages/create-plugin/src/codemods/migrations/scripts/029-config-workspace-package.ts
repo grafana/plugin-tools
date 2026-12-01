@@ -15,6 +15,14 @@ const CONFIG_MANIFEST = '.config/package.json';
 const PNPM_WORKSPACE = 'pnpm-workspace.yaml';
 const CONFIG_WORKSPACES = ['.config'];
 
+// Yarn 1 refuses `add` and `remove` in a workspace root unless told otherwise. The plugin root is the plugin
+// itself, so these options let people keep adding and removing dependencies there.
+const YARN1_RC = '.yarnrc';
+const YARN1_WORKSPACE_ROOT_OPTIONS = [
+  '--add.ignore-workspace-root-check true',
+  '--remove.ignore-workspace-root-check true',
+];
+
 // Relative specifiers the scaffolded root config files used, mapped to the config package's exports.
 // Other .config imports are left alone: they keep working because the files don't move. .prettierrc.js keeps its
 // relative import because prettier runs right after scaffolding, before the workspace package is installed, and the
@@ -227,6 +235,33 @@ function useBundlerWrapper(context: Context, packageJson: PackageJson, bundler: 
   return { ...packageJson, scripts };
 }
 
+function allowYarn1WorkspaceRootCommands(context: Context) {
+  const existing = context.doesFileExist(YARN1_RC) ? (context.getFile(YARN1_RC) ?? '') : undefined;
+  const existingLines = (existing ?? '').split('\n').map((line) => line.trim());
+  const missingOptions = YARN1_WORKSPACE_ROOT_OPTIONS.filter((option) => !existingLines.includes(option));
+
+  if (missingOptions.length > 0) {
+    const keptContent =
+      existing === undefined || existing === '' || existing.endsWith('\n') ? (existing ?? '') : `${existing}\n`;
+    const content = `${keptContent}${missingOptions.join('\n')}\n`;
+
+    if (existing === undefined) {
+      context.addFile(YARN1_RC, content);
+    } else {
+      context.updateFile(YARN1_RC, content);
+    }
+  }
+
+  context.setMessage({
+    level: 'warning',
+    title: 'Yarn 1 is no longer supported for new plugins.',
+    body: [
+      `The update was applied, and ${YARN1_RC} now lets "yarn add" and "yarn remove" run in the plugin root.`,
+      'Consider moving to npm, pnpm or Yarn Berry.',
+    ],
+  });
+}
+
 function declareWorkspace(context: Context, packageJson: PackageJson, packageManager: PackageManager): PackageJson {
   const entries: Record<string, unknown> = { private: true };
   if (packageManager !== 'pnpm') {
@@ -240,6 +275,10 @@ function declareWorkspace(context: Context, packageJson: PackageJson, packageMan
       ...updated,
       devDependencies: { [CONFIG_PACKAGE]: 'workspace:*', ...(updated.devDependencies ?? {}) },
     };
+  }
+
+  if (packageManager === 'yarn1') {
+    allowYarn1WorkspaceRootCommands(context);
   }
 
   if (packageManager === 'pnpm') {

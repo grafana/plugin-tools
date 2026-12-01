@@ -138,6 +138,53 @@ describe('029-config-workspace-package', () => {
       expect(packageJson.workspaces).toEqual(['.config']);
       expect(packageJson.devDependencies[CONFIG_PACKAGE]).toBeUndefined();
     });
+
+    describe('yarn 1 workspace root commands', () => {
+      const ADD_OPTION = '--add.ignore-workspace-root-check true';
+      const REMOVE_OPTION = '--remove.ignore-workspace-root-check true';
+
+      it('lets yarn add and yarn remove run in the plugin root', () => {
+        const context = migrate(createLegacyPlugin({}, { 'yarn.lock': '' }));
+
+        expect(context.getFile('.yarnrc')).toBe(`${ADD_OPTION}\n${REMOVE_OPTION}\n`);
+      });
+
+      it('recognises yarn 1 from the packageManager field', () => {
+        const context = migrate(createLegacyPlugin({ packageManager: 'yarn@1.22.22' }));
+
+        expect(context.getFile('.yarnrc')).toContain(ADD_OPTION);
+      });
+
+      it('explains that yarn 1 is no longer supported', () => {
+        const context = migrate(createLegacyPlugin({}, { 'yarn.lock': '' }));
+
+        expect(context.getMessage()?.level).toBe('warning');
+        expect(context.getMessage()?.title).toContain('Yarn 1');
+      });
+
+      it('keeps the existing .yarnrc content and only adds the missing options', () => {
+        const context = migrate(
+          createLegacyPlugin(
+            {},
+            { 'yarn.lock': '', '.yarnrc': `registry "https://registry.example.com"\n${ADD_OPTION}` }
+          )
+        );
+
+        expect(context.getFile('.yarnrc')).toBe(
+          `registry "https://registry.example.com"\n${ADD_OPTION}\n${REMOVE_OPTION}\n`
+        );
+      });
+
+      it.each([
+        ['yarn berry', { packageManager: 'yarn@4.10.3' }],
+        ['npm', { packageManager: 'npm@11.0.0' }],
+        ['pnpm', { packageManager: 'pnpm@10.4.1' }],
+      ])('does not write a .yarnrc for %s', (_name, packageJsonOverrides) => {
+        const context = migrate(createLegacyPlugin(packageJsonOverrides));
+
+        expect(context.doesFileExist('.yarnrc')).toBe(false);
+      });
+    });
   });
 
   describe('wrapper files', () => {
