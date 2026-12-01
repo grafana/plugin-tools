@@ -1,5 +1,5 @@
 import { PLUGIN_TYPES } from '../../constants.js';
-import { getTemplateFiles } from '../utils.templates.js';
+import { buildTemplateData, getTemplateFiles } from '../utils.templates.js';
 
 describe('Utils / Templates', () => {
   describe('getTemplateFiles()', () => {
@@ -39,6 +39,25 @@ describe('Utils / Templates', () => {
 
       expect(Array.isArray(templateFiles)).toBe(true);
       expect(templateFiles.length).toBe(1);
+    });
+  });
+
+  describe('buildTemplateData() workspace protocol support', () => {
+    const build = (packageManagerName: string, packageManagerVersion: string) =>
+      buildTemplateData({
+        pluginJson: { id: 'org-name-panel', name: 'Name', type: 'panel' },
+        packageManager: { packageManagerName, packageManagerVersion },
+        features: {},
+      }).supportsWorkspaceProtocol;
+
+    test.each([
+      ['pnpm', '10.4.1', true],
+      ['npm', '11.0.0', false],
+      ['yarn', '4.10.3', true],
+      ['yarn', '1.22.22', false],
+      ['yarn', '', true],
+    ])('%s %j supports it: %s', (packageManagerName, packageManagerVersion, expected) => {
+      expect(build(packageManagerName, packageManagerVersion)).toBe(expected);
     });
   });
 });

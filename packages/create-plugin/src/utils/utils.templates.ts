@@ -4,6 +4,7 @@ import { filterOutCommonFiles, isFile, isFileStartingWith } from './utils.files.
 import {
   getPackageManagerFromUserAgent,
   getPackageManagerInstallCmd,
+  isYarnClassic,
   getPackageManagerWithFallback,
   type PackageManager,
 } from './utils.packageManager.js';
@@ -16,7 +17,6 @@ import { type FeatureFlags, getConfig } from './utils.config.js';
 import { getExportFileName } from '../utils/utils.files.js';
 import { getPluginJson } from './utils.plugin.js';
 import { glob } from 'glob';
-import { gte } from 'semver';
 import path from 'node:path';
 
 const templatesDebugger = debug.extend('templates');
@@ -143,7 +143,7 @@ function isNPM(packageManagerName: string) {
 }
 
 function supportsWorkspaceProtocol(packageManagerName: string, packageManagerVersion: string) {
-  return packageManagerName === 'pnpm' || (packageManagerName === 'yarn' && gte(packageManagerVersion, '2.0.0'));
+  return packageManagerName === 'pnpm' || (packageManagerName === 'yarn' && !isYarnClassic(packageManagerVersion));
 }
 
 export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cwd()): TemplateData {
