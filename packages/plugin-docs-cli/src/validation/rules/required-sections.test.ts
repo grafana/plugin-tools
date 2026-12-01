@@ -87,14 +87,47 @@ describe('checkRequiredSections', () => {
     expect(findings).toEqual([]);
   });
 
-  it('leaves a page that is a folder alone', async () => {
+  it('checks the index.md of a page that is a folder', async () => {
     const docsPath = await makeDocsDir();
-    await mkdir(join(docsPath, 'configure'));
-    await writeFile(join(docsPath, 'configure', 'index.md'), '---\ntitle: X\ndescription: Y\n---\n');
+    await mkdir(join(docsPath, 'query-editor'));
+    await addPage(docsPath, 'query-editor/index', '## Query types\n');
+    await addPage(docsPath, 'query-editor/query-examples', '## Query examples\n');
+
+    const findings = await checkRequiredSections({ docsPath, pluginType: 'datasource' });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0].title).toBe('Section "Query examples" is missing');
+    expect(findings[0].file).toBe('query-editor/index.md');
+  });
+
+  it('accepts the section in the index.md of a page that is a folder', async () => {
+    const docsPath = await makeDocsDir();
+    await mkdir(join(docsPath, 'query-editor'));
+    await addPage(docsPath, 'query-editor/index', '## Query examples\n');
 
     const findings = await checkRequiredSections({ docsPath, pluginType: 'datasource' });
 
     expect(findings).toEqual([]);
+  });
+
+  it('leaves a folder without an index.md to nested-dir-has-index', async () => {
+    const docsPath = await makeDocsDir();
+    await mkdir(join(docsPath, 'query-editor'));
+    await addPage(docsPath, 'query-editor/examples', '## Other\n');
+
+    const findings = await checkRequiredSections({ docsPath, pluginType: 'datasource' });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('warns when an earlier heading with the same text takes the id', async () => {
+    const docsPath = await makeDocsDir();
+    await addPage(docsPath, 'examples', '#### Basic example\n\n## Basic example\n');
+
+    const findings = await checkRequiredSections({ docsPath, pluginType: 'panel' });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detail).toContain('taking that ID first');
   });
 
   it('leaves a page with invalid frontmatter to the frontmatter rules', async () => {

@@ -21,6 +21,17 @@ const REQUIRED_SECTIONS_BY_TYPE: Record<string, Record<string, Array<{ id: strin
   },
 };
 
+async function readFirst(docsPath: string, files: string[]): Promise<{ file: string; raw: string } | undefined> {
+  for (const file of files) {
+    try {
+      return { file, raw: await readFile(join(docsPath, file), 'utf-8') };
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
+}
+
 export async function checkRequiredSections(input: ValidationInput): Promise<Diagnostic[]> {
   if (!input.pluginType || !Object.hasOwn(REQUIRED_SECTIONS_BY_TYPE, input.pluginType)) {
     return [];
@@ -28,14 +39,13 @@ export async function checkRequiredSections(input: ValidationInput): Promise<Dia
 
   const diagnostics: Diagnostic[] = [];
   for (const [page, sections] of Object.entries(REQUIRED_SECTIONS_BY_TYPE[input.pluginType])) {
-    const file = `${page}.md`;
-    let raw: string;
-    try {
-      raw = await readFile(join(input.docsPath, file), 'utf-8');
-    } catch {
-      // required-pages reports a missing page, and a page that is a folder has no single place for the section
+    // a folder's index.md is served at the same url as the single file, so the section keeps one address
+    const found = await readFirst(input.docsPath, [`${page}.md`, `${page}/index.md`]);
+    if (!found) {
+      // required-pages reports a missing page, and nested-dir-has-index a folder without an index.md
       continue;
     }
+    const { file, raw } = found;
 
     let ids: Set<string>;
     try {
