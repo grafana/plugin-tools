@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { TEMPLATE_PATHS } from '../../../constants.js';
 import { renderHandlebarsTemplate } from '../../../utils/utils.handlebars.js';
 import { Context } from '../../context.js';
+import migrateConfigWorkspacePackage from '../../migrations/scripts/029-config-workspace-package.js';
 import addRspack from './rspack.js';
 
 const tmpObj = dirSync({ unsafeCleanup: true });
@@ -120,5 +121,22 @@ describe('rspack addition / explicit project root', () => {
       expect(exports['./rspack']).toBe('./rspack/rspack.config.ts');
       expect(exports).not.toHaveProperty('./webpack');
     });
+  });
+
+  test('moves a plugin migrated to the .config workspace package over to a working rspack setup', () => {
+    const migrated = migrateConfigWorkspacePackage(new Context(projectRoot));
+    const readTemplate = (relativePath: string) =>
+      fs.readFileSync(path.join(TEMPLATE_PATHS.common, relativePath), 'utf-8');
+    expect(migrated.getFile('webpack.config.ts')).toBe(readTemplate('webpack.config.ts'));
+
+    const result = addRspack(migrated);
+    const { scripts } = JSON.parse(result.getFile('package.json') ?? '{}');
+    const { exports } = JSON.parse(result.getFile('.config/package.json') ?? '{}');
+
+    expect(result.getFile('rspack.config.ts')).toBe(readTemplate('rspack.config.ts'));
+    expect(result.getFile('webpack.config.ts')).toBeUndefined();
+    expect(scripts.build).toBe('rspack -c ./rspack.config.ts --env production');
+    expect(exports['./rspack']).toBe('./rspack/rspack.config.ts');
+    expect(exports).not.toHaveProperty('./webpack');
   });
 });
