@@ -42,6 +42,7 @@ function extractHeadingIds(content: string): Set<string> {
         .replace(/\*([^*]+)\*/g, '$1') // italic
         .replace(/`([^`]+)`/g, '$1') // inline code
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
+        .replace(/<[^>]+>/g, '') // inline html tags
         .trim();
       const id = slug(text);
       if (id) {

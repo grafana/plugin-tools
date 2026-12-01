@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { parseMarkdown } from '@grafana/plugin-docs-parser';
 import { checkCrossFile } from './cross-file.js';
 import { Rule } from '../types.js';
 
@@ -298,6 +299,17 @@ describe('checkCrossFile', () => {
       const findings = (await checkCrossFile(input(tmp))).filter((f) => f.rule === Rule.AnchorLinksResolve);
       expect(findings).toHaveLength(1);
       expect(findings[0].detail).toContain('über-uns');
+    });
+
+    it('should use the ids the manifest has for headings with inline html', async () => {
+      const heading = '## Install the <code>plugin</code> package';
+      const [{ id }] = parseMarkdown(heading).headings;
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md(`${heading}\n\n[jump](#${id})`));
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(id).toBe('install-the-plugin-package');
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
     });
   });
 });
