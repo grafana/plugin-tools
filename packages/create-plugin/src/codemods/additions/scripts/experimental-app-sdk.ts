@@ -311,13 +311,13 @@ function wireGoBackend(context: Context, data: TemplateData) {
   addGoModDependency(context);
 }
 
-// The go.mod version for grafana-app-sdk and its plugin/ submodule.
-const GRAFANA_APP_SDK_VERSION = 'v0.60.16';
+// The go.mod version for grafana-app-sdk.
+const GRAFANA_APP_SDK_VERSION = 'v0.63.5';
 
 /**
- * Adds github.com/grafana/grafana-app-sdk and its plugin/ submodule to go.mod. The generated Go kind
- * types, provider.go, and main.go all import them, but the scaffolded backend's go.mod has no reason
- * to know about either until app-sdk is added.
+ * Adds github.com/grafana/grafana-app-sdk to go.mod. The generated Go kind types, provider.go, and
+ * main.go all import it, but the scaffolded backend's go.mod has no reason to know about it until
+ * app-sdk is added.
  *
  * Only adds the require lines — go.sum entries and any transitive requirements (k8s.io/apimachinery,
  * k8s.io/kube-openapi, ...) still need `go mod tidy`. This doesn't run it itself; the codemod runner
@@ -325,7 +325,6 @@ const GRAFANA_APP_SDK_VERSION = 'v0.60.16';
  */
 function addGoModDependency(context: Context) {
   addRequireToGoMod(context, 'github.com/grafana/grafana-app-sdk', GRAFANA_APP_SDK_VERSION);
-  addRequireToGoMod(context, 'github.com/grafana/grafana-app-sdk/plugin', GRAFANA_APP_SDK_VERSION);
 }
 
 /**
