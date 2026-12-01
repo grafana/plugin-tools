@@ -21,7 +21,10 @@ export const update = async (argv: minimist.ParsedArgs) => {
   const { version } = getConfig(project.root);
 
   if (lt(version, LEGACY_UPDATE_CUTOFF_VERSION)) {
-    preparePluginForMigrations(argv, project.root);
+    const isPrepared = preparePluginForMigrations(argv, project.root);
+    if (!isPrepared) {
+      return;
+    }
   }
 
   try {
@@ -55,7 +58,7 @@ export const update = async (argv: minimist.ParsedArgs) => {
       output.log({
         title: 'No migrations resulted in changes.',
       });
-      process.exit(0);
+      return;
     }
 
     output.success({
@@ -68,15 +71,17 @@ export const update = async (argv: minimist.ParsedArgs) => {
         body: [error.message],
       });
     }
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 };
 
 /**
  * Prepares a plugin for migrations by running the legacy update command and installing dependencies.
  * This is a one time operation that ensures the plugin configs are "as expected" by the new migration system.
+ * Returns false, with a failing exit code set, when a command fails.
  */
-function preparePluginForMigrations(argv: minimist.ParsedArgs, rootPath: string) {
+function preparePluginForMigrations(argv: minimist.ParsedArgs, rootPath: string): boolean {
   const { packageManagerName, packageManagerVersion } = getPackageManagerWithFallback(rootPath);
   const packageManagerExecCmd = getPackageManagerExecCmd(packageManagerName, packageManagerVersion);
   const installCmd = getPackageManagerSilentInstallCmd(packageManagerName, packageManagerVersion);
@@ -117,6 +122,8 @@ function preparePluginForMigrations(argv: minimist.ParsedArgs, rootPath: string)
         }
       }
     }
+
+    return true;
   } catch (error) {
     output.error({
       title: `Update to create-plugin ${LEGACY_UPDATE_CUTOFF_VERSION} failed.`,
@@ -128,6 +135,7 @@ function preparePluginForMigrations(argv: minimist.ParsedArgs, rootPath: string)
         error instanceof Error ? error.message : String(error),
       ],
     });
-    process.exit(1);
+    process.exitCode = 1;
+    return false;
   }
 }
