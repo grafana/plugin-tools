@@ -362,8 +362,14 @@ module.exports = { ...require('./.config/jest.config') };
       expect(result.getFile('package.json')).toBe(legacyPackageJson());
     });
 
-    it('should be idempotent', async () => {
-      await expect(migrate).toBeIdempotent(createLegacyPlugin({ packageManager: 'pnpm@9.15.0' }));
+    it.each([
+      ['pnpm', { packageManager: 'pnpm@9.15.0' }, {}],
+      ['npm', { packageManager: 'npm@10.9.0' }, {}],
+      ['yarn berry', { packageManager: 'yarn@4.10.3' }, {}],
+      ['yarn 1', {}, { 'yarn.lock': '' }],
+      ['yarn 1 with an existing .yarnrc', {}, { 'yarn.lock': '', '.yarnrc': 'registry "https://example.com"\n' }],
+    ])('should be idempotent for %s', async (_name, packageJsonOverrides, extraFiles) => {
+      await expect(migrate).toBeIdempotent(createLegacyPlugin(packageJsonOverrides, extraFiles));
     });
   });
 });
