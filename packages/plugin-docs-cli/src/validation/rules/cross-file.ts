@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { join, relative, dirname, normalize } from 'node:path';
-import { createHeadingSlugger } from '@grafana/plugin-docs-parser';
+import { parseMarkdown } from '@grafana/plugin-docs-parser';
 import { type Diagnostic, type ValidationInput, Rule } from '../types.js';
 import {
   decodeRefPath,
@@ -18,40 +18,35 @@ const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
 // matches external/special URLs to skip
 const SKIP_URL_RE = /^(https?:\/\/|mailto:|tel:|data:|javascript:|vbscript:)/i;
 
-// matches headings in markdown: ## Heading text
-const HEADING_RE = /^(#{2,6})\s+(.+)$/;
+interface HastNode {
+  tagName?: string;
+  properties?: { id?: unknown };
+  children?: HastNode[];
+}
+
+const HEADING_TAG_RE = /^h[2-6]$/;
+
+function collectHeadingIds(node: HastNode, ids: Set<string>): void {
+  if (node.tagName && HEADING_TAG_RE.test(node.tagName) && typeof node.properties?.id === 'string') {
+    ids.add(node.properties.id);
+  }
+  for (const child of node.children ?? []) {
+    collectHeadingIds(child, ids);
+  }
+}
 
 /**
- * Extracts heading anchor IDs from markdown content with the parser's slugger, so they match the IDs in the manifest.
+ * Reads the anchor IDs of a page from the parser's output, so they are the IDs the page renders and the manifest holds.
+ * Returns undefined when the page does not parse, so its anchors are not checked.
  */
-function extractHeadingIds(content: string): Set<string> {
-  const ids = new Set<string>();
-  const slug = createHeadingSlugger();
-  const lines = content.split('\n');
-  const codeLines = getCodeBlockLines(content);
-
-  for (let i = 0; i < lines.length; i++) {
-    if (codeLines.has(i + 1)) {
-      continue;
-    }
-    const match = HEADING_RE.exec(lines[i]);
-    if (match) {
-      // strip inline markdown (bold, italic, code, links) from heading text
-      const text = match[2]
-        .replace(/\*\*([^*]+)\*\*/g, '$1') // bold
-        .replace(/\*([^*]+)\*/g, '$1') // italic
-        .replace(/`([^`]+)`/g, '$1') // inline code
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
-        .replace(/<[^>]+>/g, '') // inline html tags
-        .trim();
-      const id = slug(text);
-      if (id) {
-        ids.add(id);
-      }
-    }
+function extractHeadingIds(content: string): Set<string> | undefined {
+  try {
+    const ids = new Set<string>();
+    collectHeadingIds(parseMarkdown(content).hast, ids);
+    return ids;
+  } catch {
+    return undefined;
   }
-
-  return ids;
 }
 
 /**
@@ -110,7 +105,10 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
     }
 
     fileContents.set(relPath, content);
-    fileHeadings.set(relPath, extractHeadingIds(content));
+    const headingIds = extractHeadingIds(content);
+    if (headingIds) {
+      fileHeadings.set(relPath, headingIds);
+    }
   }
 
   // check links in each markdown file

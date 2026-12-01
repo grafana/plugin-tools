@@ -311,5 +311,32 @@ describe('checkCrossFile', () => {
       expect(id).toBe('install-the-plugin-package');
       expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
     });
+
+    it('should use the ids the manifest has for headings with entities', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md('## Fish &amp; Chips\n\n[ok](#fish-chips)'));
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should resolve anchors to setext and h4 headings', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(
+        join(tmp, 'index.md'),
+        md('Setext title\n------------\n\n#### Deep one\n\n[a](#setext-title)\n[b](#deep-one)')
+      );
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should not check anchors in a page that does not parse', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), '---\ntitle: [unclosed\n---\n\n## Setup\n\n[jump](#nonexistent)');
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
   });
 });
