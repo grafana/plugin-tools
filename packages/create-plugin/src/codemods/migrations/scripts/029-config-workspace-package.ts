@@ -263,7 +263,11 @@ function allowYarn1WorkspaceRootCommands(context: Context) {
 }
 
 function declareWorkspace(context: Context, packageJson: PackageJson, packageManager: PackageManager): PackageJson {
-  const entries: Record<string, unknown> = { private: true };
+  const entries: Record<string, unknown> = {};
+  // Yarn 1 only allows workspaces in private packages. The other package managers don't care, so an explicit value stays.
+  if (packageManager === 'yarn1' || packageJson.private === undefined) {
+    entries.private = true;
+  }
   if (packageManager !== 'pnpm') {
     entries.workspaces = CONFIG_WORKSPACES;
   }

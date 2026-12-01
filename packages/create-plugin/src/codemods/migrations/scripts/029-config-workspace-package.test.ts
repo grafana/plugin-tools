@@ -93,6 +93,13 @@ describe('029-config-workspace-package', () => {
       expect(context.doesFileExist('pnpm-workspace.yaml')).toBe(false);
     });
 
+    it('keeps an explicit private: false', () => {
+      const context = migrate(createLegacyPlugin({ packageManager: 'npm@10.9.0', private: false }));
+
+      expect(readPackageJson(context).private).toBe(false);
+      expect(readPackageJson(context).workspaces).toEqual(['.config']);
+    });
+
     it('defaults to npm when no package manager can be detected', () => {
       const context = migrate(createLegacyPlugin());
 
@@ -137,6 +144,12 @@ describe('029-config-workspace-package', () => {
 
       expect(packageJson.workspaces).toEqual(['.config']);
       expect(packageJson.devDependencies[CONFIG_PACKAGE]).toBeUndefined();
+    });
+
+    it('makes a yarn 1 plugin private, because yarn 1 only allows workspaces in private packages', () => {
+      const context = migrate(createLegacyPlugin({ packageManager: 'yarn@1.22.22', private: false }));
+
+      expect(readPackageJson(context).private).toBe(true);
     });
 
     describe('yarn 1 workspace root commands', () => {
