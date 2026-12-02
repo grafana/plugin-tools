@@ -1,5 +1,28 @@
 # Changelog
 
+## [10.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.0.0...@grafana/create-plugin@10.1.0) (2026-12-02)
+
+
+### Features
+
+* **create-plugin:** update experimental-app-sdk to grafana-app-sdk v0.63.5 ([#3170](https://github.com/grafana/plugin-tools/issues/3170)) ([f485ee2](https://github.com/grafana/plugin-tools/commit/f485ee253f18f68e25b190846cd9056f21be9a24))
+
+
+### Bug Fixes
+
+* **create-plugin:** avoid slow regex in react-inlinesvg mock ([#3158](https://github.com/grafana/plugin-tools/issues/3158)) ([8719613](https://github.com/grafana/plugin-tools/commit/871961390cc423c77d5f83a69f408060aac9aa6e))
+* **deps:** Update dependency @grafana/eslint-config to v10.0.2 ([#3162](https://github.com/grafana/plugin-tools/issues/3162)) ([c7909e5](https://github.com/grafana/plugin-tools/commit/c7909e58b57d4a0a5386f774b96590c0515e42b4))
+* **deps:** Update dependency glob to v14 [SECURITY] ([#3130](https://github.com/grafana/plugin-tools/issues/3130)) ([d182ca8](https://github.com/grafana/plugin-tools/commit/d182ca838980504f4dbb0f73dc6fb4e285549038))
+* **deps:** Update dependency glob to v14.0.6 ([#3151](https://github.com/grafana/plugin-tools/issues/3151)) ([9714b6a](https://github.com/grafana/plugin-tools/commit/9714b6a55f208ee44da4a8e53db41ab7857a2209))
+* **deps:** Update dependency semver to v7.8.6 ([#3149](https://github.com/grafana/plugin-tools/issues/3149)) ([231e893](https://github.com/grafana/plugin-tools/commit/231e893d0a850de72003b790c28debd0ee050a5c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.1.0 to 1.2.0
+
 ## [10.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.4...@grafana/create-plugin@10.0.0) (2026-11-26)
 
 

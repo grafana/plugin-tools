@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.1.0...@grafana/plugin-docs-parser@1.2.0) (2026-12-02)
+
+
+### Features
+
+* **plugin-docs-cli:** require the sections create-plugin scaffolds ([#3173](https://github.com/grafana/plugin-tools/issues/3173)) ([4ee2b79](https://github.com/grafana/plugin-tools/commit/4ee2b7901179080f74184b62903b11a0eea7ab17))
+
+
+### Bug Fixes
+
+* **deps:** Update dependency hast-util-raw to v9.2.1 ([#3167](https://github.com/grafana/plugin-tools/issues/3167)) ([b384cf7](https://github.com/grafana/plugin-tools/commit/b384cf741c04759aa4bfc247dfceb128a3e55d9a))
+* **deps:** Update dependency hast-util-to-mdast to v10.1.4 ([#3146](https://github.com/grafana/plugin-tools/issues/3146)) ([c133912](https://github.com/grafana/plugin-tools/commit/c1339122f3b916812e041c9c2ff40a891e25e8d9))
+* **deps:** Update dependency mdast-util-to-markdown to v2.2.5 ([#3172](https://github.com/grafana/plugin-tools/issues/3172)) ([a29b824](https://github.com/grafana/plugin-tools/commit/a29b8240ddb161c1359d7546dd6788e97ea03985))
+
 ## [1.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.0.0...@grafana/plugin-docs-parser@1.1.0) (2026-11-26)
 
 
