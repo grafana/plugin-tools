@@ -19,6 +19,7 @@ const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
 const SKIP_URL_RE = /^(https?:\/\/|mailto:|tel:|data:|javascript:|vbscript:)/i;
 
 interface HastNode {
+  type: string;
   tagName?: string;
   properties?: { id?: unknown };
   children?: HastNode[];
