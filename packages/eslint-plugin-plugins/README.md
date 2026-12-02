@@ -78,6 +78,15 @@ Each plugin is bundled, signed and shipped on its own, so in a repository with s
 
 A plugin's root is the nearest directory with a `src/plugin.json`. Nested plugins inside an app plugin share the app's root, so they can import each other. Files outside a plugin are not checked. In a single-plugin repository the rule only flags relative imports that leave the plugin.
 
+The rule reads the import specifiers in your source and follows `node_modules` links to find where a package name points. It doesn't catch:
+
+- Aliased imports, such as `tsconfig` `paths` or bundler aliases.
+- Specifiers that aren't a plain string, such as ``import(`./${name}`)`` or `require(path)`.
+- `require.resolve`, `jest.mock`, `import x = require()` and `new URL('...', import.meta.url)`.
+- A plugin that isn't linked in `node_modules`. Until the package manager installs the workspace, the rule can't tell that a package name is another plugin.
+- A package's `exports` map. The rule checks which directory the package name resolves to, not which file an `exports` entry points to.
+- Files outside a plugin, such as a shared package under `packages/` that imports from a plugin.
+
 ```js
 const grafanaPlugins = require('@grafana/eslint-plugin-plugins');
 
