@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { dirSync } from 'tmp';
 import { parse as parseYaml } from 'yaml';
@@ -17,6 +18,7 @@ import {
   writeFiles,
 } from './monorepo.js';
 import { getTemplateActions } from '../generate.command.js';
+import { TEMPLATE_PATHS } from '../../constants.js';
 import { TemplateData } from '../../types.js';
 
 function templateData(packageManagerName: string, packageManagerVersion: string): TemplateData {
@@ -384,6 +386,17 @@ describe('monorepo generation', () => {
       expect(names.indexOf('Check the tag matches the plugin version')).toBeLessThan(
         names.indexOf('Create the release')
       );
+    });
+
+    // The Grafana images an e2e run uses come from this action, so a stale pin tests against retired images.
+    it('pins the same e2e-version action as the single plugin workflows', () => {
+      const pinOf = (workflow: string) => /e2e-version@(\S+)/.exec(workflow)?.[1];
+      const monorepoE2e =
+        renderMonorepoTemplates(templateData('npm', '11.12.1')).get('.github/workflows/e2e.yml') ?? '';
+      const singlePluginCi = fs.readFileSync(path.join(TEMPLATE_PATHS.ciWorkflows, 'workflows/ci.yml'), 'utf-8');
+
+      expect(pinOf(monorepoE2e)).toBeDefined();
+      expect(pinOf(monorepoE2e)).toBe(pinOf(singlePluginCi));
     });
 
     it('has ci.yml pass the e2e workflow exactly the inputs it declares', () => {
