@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ROOT_AGENT_FILES } from '../constants.js';
 import type { Context } from './context.js';
 import { addTemplateFolder, codemodsDebug } from './utils.js';
 
 export const AGENT_INSTRUCTIONS_PATH = '.config/AGENTS/instructions.md';
 
 // Claude Code reads AGENTS.md when a project has no CLAUDE.md, so only AGENTS.md is created
-const ROOT_AGENT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
 const CREATED_ROOT_AGENT_FILES = ['AGENTS.md'];
 // matches the pointer line in templates/common/{AGENTS,CLAUDE,GEMINI}.md
 export const INSTRUCTIONS_POINTER = `## Project knowledge\nThis repository contains a **Grafana plugin**. You must Read @./${AGENT_INSTRUCTIONS_PATH} before doing changes.\n`;

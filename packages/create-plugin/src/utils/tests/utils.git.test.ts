@@ -99,9 +99,25 @@ describe('utils.git', () => {
         plugins: [{ dir: 'plugins/a' }, { dir: 'plugins/b' }],
       });
 
-      expect(paths).toEqual(expect.arrayContaining(['.config', '.github', 'package.json', 'plugins/a', 'plugins/b']));
+      expect(paths).toEqual(
+        expect.arrayContaining([
+          '.config',
+          '.github',
+          '.gitignore',
+          '.prettierrc.js',
+          '.claude',
+          'provisioning',
+          'packages',
+          'AGENTS.md',
+          'CLAUDE.md',
+          'GEMINI.md',
+          'package.json',
+          'plugins/a',
+          'plugins/b',
+        ])
+      );
       expect(paths).not.toContain('.');
-      expect(paths).not.toContain('packages');
+      expect(paths).not.toContain('release-please-config.json');
     });
   });
 });

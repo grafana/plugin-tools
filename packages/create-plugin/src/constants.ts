@@ -88,3 +88,7 @@ export const UDPATE_CONFIG = {
   // Files that are no longer needed for the project and can be removed.
   filesToRemove: ['.config/webpack/publicPath.ts'],
 };
+
+// Agent instruction files at the root of a project. Shared by the codemods that edit them and the git scoping
+// that commits them.
+export const ROOT_AGENT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];

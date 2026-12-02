@@ -1,5 +1,6 @@
 import { execFile as nodeExecFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { ROOT_AGENT_FILES } from '../constants.js';
 import { ProjectLayout } from './utils.project.js';
 
 // execFile passes arguments straight to git, so paths and commit messages never go through a shell.
@@ -12,13 +13,18 @@ export interface GitScope {
   paths?: string[];
 }
 
-// Files at the root of a monorepo that create-plugin manages alongside the plugins.
+// Files and folders at the root of a monorepo that create-plugin manages alongside the plugins.
 const MONOREPO_ROOT_PATHS = [
   '.config',
   '.cprc.json',
   '.github',
+  '.gitignore',
+  '.claude',
+  '.codex',
   '.nvmrc',
   '.npmrc',
+  '.prettierrc.js',
+  '.yarnrc',
   '.yarnrc.yml',
   'package.json',
   'package-lock.json',
@@ -26,8 +32,9 @@ const MONOREPO_ROOT_PATHS = [
   'pnpm-workspace.yaml',
   'yarn.lock',
   'docker-compose.yaml',
-  'release-please-config.json',
-  '.release-please-manifest.json',
+  'provisioning',
+  'packages',
+  ...ROOT_AGENT_FILES,
 ];
 
 function pathspecArgs(paths: string[] = []) {
