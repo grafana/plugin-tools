@@ -49,12 +49,8 @@ export async function checkRequiredSections(input: ValidationInput): Promise<Dia
 
     let ids: Set<string>;
     try {
-      // the plugin llms.txt lists a page's h2 sections, so only an h2 counts
-      ids = new Set(
-        parseMarkdown(raw)
-          .headings.filter((heading) => heading.level === 2)
-          .map((heading) => heading.id)
-      );
+      // the manifest lists these ids, so a section counts only if it is in them
+      ids = new Set(parseMarkdown(raw).headings.map((heading) => heading.id));
     } catch {
       // frontmatter-valid-yaml reports a page that does not parse
       continue;
@@ -67,7 +63,7 @@ export async function checkRequiredSections(input: ValidationInput): Promise<Dia
           severity: 'error',
           file,
           title: `Section "${heading}" is missing`,
-          detail: `Add an H2 heading "${heading}" to ${file}, outside any collapsed block. Plugins of type "${input.pluginType}" keep this section under a fixed heading, so users and agents can link to it as "#${id}" in every plugin. If the heading is already there, another heading on the page with the same text, such as one in a collapsed block or a lower-level heading, is taking that ID first.`,
+          detail: `Add an H2 or H3 heading "${heading}" to ${file}, outside any collapsed block. Plugins of type "${input.pluginType}" keep this section under a fixed heading, so users and agents can link to it as "#${id}" in every plugin. If the heading is already there, another heading on the page with the same text, such as one in a collapsed block or an H4, is taking that ID first.`,
         });
       }
     }
