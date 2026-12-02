@@ -13,6 +13,23 @@ function matchesPlugin(plugin: PluginEntry, requested: string) {
 }
 
 /**
+ * Reads the --plugin values. A bare or empty --plugin is an error: ignoring it would apply the addition to every plugin.
+ */
+export function parseRequestedPlugins(plugin: unknown): string[] {
+  if (plugin === undefined) {
+    return [];
+  }
+
+  const values = [plugin].flat();
+  const isUsable = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+  if (!values.every(isUsable)) {
+    throw new Error('--plugin needs a plugin id or directory, for example --plugin plugins/my-plugin.');
+  }
+
+  return values.map((value) => value.trim());
+}
+
+/**
  * Picks the plugins an addition runs against. `requested` holds the --plugin values (plugin ids or directories).
  * Repo-scoped additions always run against every plugin; plugin-scoped additions in a monorepo run against the
  * requested plugins, or every plugin once the user confirms.

@@ -21,7 +21,8 @@ export const argv = minimist(args, {
   // --agent is tri-state: absent, bare (pick an agent), or a value (an agent id or a path to a binary).
   // parsing it as a string keeps bare --agent as '' rather than true, so all three are distinguishable.
   // --no-agent still arrives as false.
-  string: ['agent', 'docsPath'],
+  // --plugin is a string for the same reason: a bare --plugin stays '' and a numeric id stays text.
+  string: ['agent', 'docsPath', 'plugin'],
 });
 
 export const commandName = argv._[0] || 'generate';

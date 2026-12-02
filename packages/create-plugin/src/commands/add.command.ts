@@ -15,7 +15,7 @@ import minimist from 'minimist';
 import Enquirer from 'enquirer';
 import { output } from '../utils/utils.console.js';
 import { PluginEntry, resolveProject } from '../utils/utils.project.js';
-import { selectAdditionTargets } from './add/select-targets.js';
+import { parseRequestedPlugins, selectAdditionTargets } from './add/select-targets.js';
 
 const ADD_FEATURES_DOCS_URL = 'https://grafana.com/developers/plugin-tools/how-to-guides/add-features-to-a-plugin';
 
@@ -39,7 +39,7 @@ export const add = async (argv: minimist.ParsedArgs) => {
 
     // filter out minimist internal properties (_ and $0), the agent flag and the targeting flags before passing to codemod
     const { _, $0, agent: agentFlag, plugin, yes, ...codemodOptions } = argv;
-    const requestedPlugins = [plugin].flat().filter((value): value is string => typeof value === 'string');
+    const requestedPlugins = parseRequestedPlugins(plugin);
     const plugins = await selectAdditionTargets(addition, project, requestedPlugins, (allPlugins) =>
       confirmAllPlugins(addition.name, allPlugins, Boolean(yes))
     );

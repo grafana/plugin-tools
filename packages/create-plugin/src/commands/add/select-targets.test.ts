@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { selectAdditionTargets } from './select-targets.js';
+import { parseRequestedPlugins, selectAdditionTargets } from './select-targets.js';
 import { Addition } from '../../codemods/additions/additions.js';
 import { ProjectLayout } from '../../utils/utils.project.js';
 
@@ -73,5 +73,26 @@ describe('selectAdditionTargets', () => {
     await expect(
       selectAdditionTargets({ ...pluginScoped, supportsMonorepo: false }, monorepo, ['myorg-a-panel'], confirmAll)
     ).rejects.toThrow(/not supported in plugin monorepos/);
+  });
+});
+
+describe('parseRequestedPlugins', () => {
+  it('returns nothing when --plugin is not passed', () => {
+    expect(parseRequestedPlugins(undefined)).toEqual([]);
+  });
+
+  it('returns a single value and every repeated value', () => {
+    expect(parseRequestedPlugins('plugins/a')).toEqual(['plugins/a']);
+    expect(parseRequestedPlugins(['plugins/a', 'myorg-b-app'])).toEqual(['plugins/a', 'myorg-b-app']);
+  });
+
+  it.each([
+    ['a bare flag, which the CLI parses as an empty string', ''],
+    ['a bare flag read as a boolean', true],
+    ['an empty value among others', ['plugins/a', '']],
+    ['a value that is only whitespace', '  '],
+    ['a numeric id minimist would have parsed as a number', 123],
+  ])('rejects %s instead of silently applying to every plugin', (_description, value) => {
+    expect(() => parseRequestedPlugins(value)).toThrow(/--plugin needs a plugin id or directory/);
   });
 });
