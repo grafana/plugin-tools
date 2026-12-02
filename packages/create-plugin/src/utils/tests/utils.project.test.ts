@@ -243,6 +243,19 @@ describe('utils.project', () => {
       });
     });
 
+    it('lists the plugins of a monorepo that only declares its workspaces in pnpm-workspace.yaml', () => {
+      writeFile(projectDir, 'package.json', JSON.stringify({ name: 'root', packageManager: 'pnpm@10.0.0' }));
+      writeFile(projectDir, 'pnpm-workspace.yaml', 'packages:\n  - .config\n  - plugins/*\n');
+      writeFile(projectDir, '.config/.cprc.json');
+      writeFile(projectDir, 'plugins/a/src/plugin.json', JSON.stringify({ id: 'myorg-a-panel' }));
+
+      expect(resolveProject(projectDir)).toEqual({
+        root: projectDir,
+        kind: 'monorepo',
+        plugins: [{ dir: 'plugins/a', id: 'myorg-a-panel' }],
+      });
+    });
+
     it('resolves the monorepo from inside a plugin', () => {
       createMonorepo();
 
