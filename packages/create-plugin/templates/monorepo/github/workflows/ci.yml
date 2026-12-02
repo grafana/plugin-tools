@@ -29,6 +29,8 @@ jobs:
       - name: List plugins
         id: list
         run: |
+          # Without nullglob a repository with no plugins would list the pattern itself as a plugin.
+          shopt -s nullglob
           plugins=$(for pluginJson in plugins/*/src/plugin.json; do
             dir=$(dirname "$(dirname "$pluginJson")")
             jq -n --arg dir "$dir" --arg id "$(jq -r .id "$pluginJson")" '{dir: $dir, id: $id}'
@@ -38,6 +40,8 @@ jobs:
   build:
     name: Build $\{{ matrix.plugin.id }}
     needs: discover
+    # A matrix with no values is an error, so a repository without plugins skips the jobs that use one.
+    if: $\{{ needs.discover.outputs.plugins != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -150,6 +154,7 @@ jobs:
   e2e:
     name: E2E $\{{ matrix.plugin.id }}
     needs: [discover, build]
+    if: $\{{ needs.discover.outputs.plugins != '[]' }}
     strategy:
       fail-fast: false
       matrix:

@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { dirSync } from 'tmp';
@@ -473,6 +474,48 @@ updates:
       expect(placePlugins).toBeGreaterThan(steps.indexOf(downloadAll!));
       expect(placePlugins).toBeLessThan(indexOf('Start Grafana'));
       expect(steps[placePlugins].run).toContain('plugins/*/src/plugin.json');
+    });
+
+    describe('plugin discovery in ci.yml', () => {
+      const hasJq = spawnSync('jq', ['--version']).status === 0;
+      const tmpDiscover = dirSync({ unsafeCleanup: true });
+      const renderedCi = () =>
+        parseYaml(renderMonorepoTemplates(templateData('npm', '11.12.1')).get('.github/workflows/ci.yml') ?? '');
+
+      afterAll(() => {
+        tmpDiscover.removeCallback();
+      });
+
+      // Runs the script the workflow runs, with the files of a repository, and returns what it writes to GITHUB_OUTPUT.
+      function discover(pluginIds: string[]) {
+        const dir = fs.mkdtempSync(path.join(tmpDiscover.name, 'repo-'));
+        for (const id of pluginIds) {
+          fs.mkdirSync(path.join(dir, 'plugins', id, 'src'), { recursive: true });
+          fs.writeFileSync(path.join(dir, 'plugins', id, 'src', 'plugin.json'), JSON.stringify({ id }));
+        }
+        const script = renderedCi().jobs.discover.steps.find((step: { id?: string }) => step.id === 'list').run;
+        const output = path.join(dir, 'github-output');
+        execFileSync('bash', ['-e', '-c', script], { cwd: dir, env: { ...process.env, GITHUB_OUTPUT: output } });
+        return fs.readFileSync(output, 'utf-8').trim();
+      }
+
+      it.skipIf(!hasJq)('finds no plugins in a monorepo that has none, instead of listing the glob itself', () => {
+        expect(discover([])).toBe('plugins=[]');
+      });
+
+      it.skipIf(!hasJq)('lists the directory and id of every plugin', () => {
+        expect(discover(['myorg-a-panel', 'myorg-b-app'])).toBe(
+          'plugins=[{"dir":"plugins/myorg-a-panel","id":"myorg-a-panel"},{"dir":"plugins/myorg-b-app","id":"myorg-b-app"}]'
+        );
+      });
+
+      // A matrix with no values is an error, so the jobs that use one have to be skipped, not left to expand it.
+      it('skips the jobs that need a plugin matrix when there are no plugins', () => {
+        const { jobs } = renderedCi();
+
+        expect(jobs.build.if).toContain("needs.discover.outputs.plugins != '[]'");
+        expect(jobs.e2e.if).toContain("needs.discover.outputs.plugins != '[]'");
+      });
     });
 
     it('releases the plugin named by a <plugin-id>-v<version> tag', () => {
