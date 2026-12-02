@@ -116,6 +116,36 @@ describe('utils.project', () => {
       expect(checkGenerateLocation(projectDir).error?.title).toMatch(/workspace/i);
     });
 
+    it("refuses to generate inside a workspace that uses yarn's object form of workspaces", () => {
+      writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: { packages: ['apps/*'] } }));
+
+      expect(checkGenerateLocation(projectDir).error?.title).toMatch(/workspace/i);
+    });
+
+    it('refuses to generate inside a pnpm workspace create-plugin did not scaffold', () => {
+      writeFile(projectDir, 'pnpm-workspace.yaml', 'packages:\n  - apps/*\n');
+
+      expect(checkGenerateLocation(projectDir).error?.title).toMatch(/workspace/i);
+    });
+
+    it('ignores a package.json it cannot parse and keeps looking further up', () => {
+      writeFile(projectDir, 'pnpm-workspace.yaml', 'packages:\n  - apps/*\n');
+      writeFile(projectDir, 'apps/broken/package.json', '{ not json');
+
+      expect(checkGenerateLocation(path.join(projectDir, 'apps', 'broken')).error?.title).toMatch(/workspace/i);
+    });
+
+    it('uses the nearest workspace root, so a create-plugin monorepo nested in a foreign workspace is allowed', () => {
+      writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: ['apps/*'] }));
+      writeFile(projectDir, 'apps/plugins/package.json', JSON.stringify({ private: true, workspaces: ['plugins/*'] }));
+      writeFile(projectDir, 'apps/plugins/.config/.cprc.json');
+
+      const result = checkGenerateLocation(path.join(projectDir, 'apps', 'plugins'));
+
+      expect(result.error).toBeUndefined();
+      expect(result.project?.root).toBe(path.join(projectDir, 'apps', 'plugins'));
+    });
+
     it('allows generating in a create-plugin monorepo', () => {
       writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: ['.config', 'plugins/*'] }));
       writeFile(projectDir, '.config/.cprc.json');
