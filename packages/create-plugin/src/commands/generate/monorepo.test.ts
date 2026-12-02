@@ -362,5 +362,31 @@ describe('monorepo generation', () => {
       expect(files.get('.github/workflows/ci.yml')).toContain('${{ fromJson(needs.discover.outputs.plugins) }}');
       expect(files.get('.github/workflows/ci.yml')).not.toContain('$\\{{');
     });
+
+    // The one Grafana loads every plugin's dist and the provisioning of every plugin. Grafana exits when
+    // provisioning refers to an app plugin that is not installed, so a plugin's e2e run needs all of them.
+    it('has the e2e workflow put every plugin in place before it starts Grafana', () => {
+      const files = renderMonorepoTemplates(templateData('npm', '11.12.1'));
+      const workflow = parseYaml(files.get('.github/workflows/e2e.yml') ?? '');
+      const steps: Array<{ name?: string; uses?: string; run?: string; with?: Record<string, unknown> }> =
+        workflow.jobs['playwright-tests'].steps;
+      const indexOf = (name: string) => steps.findIndex((step) => step.name === name);
+
+      const downloadAll = steps.find((step) => step.uses?.startsWith('actions/download-artifact'));
+      expect(downloadAll?.with?.name).toBeUndefined();
+
+      const placePlugins = indexOf('Put every plugin in place');
+      expect(placePlugins).toBeGreaterThan(steps.indexOf(downloadAll!));
+      expect(placePlugins).toBeLessThan(indexOf('Start Grafana'));
+      expect(steps[placePlugins].run).toContain('plugins/*/src/plugin.json');
+    });
+
+    it('has ci.yml pass the e2e workflow exactly the inputs it declares', () => {
+      const files = renderMonorepoTemplates(templateData('npm', '11.12.1'));
+      const ci = parseYaml(files.get('.github/workflows/ci.yml') ?? '');
+      const e2e = parseYaml(files.get('.github/workflows/e2e.yml') ?? '');
+
+      expect(Object.keys(ci.jobs.e2e.with).sort()).toEqual(Object.keys(e2e.on.workflow_call.inputs).sort());
+    });
   });
 });

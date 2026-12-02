@@ -157,4 +157,3 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       plugin-dir: $\{{ matrix.plugin.dir }}
-      plugin-id: $\{{ matrix.plugin.id }}

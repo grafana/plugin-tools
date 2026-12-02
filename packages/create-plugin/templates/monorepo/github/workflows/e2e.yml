@@ -2,14 +2,11 @@
 name: E2E
 
 # Called once per plugin by ci.yml. Each plugin has its own Grafana version range, so it resolves its own
-# matrix of Grafana images.
+# matrix of Grafana images, and runs its own tests against a Grafana that has every plugin installed.
 on:
   workflow_call:
     inputs:
       plugin-dir:
-        required: true
-        type: string
-      plugin-id:
         required: true
         type: string
 
@@ -59,17 +56,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download plugin
+      # The root docker-compose.yaml starts one Grafana with every plugin and the provisioning of every plugin.
+      # Grafana exits when provisioning refers to an app plugin that isn't installed, so each run needs all of them.
+      - name: Download plugins
         uses: actions/download-artifact@v8
         with:
-          name: $\{{ inputs.plugin-id }}
-          path: $\{{ inputs.plugin-dir }}/dist
+          path: $\{{ runner.temp }}/plugins
 
-      - name: Execute permissions on binary
+      - name: Put every plugin in place
         run: |
-          if ls $\{{ inputs.plugin-dir }}/dist/gpx_* >/dev/null 2>&1; then
-            chmod +x $\{{ inputs.plugin-dir }}/dist/gpx_*
-          fi
+          for pluginJson in plugins/*/src/plugin.json; do
+            dir=$(dirname "$(dirname "$pluginJson")")
+            id=$(jq -r .id "$pluginJson")
+            if [ -d "$RUNNER_TEMP/plugins/$id" ]; then
+              mkdir -p "$dir/dist"
+              cp -R "$RUNNER_TEMP/plugins/$id/." "$dir/dist/"
+            fi
+          done
+
+      - name: Execute permissions on binaries
+        run: |
+          for binary in plugins/*/dist/gpx_*; do
+            if [ -e "$binary" ]; then
+              chmod +x "$binary"
+            fi
+          done
 
 {{#if_eq packageManagerName "pnpm"}}
       # pnpm action uses the packageManager field in the root package.json to
