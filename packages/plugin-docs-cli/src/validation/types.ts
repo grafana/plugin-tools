@@ -19,6 +19,7 @@ export const Rule = {
   MaxTotalPages: 'max-total-pages',
   // plugin-type rules
   RequiredPages: 'required-pages',
+  RequiredSections: 'required-sections',
   // frontmatter rules
   BlockExists: 'frontmatter-block-exists',
   ValidYaml: 'frontmatter-valid-yaml',

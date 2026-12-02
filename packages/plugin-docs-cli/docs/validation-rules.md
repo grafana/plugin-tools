@@ -50,9 +50,16 @@ docs folder.
 
 App plugins have no other required pages, because what an app does varies too much for a fixed set of topics.
 
-| Rule             | What it checks                                                                   | Severity |
-| ---------------- | -------------------------------------------------------------------------------- | -------- |
-| `required-pages` | Every required page for your plugin type exists at the root of your docs folder. | Error    |
+Some of those pages also keep headings that `create-plugin` scaffolds as fixed text. Each heading gives the section an ID that is the same in every plugin, so readers and agents can link to it or fetch just that section. If you rename or remove one, validation fails. Keep the heading outside a collapsed `<details>` block, which the page's table of contents skips. If you split one of these pages into a folder, keep the heading in the folder's `index.md`, which has the same URL as the single page. It can be a short section that links to the pages inside the folder.
+
+- **Data source `configure.md`:** "Before you begin", "Verify the connection" and "Provision the data source"
+- **Data source `query-editor.md`:** "Query examples"
+- **Panel `examples.md`:** "Basic example"
+
+| Rule                | What it checks                                                                                 | Severity |
+| ------------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| `required-pages`    | Every required page for your plugin type exists at the root of your docs folder.               | Error    |
+| `required-sections` | The headings that `create-plugin` scaffolds as fixed text are still on the pages listed above. | Error    |
 
 ## Page frontmatter
 
