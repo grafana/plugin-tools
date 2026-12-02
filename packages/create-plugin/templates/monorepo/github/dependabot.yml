@@ -10,11 +10,3 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
-{{#if hasBackend}}
-  - package-ecosystem: 'gomod'
-    # Each backend plugin has its own go.mod.
-    directories:
-      - '/plugins/*'
-    schedule:
-      interval: 'weekly'
-{{/if}}

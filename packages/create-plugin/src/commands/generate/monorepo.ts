@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { glob } from 'glob';
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { isMap, isSeq, parse as parseYaml, parseDocument, stringify as stringifyYaml } from 'yaml';
 import { TEMPLATE_PATHS } from '../../constants.js';
 import { TemplateData } from '../../types.js';
 import { getExportFileName, isFile } from '../../utils/utils.files.js';
@@ -246,6 +246,32 @@ export function createComposeFile(composeBase: string, plugins: PluginEntry[], r
   return stringifyYaml(compose);
 }
 
+/**
+ * Adds Go module updates to dependabot.yml, unless it already has them. Dependabot fails an entry whose directories
+ * match nothing, so the entry is only added once a backend plugin exists.
+ */
+export function addGomodToDependabot(content: string): string {
+  const document = parseDocument(content);
+  const updates = document.get('updates');
+
+  if (!isSeq(updates)) {
+    return content;
+  }
+  if (updates.items.some((update) => isMap(update) && update.get('package-ecosystem') === 'gomod')) {
+    return content;
+  }
+
+  const entry = document.createNode({
+    'package-ecosystem': 'gomod',
+    directories: [`/${PLUGINS_DIR}/*`],
+    schedule: { interval: 'weekly' },
+  });
+  entry.commentBefore = ' Each backend plugin has its own go.mod.';
+  updates.add(entry);
+
+  return document.toString({ defaultStringType: 'QUOTE_SINGLE', defaultKeyType: 'PLAIN' });
+}
+
 export function renderMonorepoTemplates(templateData: TemplateData): FileMap {
   const files: FileMap = new Map();
   const templates = glob.sync(`${TEMPLATE_PATHS.monorepo}/**`, { dot: true }).filter(isFile);
@@ -387,6 +413,14 @@ export function planMonorepoGeneration({
   const plugins = [...existingPlugins, { dir: pluginDir, id: templateData.pluginId }];
   const composeBase = readFileIfExists(path.join(root, '.config/docker-compose-base.yaml')) ?? '';
   files.set('docker-compose.yaml', createComposeFile(composeBase, plugins, rootName));
+
+  const dependabot = readFileIfExists(path.join(root, '.github/dependabot.yml'));
+  if (templateData.hasBackend && dependabot !== undefined) {
+    const updated = addGomodToDependabot(dependabot);
+    if (updated !== dependabot) {
+      files.set('.github/dependabot.yml', updated);
+    }
+  }
 
   return { root, pluginDir, files };
 }

@@ -4,6 +4,7 @@ import { dirSync } from 'tmp';
 import { parse as parseYaml } from 'yaml';
 
 import {
+  addGomodToDependabot,
   createComposeFile,
   createPluginPackageJson,
   createRootPackageJson,
@@ -215,6 +216,35 @@ describe('monorepo generation', () => {
     });
   });
 
+  describe('addGomodToDependabot', () => {
+    const base = `version: 2
+updates:
+  - package-ecosystem: 'npm'
+    # One lockfile covers every plugin.
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+`;
+
+    it('adds a gomod entry for the plugins directory and keeps the rest', () => {
+      const updated = parseYaml(addGomodToDependabot(base));
+
+      expect(updated.updates).toHaveLength(2);
+      expect(updated.updates[1]).toEqual({
+        'package-ecosystem': 'gomod',
+        directories: ['/plugins/*'],
+        schedule: { interval: 'weekly' },
+      });
+      expect(addGomodToDependabot(base)).toContain('# One lockfile covers every plugin.');
+    });
+
+    it('leaves a file that already has a gomod entry as it is', () => {
+      const once = addGomodToDependabot(base);
+
+      expect(addGomodToDependabot(once)).toBe(once);
+    });
+  });
+
   describe('creating a monorepo and adding plugins', () => {
     const tmpObj = dirSync({ unsafeCleanup: true });
 
@@ -350,6 +380,44 @@ describe('monorepo generation', () => {
       );
       expect(single).not.toContain('provisioningRootDir');
       expect(single).toContain("import { dirname } from 'node:path';");
+    });
+
+    // Dependabot fails a gomod entry whose glob matches no directory, so the entry only exists once a backend does.
+    it('adds Go module updates to dependabot only when a backend plugin is added, and only once', async () => {
+      const { root, files: rootFiles } = await createRoot('dependabot');
+      const gomodEntries = (content: string | undefined) =>
+        (parseYaml(content ?? '').updates as Array<{ 'package-ecosystem': string }>).filter(
+          (update) => update['package-ecosystem'] === 'gomod'
+        );
+      expect(gomodEntries(rootFiles.get('.github/dependabot.yml'))).toHaveLength(0);
+
+      const panel = addPlugin(templateData('npm', '11.12.1'), root);
+      await writeFiles(root, panel.files);
+      expect(panel.files.has('.github/dependabot.yml')).toBe(false);
+
+      const backend = addPlugin(
+        {
+          ...templateData('npm', '11.12.1'),
+          pluginType: PLUGIN_TYPES.datasource,
+          pluginId: 'myorg-b-datasource',
+          hasBackend: true,
+        },
+        root
+      );
+      await writeFiles(root, backend.files);
+      expect(gomodEntries(backend.files.get('.github/dependabot.yml'))).toHaveLength(1);
+
+      const second = addPlugin(
+        {
+          ...templateData('npm', '11.12.1'),
+          pluginType: PLUGIN_TYPES.datasource,
+          pluginId: 'myorg-c-datasource',
+          hasBackend: true,
+        },
+        root
+      );
+      // the entry is already there, so the file is not written again
+      expect(second.files.has('.github/dependabot.yml')).toBe(false);
     });
 
     it('refuses to overwrite an existing plugin directory', async () => {
