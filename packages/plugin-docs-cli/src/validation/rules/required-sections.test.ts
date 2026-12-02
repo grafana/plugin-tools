@@ -52,13 +52,23 @@ describe('checkRequiredSections', () => {
     expect(findings[0].title).toBe('Section "Basic example" is missing');
   });
 
-  it('accepts an H3 and a heading with inline formatting', async () => {
+  it('accepts a heading with inline formatting', async () => {
     const docsPath = await makeDocsDir();
-    await addPage(docsPath, 'examples', '## Examples\n\n### Basic `example`\n');
+    await addPage(docsPath, 'examples', '## Basic `example`\n');
 
     const findings = await checkRequiredSections({ docsPath, pluginType: 'panel' });
 
     expect(findings).toEqual([]);
+  });
+
+  it('does not count an H3', async () => {
+    const docsPath = await makeDocsDir();
+    await addPage(docsPath, 'examples', '## Examples\n\n### Basic example\n');
+
+    const findings = await checkRequiredSections({ docsPath, pluginType: 'panel' });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detail).toContain('Add an H2 heading');
   });
 
   it('does not count a heading inside a collapsed block', async () => {
