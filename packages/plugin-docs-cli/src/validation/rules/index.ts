@@ -1,5 +1,6 @@
 import type { RuleRunner } from '../types.js';
 import { checkAssets } from './assets.js';
+import { checkContentLength } from './content-length.js';
 import { checkCrossFile } from './cross-file.js';
 import { checkDocsPathSetting, checkFilesystem } from './filesystem.js';
 import { checkFrontmatter } from './frontmatter.js';
@@ -21,6 +22,7 @@ export const allRules: RuleRunner[] = [
   checkAssets,
   checkMarkdown,
   checkStubContent,
+  checkContentLength,
   checkSnippets,
   checkCrossFile,
   checkManifest,
