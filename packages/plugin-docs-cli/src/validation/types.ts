@@ -33,6 +33,7 @@ export const Rule = {
   DescriptionLength: 'frontmatter-description-length',
   DuplicateDescription: 'no-duplicate-descriptions',
   MinContentLength: 'min-content-length',
+  MaxContentLength: 'max-content-length',
   // content-completeness rules
   UnfilledSectionBrief: 'unfilled-section-brief',
   EmptySection: 'empty-section',
