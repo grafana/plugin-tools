@@ -236,38 +236,6 @@ export function createComposeFile(composeBase: string, plugins: PluginEntry[], r
   return stringifyYaml(compose);
 }
 
-interface ReleasePleaseFiles {
-  config: string;
-  manifest: string;
-}
-
-// Registers a plugin with release-please: one component per plugin, tagged <plugin-id>-v<version>.
-export function addToReleasePlease(
-  existing: Partial<ReleasePleaseFiles>,
-  pluginDir: string,
-  pluginId: string,
-  version: string
-): ReleasePleaseFiles {
-  const config = existing.config
-    ? JSON.parse(existing.config)
-    : {
-        $schema: 'https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json',
-        'include-component-in-tag': true,
-        'bump-minor-pre-major': true,
-        packages: {},
-      };
-  const manifest = existing.manifest ? JSON.parse(existing.manifest) : {};
-
-  config.packages = { ...config.packages, [pluginDir]: { 'release-type': 'node', component: pluginId } };
-  // The release-please starting point is the version the plugin is published with.
-  manifest[pluginDir] = manifest[pluginDir] ?? version;
-
-  return {
-    config: `${JSON.stringify(config, null, 2)}\n`,
-    manifest: `${JSON.stringify(manifest, null, 2)}\n`,
-  };
-}
-
 export function renderMonorepoTemplates(templateData: TemplateData): FileMap {
   const files: FileMap = new Map();
   const templates = glob.sync(`${TEMPLATE_PATHS.monorepo}/**`, { dot: true }).filter(isFile);
@@ -359,7 +327,7 @@ export function planMonorepoRoot({
 
 /**
  * Works out every file to write when adding a plugin to a monorepo: the plugin itself, its provisioning, and
- * the shared docker compose and release-please files, which are created with the first plugin.
+ * the shared docker compose file, which is created with the first plugin.
  */
 export function planMonorepoGeneration({
   templateData,
@@ -406,18 +374,6 @@ export function planMonorepoGeneration({
   const plugins = [...existingPlugins, { dir: pluginDir, id: templateData.pluginId }];
   const composeBase = readFileIfExists(path.join(root, '.config/docker-compose-base.yaml')) ?? '';
   files.set('docker-compose.yaml', createComposeFile(composeBase, plugins, rootName));
-
-  const releasePlease = addToReleasePlease(
-    {
-      config: readFileIfExists(path.join(root, 'release-please-config.json')),
-      manifest: readFileIfExists(path.join(root, '.release-please-manifest.json')),
-    },
-    pluginDir,
-    templateData.pluginId,
-    String(pluginPackageJson.version ?? '1.0.0')
-  );
-  files.set('release-please-config.json', releasePlease.config);
-  files.set('.release-please-manifest.json', releasePlease.manifest);
 
   return { root, pluginDir, files };
 }

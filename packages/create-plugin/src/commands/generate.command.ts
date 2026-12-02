@@ -224,7 +224,6 @@ async function generateMonorepoPlugin({
         templateData.hasBackend ? '(with Go backend)' : ''
       }`,
       'Added provisioning and the plugin to the shared Grafana development server (Docker)',
-      'Registered the plugin with release-please',
     ]),
   });
 

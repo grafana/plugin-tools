@@ -3,7 +3,6 @@ import { dirSync } from 'tmp';
 import { parse as parseYaml } from 'yaml';
 
 import {
-  addToReleasePlease,
   createComposeFile,
   createPluginPackageJson,
   createRootPackageJson,
@@ -213,27 +212,6 @@ describe('monorepo generation', () => {
     });
   });
 
-  describe('addToReleasePlease', () => {
-    it('creates a manifest config with one component per plugin', () => {
-      const { config, manifest } = addToReleasePlease({}, 'plugins/a', 'myorg-a-panel', '1.2.0');
-
-      expect(JSON.parse(config)).toMatchObject({
-        'include-component-in-tag': true,
-        packages: { 'plugins/a': { 'release-type': 'node', component: 'myorg-a-panel' } },
-      });
-      expect(JSON.parse(manifest)).toEqual({ 'plugins/a': '1.2.0' });
-    });
-
-    it('adds a plugin to the existing files', () => {
-      const first = addToReleasePlease({}, 'plugins/a', 'myorg-a-panel', '1.2.0');
-
-      const { config, manifest } = addToReleasePlease(first, 'plugins/b', 'myorg-b-app', '1.0.0');
-
-      expect(Object.keys(JSON.parse(config).packages)).toEqual(['plugins/a', 'plugins/b']);
-      expect(JSON.parse(manifest)).toEqual({ 'plugins/a': '1.2.0', 'plugins/b': '1.0.0' });
-    });
-  });
-
   describe('creating a monorepo and adding plugins', () => {
     const tmpObj = dirSync({ unsafeCleanup: true });
 
@@ -297,7 +275,7 @@ describe('monorepo generation', () => {
       ).toThrow(/contains files/);
     });
 
-    it('adds the first plugin with the development server and release configuration', async () => {
+    it('adds the first plugin with the development server', async () => {
       const { root } = await createRoot('first-plugin');
 
       const { files, pluginDir } = addPlugin(templateData('npm', '11.12.1'), root);
@@ -310,9 +288,10 @@ describe('monorepo generation', () => {
           'plugins/myorg-a-panel/src/plugin.json',
           'plugins/myorg-a-panel/webpack.config.ts',
           'docker-compose.yaml',
-          'release-please-config.json',
         ])
       );
+      // Releases are made by pushing a <plugin-id>-v<version> tag, so there is no release tooling to configure.
+      expect(paths.some((filePath) => filePath.includes('release-please'))).toBe(false);
       expect(paths.some((filePath) => filePath.startsWith('.config/'))).toBe(false);
       expect(paths).not.toContain('package.json');
       expect(paths).not.toContain('plugins/myorg-a-panel/docker-compose.yaml');
@@ -326,10 +305,6 @@ describe('monorepo generation', () => {
 
       const second = addPlugin({ ...templateData('npm', '11.12.1'), pluginId: 'myorg-b-panel', pluginName: 'b' }, root);
 
-      expect(JSON.parse(second.files.get('.release-please-manifest.json') ?? '{}')).toEqual({
-        'plugins/myorg-a-panel': '1.0.0',
-        'plugins/myorg-b-panel': '1.0.0',
-      });
       expect(second.files.get('docker-compose.yaml')).toContain('/var/lib/grafana/plugins/myorg-a-panel');
       expect(second.files.get('docker-compose.yaml')).toContain('/var/lib/grafana/plugins/myorg-b-panel');
     });
@@ -351,7 +326,7 @@ describe('monorepo generation', () => {
         expect.arrayContaining([
           '.github/workflows/ci.yml',
           '.github/workflows/e2e.yml',
-          '.github/workflows/release-please.yml',
+          '.github/workflows/release.yml',
           '.github/dependabot.yml',
           'AGENTS.md',
           'CLAUDE.md',
@@ -379,6 +354,36 @@ describe('monorepo generation', () => {
       expect(placePlugins).toBeGreaterThan(steps.indexOf(downloadAll!));
       expect(placePlugins).toBeLessThan(indexOf('Start Grafana'));
       expect(steps[placePlugins].run).toContain('plugins/*/src/plugin.json');
+    });
+
+    it('releases the plugin named by a <plugin-id>-v<version> tag', () => {
+      const files = renderMonorepoTemplates(templateData('npm', '11.12.1'));
+      const workflow = parseYaml(files.get('.github/workflows/release.yml') ?? '');
+      const steps: Array<{ name?: string; run?: string }> = workflow.jobs.release.steps;
+
+      expect(workflow.on.push.tags).toEqual(['*-v*']);
+      expect(files.has('.github/workflows/release-please.yml')).toBe(false);
+
+      const findPlugin = steps.find((step) => step.name === 'Find the plugin')?.run ?? '';
+      expect(findPlugin).toContain('plugins/*/src/plugin.json');
+      expect(findPlugin).toContain('${TAG%-v*}');
+
+      // The tag is the only release record, so the workflow creates the GitHub release itself.
+      const publish = steps.find((step) => step.name === 'Create the release')?.run ?? '';
+      expect(publish).toContain('gh release create');
+    });
+
+    it('refuses to release when the tag version differs from the version the plugin is built with', () => {
+      const files = renderMonorepoTemplates(templateData('npm', '11.12.1'));
+      const workflow = parseYaml(files.get('.github/workflows/release.yml') ?? '');
+      const steps: Array<{ name?: string; run?: string }> = workflow.jobs.release.steps;
+
+      const names = steps.map((step) => step.name);
+      const check = steps.find((step) => step.name === 'Check the tag matches the plugin version')?.run ?? '';
+      expect(check).toContain('.info.version');
+      expect(names.indexOf('Check the tag matches the plugin version')).toBeLessThan(
+        names.indexOf('Create the release')
+      );
     });
 
     it('has ci.yml pass the e2e workflow exactly the inputs it declares', () => {
