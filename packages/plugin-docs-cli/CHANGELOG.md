@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.1.0...@grafana/plugin-docs-cli@1.2.0) (2026-12-02)
+
+
+### Features
+
+* **plugin-docs-cli:** require the sections create-plugin scaffolds ([#3173](https://github.com/grafana/plugin-tools/issues/3173)) ([4ee2b79](https://github.com/grafana/plugin-tools/commit/4ee2b7901179080f74184b62903b11a0eea7ab17))
+* **plugin-docs-cli:** warn when a page is very long ([#3181](https://github.com/grafana/plugin-tools/issues/3181)) ([3bc0616](https://github.com/grafana/plugin-tools/commit/3bc0616afd65c605bfb8ed031a8fc32ed2486f05))
+
+
+### Bug Fixes
+
+* **deps:** Update dependency marked to v16.4.2 ([#3168](https://github.com/grafana/plugin-tools/issues/3168)) ([c4ac742](https://github.com/grafana/plugin-tools/commit/c4ac742c91ee85c037c6e4efcf5c082bb63ae4c8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @grafana/plugin-docs-parser bumped from 1.1.0 to 1.2.0
+
 ## [1.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.0.0...@grafana/plugin-docs-cli@1.1.0) (2026-11-26)
 
 

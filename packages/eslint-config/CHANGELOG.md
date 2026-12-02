@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.0.3](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-config@10.0.2...@grafana/eslint-config@10.0.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** Update eslint config ([#3169](https://github.com/grafana/plugin-tools/issues/3169)) ([5c48efa](https://github.com/grafana/plugin-tools/commit/5c48efa8de23115a0c01e969d59d994d6f426d60))
+
 ## [10.0.2](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-config@10.0.1...@grafana/eslint-config@10.0.2) (2026-11-26)
 
 
