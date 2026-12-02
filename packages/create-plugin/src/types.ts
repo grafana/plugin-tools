@@ -24,6 +24,8 @@ export type TemplateData = {
   supportsWorkspaceProtocol: boolean;
   // Set when rendering files for a plugin monorepo, where the shared .config enforces module boundaries.
   isMonorepo?: boolean;
+  // The name of the monorepo, used by the root README.
+  monorepoName?: string;
   version: string;
   bundleGrafanaUI: boolean;
   scenesVersion: string;

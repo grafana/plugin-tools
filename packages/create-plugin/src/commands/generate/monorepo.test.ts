@@ -369,6 +369,30 @@ updates:
       }
     });
 
+    it.each([
+      ['npm', '11.12.1'],
+      ['pnpm', '10.0.0'],
+    ])('gives a %s monorepo a README that names it and only shows scripts that exist', async (manager, version) => {
+      const { files } = await createRoot(`readme-${manager}`);
+      const data = getMonorepoTemplateData(templateData(manager, version));
+      const rootFiles = planMonorepoRoot({
+        templateData: data,
+        actions: getTemplateActions({ templateData: data, exportPath: '' }),
+        root: path.join(tmpObj.name, `readme-named-${manager}`),
+      });
+      const readme = rootFiles.get('README.md') ?? '';
+      const scripts = Object.keys(JSON.parse(files.get('package.json') ?? '{}').scripts);
+
+      expect(readme).toContain(`# readme-named-${manager}`);
+      const shownScripts = [...readme.matchAll(new RegExp(`${manager} run ([\\w:-]+)`, 'g'))].map(
+        ([, script]) => script
+      );
+      expect(shownScripts.length).toBeGreaterThan(0);
+      for (const script of shownScripts) {
+        expect(scripts, script).toContain(script);
+      }
+    });
+
     it('gives the shared agent instructions the monorepo wording', async () => {
       const { files } = await createRoot('agent-instructions');
 
@@ -448,6 +472,7 @@ updates:
           '.github/workflows/e2e.yml',
           '.github/workflows/release.yml',
           '.github/dependabot.yml',
+          'README.md',
           'AGENTS.md',
           'CLAUDE.md',
           'GEMINI.md',

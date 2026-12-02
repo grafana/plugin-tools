@@ -348,7 +348,10 @@ export function planMonorepoRoot({
   const { rootFiles, pluginFiles } = splitPluginFiles(renderActions(actions));
   // The plugin package.json template holds the tooling every plugin builds with, which lives at the root.
   const pluginPackageJson: PackageJson = JSON.parse(pluginFiles.get('package.json') ?? '{}');
-  const files: FileMap = new Map([...rootFiles, ...renderMonorepoTemplates(templateData)]);
+  const files: FileMap = new Map([
+    ...rootFiles,
+    ...renderMonorepoTemplates({ ...templateData, monorepoName: path.basename(root) }),
+  ]);
 
   files.set(
     'package.json',
