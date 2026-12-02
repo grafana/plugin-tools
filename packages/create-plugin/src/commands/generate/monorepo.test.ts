@@ -18,7 +18,8 @@ import {
   writeFiles,
 } from './monorepo.js';
 import { getTemplateActions } from '../generate.command.js';
-import { TEMPLATE_PATHS } from '../../constants.js';
+import { renderTemplateFromFile } from '../../utils/utils.templates.js';
+import { PLUGIN_TYPES, TEMPLATE_PATHS } from '../../constants.js';
 import { TemplateData } from '../../types.js';
 
 function templateData(packageManagerName: string, packageManagerVersion: string): TemplateData {
@@ -309,6 +310,46 @@ describe('monorepo generation', () => {
 
       expect(second.files.get('docker-compose.yaml')).toContain('/var/lib/grafana/plugins/myorg-a-panel');
       expect(second.files.get('docker-compose.yaml')).toContain('/var/lib/grafana/plugins/myorg-b-panel');
+    });
+
+    // Provisioning of every plugin is merged into one folder at the repository root with the plugin id as a prefix,
+    // so the tests the template ships must ask for the prefixed names or they cannot find their files.
+    it.each([
+      [PLUGIN_TYPES.panel, 'myorg-a-panel'],
+      [PLUGIN_TYPES.datasource, 'myorg-b-datasource'],
+    ])('has the %s plugin e2e tests read provisioning files that exist at the root', async (pluginType, pluginId) => {
+      const { root } = await createRoot(`provisioning-${pluginType}`);
+
+      const { files } = addPlugin(
+        { ...templateData('npm', '11.12.1'), pluginType, pluginId, pluginName: pluginType },
+        root
+      );
+
+      const specs = [...files].filter(([filePath]) => filePath.startsWith(`plugins/${pluginId}/tests/`));
+      const requested = specs.flatMap(([, content]) =>
+        [...content.matchAll(/readProvisioned(DataSource|Dashboard)(?:<[^>(]*>)?\(\s*\{\s*fileName:\s*'([^']+)'/g)].map(
+          ([, kind, fileName]) => `provisioning/${kind === 'Dashboard' ? 'dashboards' : 'datasources'}/${fileName}`
+        )
+      );
+
+      expect(requested.length).toBeGreaterThan(0);
+      for (const requestedPath of requested) {
+        expect(files.has(requestedPath), requestedPath).toBe(true);
+      }
+    });
+
+    it('points the shared playwright config at the root provisioning folder only in a monorepo', async () => {
+      const { files } = await createRoot('playwright-root');
+      const single = renderTemplateFromFile(
+        path.join(TEMPLATE_PATHS.common, '.config/playwright.config.ts'),
+        templateData('npm', '11.12.1')
+      );
+
+      expect(files.get('.config/playwright.config.ts')).toContain(
+        "provisioningRootDir: join(process.cwd(), '../../provisioning')"
+      );
+      expect(single).not.toContain('provisioningRootDir');
+      expect(single).toContain("import { dirname } from 'node:path';");
     });
 
     it('refuses to overwrite an existing plugin directory', async () => {

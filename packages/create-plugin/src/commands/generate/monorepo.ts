@@ -44,6 +44,16 @@ function isUnder(filePath: string, dir: string) {
   return filePath === dir || filePath.startsWith(`${dir}/`);
 }
 
+// Provisioning is merged into one folder at the monorepo root, with each plugin's files prefixed by its id (see
+// mergeProvisioning). The e2e tests the templates ship ask for the plugin's own file names, so they follow the prefix.
+export function prefixProvisionedFileNames(spec: string, pluginId: string): string {
+  return spec.replace(
+    /(readProvisioned(DataSource|Dashboard|AlertRule)(?:<[^>(]*>)?\(\s*\{\s*fileName:\s*')([^']+)'/g,
+    (_match, call: string, kind: string, fileName: string) =>
+      `${call}${kind === 'Dashboard' ? `${pluginId}/` : `${pluginId}-`}${fileName}'`
+  );
+}
+
 export function renderActions(actions: PlacedTemplateAction[]): FileMap {
   return new Map(actions.map((action) => [action.path, renderTemplateFromFile(action.templateFile, action.data)]));
 }
@@ -353,10 +363,13 @@ export function planMonorepoGeneration({
 
   const pluginPackageJson: PackageJson = JSON.parse(pluginFiles.get('package.json') ?? '{}');
   for (const [filePath, content] of pluginFiles) {
+    const isE2eSpec = filePath.startsWith('tests/') && filePath.endsWith('.spec.ts');
     const placed =
       filePath === 'package.json'
         ? `${JSON.stringify(createPluginPackageJson(pluginPackageJson, templateData), null, 2)}\n`
-        : content;
+        : isE2eSpec
+          ? prefixProvisionedFileNames(content, templateData.pluginId)
+          : content;
     files.set(`${pluginDir}/${filePath}`, placed);
   }
   files.set(`${pluginDir}/AGENTS.md`, PLUGIN_AGENTS);
