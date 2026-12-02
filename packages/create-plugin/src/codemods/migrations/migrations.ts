@@ -231,7 +231,7 @@ export default [
     version: '0.0.0-unreleased', // x-release-please-version
     description:
       'Make .config the @grafana/create-plugin-configs workspace package: root config files import it by name instead of by relative path, so they keep working when .config moves (for example into a monorepo root).',
-    supportsMonorepo: false,
+    supportsMonorepo: true,
     scriptPath: import.meta.resolve('./scripts/029-config-workspace-package.js'),
   },
   // Do not use LEGACY_UPDATE_CUTOFF_VERSION for new migrations. It is only used above to force migrations to run
