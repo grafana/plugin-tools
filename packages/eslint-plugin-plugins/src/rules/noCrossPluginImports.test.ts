@@ -14,8 +14,8 @@ function writeFile(relativePath: string, content = '') {
   fs.writeFileSync(filePath, content);
 }
 
-function link(name: string, target: string) {
-  const linkPath = path.join(repo, 'node_modules', name);
+function link(name: string, target: string, packageDir = '') {
+  const linkPath = path.join(repo, packageDir, 'node_modules', name);
   fs.mkdirSync(path.dirname(linkPath), { recursive: true });
   fs.symlinkSync(path.join(repo, target), linkPath, 'dir');
 }
@@ -28,10 +28,20 @@ writeFile('plugins/b/src/plugin.json', '{ "id": "myorg-b-panel" }');
 writeFile('plugins/b/src/thing.ts');
 writeFile('packages/shared/package.json', '{ "name": "@myorg/shared" }');
 writeFile('node_modules/react/package.json', '{ "name": "react" }');
+// pnpm links workspace packages into each package's own node_modules, not into the root
+writeFile('plugins/c/src/plugin.json', '{ "id": "myorg-c-panel" }');
+writeFile('plugins/c/src/module.ts');
+writeFile('plugins/d/package.json', '{ "name": "myorg-d-panel" }');
+writeFile('plugins/d/src/plugin.json', '{ "id": "myorg-d-panel" }');
+writeFile('plugins/a/src/datasource/datasource.ts');
 link('myorg-b-panel', 'plugins/b');
 link('@myorg/shared', 'packages/shared');
+link('myorg-d-panel', 'plugins/d', 'plugins/c');
+link('@myorg/shared', 'packages/shared', 'plugins/c');
 
 const moduleFile = path.join(repo, 'plugins/a/src/module.ts');
+const nestedFile = path.join(repo, 'plugins/a/src/datasource/datasource.ts');
+const pnpmModuleFile = path.join(repo, 'plugins/c/src/module.ts');
 
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -48,6 +58,9 @@ ruleTester.run('no-cross-plugin-imports', noCrossPluginImports, {
     { code: `import { sub } from '@myorg/shared/sub';`, filename: moduleFile },
     { code: `import { missing } from 'not-installed';`, filename: moduleFile },
     { code: `import { other } from '../../b/src/thing';`, filename: path.join(repo, 'scripts/tool.ts') },
+    // a nested plugin shares its app's root, so it can import the app
+    { code: `import { app } from '../module';`, filename: nestedFile },
+    { code: `import { shared } from '@myorg/shared';`, filename: pnpmModuleFile },
   ],
   invalid: [
     {
@@ -64,6 +77,16 @@ ruleTester.run('no-cross-plugin-imports', noCrossPluginImports, {
       code: `import { shared } from '../../../packages/shared/src/index';`,
       filename: moduleFile,
       errors: [{ messageId: 'importOutsidePlugin' }],
+    },
+    {
+      code: `import { thing } from '../../../b/src/thing';`,
+      filename: nestedFile,
+      errors: [{ messageId: 'crossPluginImport' }],
+    },
+    {
+      code: `import { thing } from 'myorg-d-panel/src/thing';`,
+      filename: pnpmModuleFile,
+      errors: [{ messageId: 'crossPluginImport' }],
     },
     {
       code: `export * from '../../b/src/thing';`,
