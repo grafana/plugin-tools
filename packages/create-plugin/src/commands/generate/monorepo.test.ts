@@ -368,6 +368,14 @@ updates:
       }
     });
 
+    it('gives the shared agent instructions the monorepo wording', async () => {
+      const { files } = await createRoot('agent-instructions');
+
+      expect(files.get('.config/AGENTS/instructions.md')).toContain('monorepo of **Grafana plugins**');
+      expect(files.get('.config/AGENTS/e2e-testing.md')).toContain('<plugin-id>-datasources.yml');
+      expect(files.get('.config/AGENTS/skills/build-plugin.md')).toContain('plugins/<plugin-id>');
+    });
+
     it('points the shared playwright config at the root provisioning folder only in a monorepo', async () => {
       const { files } = await createRoot('playwright-root');
       const single = renderTemplateFromFile(

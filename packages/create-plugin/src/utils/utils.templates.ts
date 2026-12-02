@@ -107,10 +107,12 @@ export function buildTemplateData({
   pluginJson,
   packageManager,
   features,
+  isMonorepo = false,
 }: {
   pluginJson: Record<string, any>;
   packageManager: PackageManager;
   features: FeatureFlags;
+  isMonorepo?: boolean;
 }): TemplateData {
   const { packageManagerName, packageManagerVersion } = packageManager;
   return {
@@ -132,6 +134,8 @@ export function buildTemplateData({
     pluginExecutable: pluginJson.executable,
     useRspack: Boolean(features.useRspack),
     frontendBundler: features.useRspack ? 'rspack' : 'webpack',
+    // left out for a single plugin so its template data is unchanged
+    ...(isMonorepo ? { isMonorepo } : {}),
   };
 }
 
@@ -199,6 +203,7 @@ export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cw
       pluginJson: readPluginJsonOrEmpty(rootPath),
       packageManager: getPackageManagerWithFallback(rootPath),
       features,
+      isMonorepo: resolveProject(rootPath).kind === 'monorepo',
     });
   }
 
