@@ -13,6 +13,16 @@ export async function performPreCodemodChecks(
   argv: minimist.ParsedArgs,
   project: ProjectLayout = resolveProject()
 ): Promise<void> {
+  // Nothing to update or add to yet, so no flag can make this proceed.
+  if (project.kind === 'monorepo' && project.plugins.length === 0) {
+    output.error({
+      title: 'This monorepo has no plugins yet.',
+      body: ['Create a plugin first by running create-plugin from inside this monorepo, then run this command again.'],
+    });
+
+    process.exit(1);
+  }
+
   if (!(await isGitDirectory()) && !argv.force) {
     output.error({
       title: 'You are not inside a git directory',

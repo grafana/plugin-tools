@@ -4,6 +4,7 @@ import { performPreCodemodChecks } from '../utils.checks.js';
 import { isGitDirectoryClean } from '../utils.git.js';
 import { getPackageManagerWithFallback } from '../utils.packageManager.js';
 import { isPluginDirectory } from '../utils.plugin.js';
+import { output } from '../utils.console.js';
 
 vi.mock('../utils.git.js', async (importOriginal) => {
   const original: typeof import('../utils.git.js') = await importOriginal();
@@ -50,6 +51,14 @@ describe('performPreCodemodChecks', () => {
     const single = { root: '/plugin', kind: 'single' as const, plugins: [{ dir: '.' }] };
 
     await expect(performPreCodemodChecks({ _: ['update'] }, single)).rejects.toThrow('process.exit(1)');
+  });
+
+  it('stops at a monorepo with no plugins and says to add one, even with --force', async () => {
+    const empty = { root: '/repo', kind: 'monorepo' as const, plugins: [] };
+
+    await expect(performPreCodemodChecks({ _: ['update'], force: true }, empty)).rejects.toThrow('process.exit(1)');
+
+    expect(output.error).toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/no plugins/i) }));
   });
 
   it('rejects yarn 1 in a monorepo', async () => {

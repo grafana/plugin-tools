@@ -61,6 +61,34 @@ describe('utils.project', () => {
       });
     });
 
+    it('resolves a monorepo that has no plugins yet as a monorepo with an empty plugin list', () => {
+      writeFile(projectDir, '.config/.cprc.json');
+      writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: ['.config', 'plugins/*'] }));
+
+      expect(resolveProject(projectDir)).toEqual({ root: projectDir, kind: 'monorepo', plugins: [] });
+    });
+
+    it('resolves a pnpm monorepo that has no plugins yet the same way', () => {
+      writeFile(projectDir, '.config/.cprc.json');
+      writeFile(projectDir, 'pnpm-workspace.yaml', 'packages:\n  - .config\n  - plugins/*\n');
+
+      expect(resolveProject(projectDir).kind).toBe('monorepo');
+    });
+
+    it('keeps a plugin that declares workspaces a single plugin', () => {
+      writeFile(projectDir, '.config/.cprc.json');
+      writeFile(projectDir, 'src/plugin.json');
+      writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: ['.config'] }));
+
+      expect(resolveProject(projectDir).kind).toBe('single');
+    });
+
+    it('does not take a workspace that create-plugin did not scaffold for a monorepo', () => {
+      writeFile(projectDir, 'package.json', JSON.stringify({ private: true, workspaces: ['apps/*'] }));
+
+      expect(resolveProject(projectDir).kind).toBe('single');
+    });
+
     it('resolves the same root from a nested directory', () => {
       writeFile(projectDir, '.config/.cprc.json');
       const nestedDir = path.join(projectDir, 'src', 'components');

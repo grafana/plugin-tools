@@ -100,7 +100,8 @@ function findWorkspacePlugins(root: string): PluginEntry[] {
 
 /**
  * Resolves the layout of the project `cwd` belongs to.
- * A project root without its own src/plugin.json whose workspaces contain plugins is a monorepo.
+ * A project root without its own src/plugin.json is a monorepo when its workspaces contain plugins, or when it is a
+ * create-plugin project (it has .config/.cprc.json) that declares workspaces but has no plugins yet.
  * Falls back to `cwd` as the project root for plugins that predate `.config/.cprc.json`.
  */
 export function resolveProject(cwd: string = process.cwd()): ProjectLayout {
@@ -110,6 +111,11 @@ export function resolveProject(cwd: string = process.cwd()): ProjectLayout {
     const plugins = findWorkspacePlugins(root);
     if (plugins.length > 0) {
       return { root, kind: 'monorepo', plugins };
+    }
+
+    // A scaffolded monorepo starts without plugins. It must not fall through to a single plugin at the root.
+    if (fs.existsSync(path.join(root, PROJECT_ROOT_MARKER)) && declaresWorkspaces(root)) {
+      return { root, kind: 'monorepo', plugins: [] };
     }
   }
 
