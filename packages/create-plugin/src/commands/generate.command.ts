@@ -18,8 +18,14 @@ import { promptUser } from './generate/prompt-user.js';
 
 export const generate = async (argv: minimist.ParsedArgs) => {
   const location = checkGenerateLocation();
-  if (location.error) {
-    output.error(location.error);
+  if (location.error && !argv.force) {
+    output.error({
+      ...location.error,
+      body: [
+        ...location.error.body,
+        `(In case you want to proceed as is please use the ${output.formatCode('--force')} flag.)`,
+      ],
+    });
     process.exit(1);
   }
 
