@@ -130,7 +130,7 @@ describe('monorepo generation', () => {
     it.each([
       ['npm', '11.12.1', 'npm run build --workspaces --if-present', true],
       ['pnpm', '9.15.0', 'pnpm -r --if-present run build', false],
-      ['yarn', '4.10.3', 'yarn workspaces foreach --all --exclude my-plugins run build', true],
+      ['yarn', '4.10.3', "yarn workspaces foreach --all --exclude 'my-plugins' run build", true],
     ])(
       'gives the %s root package.json the tooling and recursive scripts',
       (name, version, buildScript, hasWorkspaces) => {

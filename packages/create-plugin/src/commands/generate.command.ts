@@ -27,6 +27,7 @@ import {
 } from './generate/monorepo.js';
 import Enquirer from 'enquirer';
 import { lt } from 'semver';
+import { getMonorepoNameError, resolveMonorepoName } from './generate/monorepo-name.js';
 import { promptUser } from './generate/prompt-user.js';
 
 export const generate = async (argv: minimist.ParsedArgs) => {
@@ -126,7 +127,7 @@ async function promptMonorepoName(): Promise<string> {
     name: 'monorepoName',
     message: 'Enter a name for your plugin monorepo',
     initial: DEFAULT_MONOREPO_NAME,
-    validate: (value: string) => (value.trim() === '' ? 'Enter a directory name' : true),
+    validate: (value: string) => getMonorepoNameError(value.trim()) ?? true,
   });
 
   return typeof answer === 'object' &&
@@ -148,7 +149,16 @@ async function generateMonorepoRoot(argv: minimist.ParsedArgs) {
   );
   exitIfYarnClassic(templateData);
 
-  const monorepoName = typeof argv['monorepo-name'] === 'string' ? argv['monorepo-name'] : await promptMonorepoName();
+  let monorepoName: string;
+  try {
+    monorepoName = await resolveMonorepoName(argv['monorepo-name'], promptMonorepoName);
+  } catch (error) {
+    output.error({
+      title: 'Aborting monorepo scaffold.',
+      body: [error instanceof Error ? error.message : String(error)],
+    });
+    process.exit(1);
+  }
   const root = path.join(process.cwd(), monorepoName);
 
   let files;

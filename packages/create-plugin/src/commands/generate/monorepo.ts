@@ -138,7 +138,7 @@ function getRecursiveScript(templateData: TemplateData, script: string, rootName
   }
   if (templateData.packageManagerName === 'yarn') {
     // --all includes the root workspace, which would run this script again.
-    return `yarn workspaces foreach --all --exclude ${rootName} run ${script}`;
+    return `yarn workspaces foreach --all --exclude '${rootName}' run ${script}`;
   }
   return `npm run ${script} --workspaces --if-present`;
 }
