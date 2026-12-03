@@ -20,6 +20,7 @@ import {
   writeFiles,
 } from './monorepo.js';
 import { getTemplateActions } from '../generate.command.js';
+import { resolveProject } from '../../utils/utils.project.js';
 import { renderTemplateFromFile } from '../../utils/utils.templates.js';
 import { PLUGIN_TYPES, TEMPLATE_PATHS } from '../../constants.js';
 import { TemplateData } from '../../types.js';
@@ -460,6 +461,47 @@ updates:
       );
       // the entry is already there, so the file is not written again
       expect(second.files.has('.github/dependabot.yml')).toBe(false);
+    });
+
+    it('scaffolds a pnpm monorepo that pnpm and create-plugin both see as one', async () => {
+      const pnpm = {
+        ...templateData('pnpm', '10.0.0'),
+        packageManagerInstallCmd: 'pnpm install --frozen-lockfile --prefer-offline',
+      };
+      const root = path.join(tmpObj.name, 'pnpm-end-to-end');
+      const rootData = getMonorepoTemplateData(pnpm);
+      const rootFiles = planMonorepoRoot({
+        templateData: rootData,
+        actions: getTemplateActions({ templateData: rootData, exportPath: '' }),
+        root,
+      });
+      await writeFiles(root, rootFiles);
+      const plugin = addPlugin(pnpm, root);
+      await writeFiles(root, plugin.files);
+
+      // pnpm reads its workspaces from pnpm-workspace.yaml, so the root package.json must not declare any
+      expect(parseYaml(rootFiles.get('pnpm-workspace.yaml') ?? '').packages).toEqual([
+        '.config',
+        'plugins/*',
+        'packages/*',
+      ]);
+      expect(JSON.parse(rootFiles.get('package.json') ?? '{}').workspaces).toBeUndefined();
+      expect(JSON.parse(rootFiles.get('package.json') ?? '{}').packageManager).toBe('pnpm@10.0.0');
+
+      // the plugin links the shared config through the workspace protocol
+      const pluginPackageJson = JSON.parse(plugin.files.get('plugins/myorg-a-panel/package.json') ?? '{}');
+      expect(pluginPackageJson.devDependencies['@grafana/create-plugin-configs']).toBe('workspace:*');
+
+      // every workflow sets pnpm up and installs with pnpm
+      for (const workflow of ['ci', 'e2e', 'release']) {
+        const content = rootFiles.get(`.github/workflows/${workflow}.yml`) ?? '';
+        expect(content, workflow).toContain('pnpm/action-setup');
+        expect(content, workflow).toContain('pnpm install --frozen-lockfile');
+        expect(content, workflow).not.toContain('npm ci');
+      }
+
+      // and create-plugin finds the plugin from the files that were written
+      expect(resolveProject(root)).toMatchObject({ kind: 'monorepo', plugins: [{ dir: 'plugins/myorg-a-panel' }] });
     });
 
     it('refuses to overwrite an existing plugin directory', async () => {
