@@ -52,6 +52,11 @@ const additions: Addition[] = [
     scriptPath: import.meta.resolve('./scripts/experimental-app-sdk.js'),
   },
   {
+    name: 'plugin-settings',
+    description: 'Adds typed app plugin settings generation and readers',
+    scriptPath: import.meta.resolve('./scripts/plugin-settings.js'),
+  },
+  {
     name: 'docs',
     description: 'Scaffolds plugin docs for a Grafana plugin',
     scriptPath: import.meta.resolve('./scripts/docs.js'),
