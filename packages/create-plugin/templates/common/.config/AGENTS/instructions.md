@@ -6,7 +6,7 @@ description: Guides how to work with Grafana plugins
 # Grafana Plugin
 
 {{#if isMonorepo}}
-This repository is a monorepo of **Grafana plugins**. Each plugin lives in `plugins/<plugin-id>` and has its own `src/plugin.json`, `package.json`, tests and build output. Run a plugin's scripts from its directory, or run them for every plugin from the repository root. The `.config` folder, `docker-compose.yaml` and `provisioning/` at the repository root are shared by every plugin.
+This repository is a monorepo of **Grafana plugins**. Each plugin lives in `plugins/<plugin-id>` and has its own `src/plugin.json`, `package.json`, tests and build output. Run a plugin's scripts from its directory, or run them for every plugin from the repository root. The `.config` folder, `docker-compose.yaml` and `provisioning/` at the repository root are shared by every plugin. Build the backend of every plugin that has one with `{{packageManagerName}} run build:backend` from the repository root. The shared Grafana server doesn't rebuild backends, so restart it after a rebuild.
 {{else}}
 This repository contains a **Grafana plugin**.
 {{/if}}

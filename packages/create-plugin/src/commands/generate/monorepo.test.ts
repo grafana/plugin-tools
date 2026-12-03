@@ -393,6 +393,15 @@ updates:
       }
     });
 
+    it('tells people and agents how to build backends, since the shared server does not', async () => {
+      const { files } = await createRoot('backend-docs');
+
+      for (const file of ['README.md', 'AGENTS.md', '.config/AGENTS/instructions.md']) {
+        expect(files.get(file), file).toContain('npm run build:backend');
+      }
+      expect(files.get('README.md')).toContain('work in progress');
+    });
+
     it('gives the shared agent instructions the monorepo wording', async () => {
       const { files } = await createRoot('agent-instructions');
 
@@ -540,6 +549,103 @@ updates:
 
         expect(jobs.build.if).toContain("needs.discover.outputs.plugins != '[]'");
         expect(jobs.e2e.if).toContain("needs.discover.outputs.plugins != '[]'");
+      });
+    });
+
+    describe('build:backend script', () => {
+      const tmpBackend = dirSync({ unsafeCleanup: true });
+      const script = () =>
+        renderMonorepoTemplates(templateData('npm', '11.12.1')).get(path.join('scripts', 'build-backend.sh')) ?? '';
+
+      afterAll(() => {
+        tmpBackend.removeCallback();
+      });
+
+      // Runs the script the scaffold writes, in a repository with the given plugins, with fake uname and mage programs
+      // on the path so it needs no Go toolchain. Returns what it printed and the mage calls it made.
+      function run({
+        machine,
+        backends,
+        others = [],
+        withMage = true,
+      }: {
+        machine: string;
+        backends: string[];
+        others?: string[];
+        withMage?: boolean;
+      }) {
+        const repo = fs.mkdtempSync(path.join(tmpBackend.name, 'repo-'));
+        const bin = path.join(repo, 'bin');
+        const calls = path.join(repo, 'mage-calls.txt');
+        fs.mkdirSync(bin);
+        fs.writeFileSync(path.join(bin, 'uname'), `#!/bin/sh\necho ${machine}\n`, { mode: 0o755 });
+        if (withMage) {
+          fs.writeFileSync(path.join(bin, 'mage'), `#!/bin/sh\necho "$(basename "$PWD") $*" >> "${calls}"\n`, {
+            mode: 0o755,
+          });
+        }
+        for (const id of backends) {
+          fs.mkdirSync(path.join(repo, 'plugins', id), { recursive: true });
+          fs.writeFileSync(path.join(repo, 'plugins', id, 'Magefile.go'), '');
+        }
+        for (const id of others) {
+          fs.mkdirSync(path.join(repo, 'plugins', id), { recursive: true });
+        }
+        fs.mkdirSync(path.join(repo, 'scripts'));
+        fs.writeFileSync(path.join(repo, 'scripts', 'build-backend.sh'), script());
+
+        const result = spawnSync('sh', ['scripts/build-backend.sh'], {
+          cwd: repo,
+          // only the fake programs and the system ones, so a mage installed on this machine cannot be found
+          env: { PATH: `${bin}:/usr/bin:/bin` },
+          encoding: 'utf-8',
+        });
+        const mageCalls = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf-8').trim().split('\n') : [];
+        return { status: result.status, output: `${result.stdout}${result.stderr}`, mageCalls };
+      }
+
+      it('adds the script to the root package.json', () => {
+        const root = createRootPackageJson(pluginPackageJson, templateData('npm', '11.12.1'), 'my-plugins');
+
+        expect(root.scripts?.['build:backend']).toBe('sh ./scripts/build-backend.sh');
+      });
+
+      it('builds every backend for the Linux container an Apple Silicon machine runs', () => {
+        const result = run({
+          machine: 'arm64',
+          backends: ['myorg-a-datasource', 'myorg-b-app'],
+          others: ['myorg-c-panel'],
+        });
+
+        expect(result.status).toBe(0);
+        expect(result.mageCalls).toEqual(['myorg-a-datasource -v build:linuxARM64', 'myorg-b-app -v build:linuxARM64']);
+      });
+
+      it.each(['aarch64'])('treats %s as arm64 too', (machine) => {
+        expect(run({ machine, backends: ['myorg-a-datasource'] }).mageCalls).toEqual([
+          'myorg-a-datasource -v build:linuxARM64',
+        ]);
+      });
+
+      it('builds amd64 binaries on an Intel machine', () => {
+        expect(run({ machine: 'x86_64', backends: ['myorg-a-datasource'] }).mageCalls).toEqual([
+          'myorg-a-datasource -v build:linux',
+        ]);
+      });
+
+      it('says so, and succeeds, when no plugin has a backend', () => {
+        const result = run({ machine: 'arm64', backends: [], others: ['myorg-c-panel'] });
+
+        expect(result.status).toBe(0);
+        expect(result.output).toContain('No plugin has a backend');
+        expect(result.mageCalls).toEqual([]);
+      });
+
+      it('fails with a pointer to mage when a backend exists and mage is not installed', () => {
+        const result = run({ machine: 'arm64', backends: ['myorg-a-datasource'], withMage: false });
+
+        expect(result.status).not.toBe(0);
+        expect(result.output).toContain('mage');
       });
     });
 

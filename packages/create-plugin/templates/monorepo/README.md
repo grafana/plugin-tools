@@ -16,10 +16,11 @@ A monorepo of Grafana plugins, created with [`@grafana/create-plugin`](https://g
    npx @grafana/create-plugin@latest
    ```
 
-3. Build the plugins, then start one Grafana that loads all of them:
+3. Build the plugins, then start one Grafana that loads all of them. Build the backends too if a plugin has one:
 
    ```shell
    {{packageManagerName}} run build
+   {{packageManagerName}} run build:backend
    {{packageManagerName}} run server
    ```
 
@@ -45,6 +46,12 @@ Run these from the repository root to run them for every plugin, or from a plugi
 - `{{packageManagerName}} run lint`
 - `{{packageManagerName}} run test:ci`
 - `{{packageManagerName}} run e2e`
+
+## Backend plugins
+
+`{{packageManagerName}} run build:backend` builds the backend of every plugin that has one, with [mage](https://magefile.org/), for the architecture of the Docker container on your machine. It needs mage and Go installed.
+
+The shared Grafana server doesn't build, rebuild or debug backends. After you change backend code, run `{{packageManagerName}} run build:backend` again and restart the server. Fast backend development across several plugins in one server is a work in progress.
 
 ## Shared code
 

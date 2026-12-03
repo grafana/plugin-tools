@@ -163,7 +163,12 @@ export function createRootPackageJson(
     ...(templateData.packageManagerName === 'pnpm'
       ? {}
       : { workspaces: ['.config', `${PLUGINS_DIR}/*`, 'packages/*'] }),
-    scripts: { ...scripts, server: 'docker compose up --build' },
+    scripts: {
+      ...scripts,
+      // The shared Grafana container only runs backends, so they are built here, for this machine's architecture.
+      'build:backend': 'sh ./scripts/build-backend.sh',
+      server: 'docker compose up --build',
+    },
     devDependencies: { ...toolingDependencies, '@grafana/eslint-plugin-plugins': ESLINT_PLUGIN_PLUGINS_VERSION },
     packageManager: `${templateData.packageManagerName}@${templateData.packageManagerVersion}`,
   };
