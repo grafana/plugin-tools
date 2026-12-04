@@ -329,6 +329,38 @@ describe('Migrations', () => {
       expect(gitCommitNoVerify).toHaveBeenCalledTimes(2);
     });
 
+    describe('in a monorepo', () => {
+      const monorepo = {
+        root: '/projects/my-monorepo',
+        kind: 'monorepo' as const,
+        plugins: [{ dir: 'plugins/a' }, { dir: 'plugins/b' }],
+      };
+
+      it('runs migrations that support monorepos and skips the others with a warning', async () => {
+        const supported: Migration[] = [{ ...migrations[0], supportsMonorepo: true }, { ...migrations[1] }];
+
+        await runMigrations(supported, { project: monorepo });
+
+        expect(migrationOneFn).toHaveBeenCalledTimes(1);
+        expect(migrationTwoFn).not.toHaveBeenCalled();
+        expect(output.warning).toHaveBeenCalledWith(
+          expect.objectContaining({ title: expect.stringContaining('monorepo') })
+        );
+      });
+
+      it('runs every migration for a single plugin, whatever it declares', async () => {
+        const unsupported: Migration[] = migrations.map((migration) => ({ ...migration, supportsMonorepo: false }));
+
+        await runMigrations(unsupported, {
+          project: { root: '/projects/my-plugin', kind: 'single', plugins: [{ dir: '.' }] },
+        });
+
+        expect(migrationOneFn).toHaveBeenCalledTimes(1);
+        expect(migrationTwoFn).toHaveBeenCalledTimes(1);
+        expect(output.warning).not.toHaveBeenCalled();
+      });
+    });
+
     it('should not create a version update commit when nothing changed', async () => {
       // Re-running unreleased migrations on a plugin already on the running version leaves .cprc.json as it was.
       migrationOneFn.mockImplementation(async (context: Context) => context);
