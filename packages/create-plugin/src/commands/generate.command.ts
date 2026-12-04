@@ -140,6 +140,11 @@ function getActionsForTemplateFolder({
     files = files.filter((file) => path.basename(file) !== 'npmrc');
   }
 
+  // pnpm settings only apply to pnpm.
+  if (templateData.packageManagerName !== 'pnpm') {
+    files = files.filter((file) => path.basename(file) !== 'pnpm-workspace.yaml');
+  }
+
   // new plugins always use webpack. the rspack templates are only rendered by `add rspack`
   files = files.filter((file) => !file.includes('rspack'));
 

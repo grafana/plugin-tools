@@ -1,0 +1,5 @@
+# pnpm 11 and later stop the install while a dependency has an install script that is neither allowed nor denied.
+# Dependency scripts are disabled for plugins (see .npmrc), so these are denied. Both packages ship prebuilt binaries.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
