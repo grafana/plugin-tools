@@ -3,7 +3,10 @@ import path from 'node:path';
 import { dirSync } from 'tmp';
 import { vi } from 'vitest';
 
+import { TEMPLATE_PATHS } from '../../../constants.js';
+import { renderHandlebarsTemplate } from '../../../utils/utils.handlebars.js';
 import { Context } from '../../context.js';
+import migrateConfigWorkspacePackage from '../../migrations/scripts/029-config-workspace-package.js';
 import addRspack from './rspack.js';
 
 const tmpObj = dirSync({ unsafeCleanup: true });
@@ -66,5 +69,74 @@ describe('rspack addition / explicit project root', () => {
 
     expect(result.doesFileExist('.config/rspack/rspack.config.ts')).toBe(true);
     expect(result.getFile('.config/rspack/rspack.config.ts')).toBeTruthy();
+  });
+
+  describe('with the root wrapper files scaffolded for the .config workspace package', () => {
+    const readTemplate = (relativePath: string) =>
+      fs.readFileSync(path.join(TEMPLATE_PATHS.common, relativePath), 'utf-8');
+
+    beforeEach(() => {
+      writeProjectFile('webpack.config.ts', readTemplate('webpack.config.ts'));
+      writeProjectFile(
+        '.config/package.json',
+        renderHandlebarsTemplate(readTemplate('.config/_package.json'), { frontendBundler: 'webpack' })
+      );
+      writeProjectFile(
+        'package.json',
+        JSON.stringify({
+          name: 'root-panel',
+          packageManager: 'npm@11.0.0',
+          scripts: {
+            build: 'webpack -c ./webpack.config.ts --env production',
+            dev: 'webpack -w -c ./webpack.config.ts --env development',
+          },
+          devDependencies: { webpack: '^5.94.0', 'webpack-cli': '^5.1.4', 'copy-webpack-plugin': '^12.0.0' },
+        })
+      );
+    });
+
+    test('swaps the webpack wrapper for the rspack wrapper instead of adding a stub that fails the build', () => {
+      const result = addRspack(new Context(projectRoot));
+
+      expect(result.getFile('rspack.config.ts')).toBe(readTemplate('rspack.config.ts'));
+      expect(result.getFile('rspack.config.ts')).not.toContain('has not been ported');
+      expect(result.listChanges()['webpack.config.ts']?.changeType).toBe('delete');
+      expect(result.getMessage()?.body?.join('\n') ?? '').not.toContain('rspack.config.ts was added');
+    });
+
+    test('points the scripts at the rspack wrapper and drops the webpack-only packages', () => {
+      const result = addRspack(new Context(projectRoot));
+      const packageJson = JSON.parse(result.getFile('package.json') ?? '{}');
+
+      expect(packageJson.scripts.build).toBe('rspack -c ./rspack.config.ts --env production');
+      expect(packageJson.devDependencies).not.toHaveProperty('webpack-cli');
+      expect(packageJson.devDependencies).not.toHaveProperty('copy-webpack-plugin');
+      expect(result.getMessage()?.body?.join('\n') ?? '').not.toContain('still uses them');
+    });
+
+    test('exports the rspack config from the .config package instead of the webpack one', () => {
+      const result = addRspack(new Context(projectRoot));
+      const { exports } = JSON.parse(result.getFile('.config/package.json') ?? '{}');
+
+      expect(exports['./rspack']).toBe('./rspack/rspack.config.ts');
+      expect(exports).not.toHaveProperty('./webpack');
+    });
+  });
+
+  test('moves a plugin migrated to the .config workspace package over to a working rspack setup', () => {
+    const migrated = migrateConfigWorkspacePackage(new Context(projectRoot));
+    const readTemplate = (relativePath: string) =>
+      fs.readFileSync(path.join(TEMPLATE_PATHS.common, relativePath), 'utf-8');
+    expect(migrated.getFile('webpack.config.ts')).toBe(readTemplate('webpack.config.ts'));
+
+    const result = addRspack(migrated);
+    const { scripts } = JSON.parse(result.getFile('package.json') ?? '{}');
+    const { exports } = JSON.parse(result.getFile('.config/package.json') ?? '{}');
+
+    expect(result.getFile('rspack.config.ts')).toBe(readTemplate('rspack.config.ts'));
+    expect(result.getFile('webpack.config.ts')).toBeUndefined();
+    expect(scripts.build).toBe('rspack -c ./rspack.config.ts --env production');
+    expect(exports['./rspack']).toBe('./rspack/rspack.config.ts');
+    expect(exports).not.toHaveProperty('./webpack');
   });
 });

@@ -8,6 +8,7 @@ import { getTemplateData } from '../../../utils/utils.templates.js';
 import {
   additionsDebug,
   addDependenciesToPackageJson,
+  isScaffoldedBundlerWrapper,
   readJsonFile,
   removeDependenciesFromPackageJson,
   renderTemplate,
@@ -79,6 +80,7 @@ export default function rspack(context: Context): Context {
   renderTemplateFiles(context, DOC_FILES, false);
   replaceExperimentalRspackFlag(context, { enable: true });
 
+  renderConfigPackageJson(context);
   followUps.push(...addRootRspackConfigStub(context));
   followUps.push(...updatePackageJson(context));
   followUps.push(...raiseGrafanaDependency(context));
@@ -111,9 +113,13 @@ function reportFollowUps(context: Context, followUps: string[]): void {
 const resolveTemplatePath = (relativePath: string) =>
   fileURLToPath(new URL(`../../../../templates/common/${relativePath}`, import.meta.url));
 
+function getRspackTemplateData(context: Context) {
+  return { ...getTemplateData(undefined, context.basePath), ...RSPACK_TEMPLATE_DATA_OVERRIDES };
+}
+
 // updateFile is a no-op for identical content, so re-rendering on every run keeps the addition idempotent
 function renderTemplateFiles(context: Context, filePaths: string[], includeWarning = true): void {
-  const templateData = { ...getTemplateData(undefined, context.basePath), ...RSPACK_TEMPLATE_DATA_OVERRIDES };
+  const templateData = getRspackTemplateData(context);
   for (const filePath of filePaths) {
     const rendered = renderTemplate(resolveTemplatePath(filePath), includeWarning, templateData);
     if (context.doesFileExist(filePath)) {
@@ -125,6 +131,19 @@ function renderTemplateFiles(context: Context, filePaths: string[], includeWarni
 }
 
 const ROOT_CONFIG_EXTENSIONS = ['ts', 'js', 'cjs', 'mjs', 'cts', 'mts'];
+
+const CONFIG_PACKAGE_JSON_PATH = '.config/package.json';
+const ROOT_RSPACK_WRAPPER_PATH = 'rspack.config.ts';
+
+// the .config workspace package exports one bundler config, so it is rendered again to export rspack's
+function renderConfigPackageJson(context: Context): void {
+  if (!context.doesFileExist(CONFIG_PACKAGE_JSON_PATH)) {
+    return;
+  }
+
+  const rendered = renderTemplate(resolveTemplatePath('.config/_package.json'), false, getRspackTemplateData(context));
+  context.updateFile(CONFIG_PACKAGE_JSON_PATH, rendered);
+}
 
 // a root webpack config means the plugin extends the build. the stub makes the build fail loudly
 // until that config is ported, so a plugin cannot ship without the build features it relies on
@@ -139,6 +158,16 @@ function addRootRspackConfigStub(context: Context): string[] {
   const existingRootRspackConfig = ROOT_CONFIG_EXTENSIONS.map((extension) => `rspack.config.${extension}`).find(
     (filePath) => context.doesFileExist(filePath)
   );
+
+  // nothing to port when the root config is the scaffolded wrapper, so it moves to rspack along with .config
+  if (isScaffoldedBundlerWrapper(context.getFile(rootWebpackConfig) ?? '', 'webpack')) {
+    context.deleteFile(rootWebpackConfig);
+    if (!existingRootRspackConfig) {
+      renderTemplateFiles(context, [ROOT_RSPACK_WRAPPER_PATH], false);
+    }
+    return [];
+  }
+
   if (existingRootRspackConfig) {
     return [
       `${existingRootRspackConfig} already exists, so it was left as is. Check that it includes everything from ${rootWebpackConfig}.`,

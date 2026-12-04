@@ -4,6 +4,7 @@ import { filterOutCommonFiles, isFile, isFileStartingWith } from './utils.files.
 import {
   getPackageManagerFromUserAgent,
   getPackageManagerInstallCmd,
+  isYarnClassic,
   getPackageManagerWithFallback,
   type PackageManager,
 } from './utils.packageManager.js';
@@ -123,6 +124,7 @@ export function buildTemplateData({
     packageManagerInstallCmd: getPackageManagerInstallCmd(packageManagerName, packageManagerVersion),
     isAppType: isAppType(pluginJson.type),
     isNPM: isNPM(packageManagerName),
+    supportsWorkspaceProtocol: supportsWorkspaceProtocol(packageManagerName, packageManagerVersion),
     version: CURRENT_APP_VERSION,
     bundleGrafanaUI: features.bundleGrafanaUI ?? DEFAULT_FEATURE_FLAGS.bundleGrafanaUI,
     scenesVersion: '^8.17.0',
@@ -138,6 +140,10 @@ function isAppType(pluginType: string) {
 
 function isNPM(packageManagerName: string) {
   return packageManagerName === 'npm';
+}
+
+function supportsWorkspaceProtocol(packageManagerName: string, packageManagerVersion: string) {
+  return packageManagerName === 'pnpm' || (packageManagerName === 'yarn' && !isYarnClassic(packageManagerVersion));
 }
 
 export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cwd()): TemplateData {
@@ -165,6 +171,7 @@ export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cw
       packageManagerInstallCmd: getPackageManagerInstallCmd(packageManagerName, packageManagerVersion),
       isAppType: isAppType(cliArgs.pluginType),
       isNPM: isNPM(packageManagerName),
+      supportsWorkspaceProtocol: supportsWorkspaceProtocol(packageManagerName, packageManagerVersion),
       version: currentVersion,
       bundleGrafanaUI,
       scenesVersion: '^8.17.0',

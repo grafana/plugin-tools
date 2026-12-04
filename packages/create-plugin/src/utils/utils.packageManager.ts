@@ -1,4 +1,4 @@
-import { gte, lt } from 'semver';
+import { coerce, lt } from 'semver';
 
 import { basename, join } from 'node:path';
 import { existsSync } from 'node:fs';
@@ -75,10 +75,19 @@ export function getPackageManagerWithFallback(cwd = process.cwd()) {
   return DEFAULT_PACKAGE_MANAGER;
 }
 
+/**
+ * Yarn 1 predates the commands Yarn Berry uses. A version that cannot be parsed, for example when yarn is not on
+ * the PATH, counts as Berry because Yarn 1 is no longer supported for new plugins.
+ */
+export function isYarnClassic(packageManagerVersion: string): boolean {
+  const version = coerce(packageManagerVersion);
+  return version !== null && lt(version, '2.0.0');
+}
+
 export function getPackageManagerInstallCmd(packageManagerName: string, packageManagerVersion: string) {
   switch (packageManagerName) {
     case 'yarn':
-      if (lt(packageManagerVersion, '2.0.0')) {
+      if (isYarnClassic(packageManagerVersion)) {
         return 'yarn install --immutable --prefer-offline';
       }
       // Yarn Berry does not support prefer-offline
@@ -95,7 +104,7 @@ export function getPackageManagerInstallCmd(packageManagerName: string, packageM
 export function getPackageManagerExecCmd(packageManagerName: string, packageManagerVersion: string) {
   switch (packageManagerName) {
     case 'yarn':
-      if (gte(packageManagerVersion, '2.0.0')) {
+      if (!isYarnClassic(packageManagerVersion)) {
         return 'yarn dlx @grafana/create-plugin';
       }
       // Yarn 1 doesn't have an exec command so we use npx as a fallback
@@ -112,7 +121,7 @@ export function getPackageManagerExecCmd(packageManagerName: string, packageMana
 export function getPackageManagerSilentInstallCmd(packageManagerName: string, packageManagerVersion: string) {
   switch (packageManagerName) {
     case 'yarn':
-      if (lt(packageManagerVersion, '2.0.0')) {
+      if (isYarnClassic(packageManagerVersion)) {
         return 'yarn install --silent --ignore-scripts --ignore-engines';
       }
       // Yarn Berry: --mode update-lockfile allows lockfile updates in CI

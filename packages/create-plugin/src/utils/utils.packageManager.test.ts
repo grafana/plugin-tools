@@ -3,7 +3,12 @@ import path from 'node:path';
 import { findUpSync } from '@libs/find-up';
 import { dirSync } from 'tmp';
 import { vi } from 'vitest';
-import { getPackageManagerWithFallback } from './utils.packageManager.js';
+import {
+  getPackageManagerExecCmd,
+  getPackageManagerInstallCmd,
+  getPackageManagerSilentInstallCmd,
+  getPackageManagerWithFallback,
+} from './utils.packageManager.js';
 import { getPackageJson } from './utils.packagejson.js';
 
 vi.mock(import('./utils.packagejson.js'), () => ({
@@ -47,5 +52,20 @@ describe('getPackageManagerWithFallback', () => {
       packageManagerVersion: '10.4.1',
     });
     expect(getPackageJson).not.toHaveBeenCalled();
+  });
+});
+
+// A yarn whose version can't be read (for example when yarn isn't on the PATH) is treated as a modern yarn,
+// because yarn 1 is no longer supported for new plugins.
+describe('yarn commands for versions that cannot be compared', () => {
+  it.each(['', 'not-a-version'])('uses the modern yarn commands for version %j', (version) => {
+    expect(getPackageManagerInstallCmd('yarn', version)).toBe('yarn install --immutable');
+    expect(getPackageManagerExecCmd('yarn', version)).toBe('yarn dlx @grafana/create-plugin');
+    expect(getPackageManagerSilentInstallCmd('yarn', version)).toBe('yarn install --mode update-lockfile --silent');
+  });
+
+  it('still uses the classic yarn commands for yarn 1', () => {
+    expect(getPackageManagerInstallCmd('yarn', '1.22.22')).toBe('yarn install --immutable --prefer-offline');
+    expect(getPackageManagerExecCmd('yarn', '1.22.22')).toBe('npx -y @grafana/create-plugin');
   });
 });
