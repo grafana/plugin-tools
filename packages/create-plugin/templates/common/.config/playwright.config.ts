@@ -7,7 +7,7 @@
 
 import type { PluginOptions } from '@grafana/plugin-e2e';
 import { defineConfig, devices } from '@playwright/test';
-import { dirname } from 'node:path';
+import { dirname{{#if isMonorepo}}, join{{/if}} } from 'node:path';
 
 const pluginE2eAuth = `${dirname(require.resolve('@grafana/plugin-e2e'))}/auth`;
 
@@ -28,6 +28,11 @@ export default defineConfig<PluginOptions>({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: process.env.GRAFANA_URL || 'http://localhost:3000',
+{{#if isMonorepo}}
+
+    /* The shared Grafana loads one provisioning folder at the repository root, with each file prefixed by its plugin id. */
+    provisioningRootDir: join(process.cwd(), '../../provisioning'),
+{{/if}}
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',

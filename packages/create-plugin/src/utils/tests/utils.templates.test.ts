@@ -1,5 +1,7 @@
-import { PLUGIN_TYPES } from '../../constants.js';
-import { buildTemplateData, getTemplateFiles } from '../utils.templates.js';
+import path from 'node:path';
+
+import { PLUGIN_TYPES, TEMPLATE_PATHS } from '../../constants.js';
+import { buildTemplateData, getTemplateFiles, renderTemplateFromFile } from '../utils.templates.js';
 
 describe('Utils / Templates', () => {
   describe('getTemplateFiles()', () => {
@@ -58,6 +60,39 @@ describe('Utils / Templates', () => {
       ['yarn', '', true],
     ])('%s %j supports it: %s', (packageManagerName, packageManagerVersion, expected) => {
       expect(build(packageManagerName, packageManagerVersion)).toBe(expected);
+    });
+  });
+
+  describe('agent instructions in .config/AGENTS', () => {
+    const render = (file: string, data: Record<string, unknown>) =>
+      renderTemplateFromFile(path.join(TEMPLATE_PATHS.common, '.config/AGENTS', file), {
+        pluginType: 'panel',
+        pluginId: 'myorg-a-panel',
+        packageManagerName: 'npm',
+        frontendBundler: 'webpack',
+        ...data,
+      });
+
+    test('describe a single plugin unless the repository is a monorepo', () => {
+      expect(render('instructions.md', {})).toContain('This repository contains a **Grafana plugin**.');
+      expect(render('instructions.md', {})).not.toContain('monorepo');
+      expect(render('e2e-testing.md', {})).toContain('This plugin uses `@grafana/plugin-e2e`');
+      expect(render('skills/build-plugin.md', {})).toContain('from the root of your plugin directory.');
+    });
+
+    test('describe the plugins of a monorepo and where their files are', () => {
+      const monorepo = { isMonorepo: true };
+
+      expect(render('instructions.md', monorepo)).toContain('monorepo of **Grafana plugins**');
+      expect(render('instructions.md', monorepo)).toContain('plugins/<plugin-id>');
+      expect(render('instructions.md', monorepo)).not.toContain('This repository contains a **Grafana plugin**.');
+
+      const e2e = render('e2e-testing.md', monorepo);
+      expect(e2e).toContain('<plugin-id>-datasources.yml');
+      expect(e2e).toContain('<plugin-id>/dashboard.json');
+
+      expect(render('skills/build-plugin.md', monorepo)).toContain('plugins/<plugin-id>');
+      expect(render('skills/validate-plugin.md', monorepo)).toContain('plugins/<plugin-id>');
     });
   });
 });

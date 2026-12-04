@@ -83,6 +83,11 @@ describe('Utils / explicit project root', () => {
     expect(templateData.packageManagerName).toBe('yarn');
     expect(templateData.frontendBundler).toBe('webpack');
     expect(templateData.pluginId).toBeUndefined();
+    expect(templateData.isMonorepo).toBe(true);
+  });
+
+  test('getTemplateData() does not flag a single plugin as a monorepo', () => {
+    expect(getTemplateData(undefined, projectRoot).isMonorepo).toBeUndefined();
   });
 
   test('compileSingleTemplateFile() writes to the given root', () => {
