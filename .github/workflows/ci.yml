@@ -421,15 +421,6 @@ jobs:
           repo_secrets: |
             GRAFANA_ACCESS_POLICY_TOKEN=gcom_access_policy_token:gcom_access_policy_token
 
-      - name: Get secrets for DockerHub login
-        id: get-dockerhub-secrets
-        if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
-        with:
-          common_secrets: |
-            DOCKERHUB_USERNAME=dockerhub:username
-            DOCKERHUB_PASSWORD=dockerhub:password
-
       # There is no clone of the repo in this job so cannot use node-version-file.
       - name: Setup nodejs
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -520,10 +511,7 @@ jobs:
 
       - name: Log in to Docker Hub
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ fromJSON(steps.get-dockerhub-secrets.outputs.secrets).DOCKERHUB_USERNAME }}
-          password: ${{ fromJSON(steps.get-dockerhub-secrets.outputs.secrets).DOCKERHUB_PASSWORD }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb # dockerhub-login/v3.0.0
 
       - name: Start grafana server for e2e tests (latest)
         run: ANONYMOUS_AUTH_ENABLED=false GRAFANA_VERSION=latest docker compose up -d
