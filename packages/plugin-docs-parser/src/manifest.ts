@@ -222,7 +222,8 @@ export function resolveDocLink<T extends DocsPage>(href: string, currentFile: st
 
 // the url parser clamps '..' at the root, so a link can't escape the docs tree
 function resolveRelativePath(path: string, currentFile: string): string | null {
-  const dir = currentFile.includes('/') ? currentFile.replace(/\/[^/]*$/, '/') : '';
+  const file = currentFile.replace(/\\/g, '/');
+  const dir = file.includes('/') ? file.replace(/\/[^/]*$/, '/') : '';
   try {
     const url = new URL(path, new URL(dir, RESOLVER_ORIGIN));
     const decoded = decodeURIComponent(url.pathname).replace(/^\//, '').replace(/\/$/, '');

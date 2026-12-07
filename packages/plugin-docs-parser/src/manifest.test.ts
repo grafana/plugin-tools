@@ -343,6 +343,10 @@ describe('resolveDocLink', () => {
     expect(pageSlug('../troubleshooting', 'configuration/permissions.md')).toBe('troubleshooting');
   });
 
+  it('reads a Windows-style current file path', () => {
+    expect(pageSlug('../troubleshooting', 'configuration\\permissions.md')).toBe('troubleshooting');
+  });
+
   it.each([['./configuration/'], ['configuration'], ['configuration/index']])(
     'resolves %s to the directory page',
     (href) => {
