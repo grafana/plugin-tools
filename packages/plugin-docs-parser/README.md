@@ -98,22 +98,9 @@ For everything plugin authors can write, see [Supported markdown](https://github
 
 ### Manifest helpers
 
-Helpers for reading a `manifest.json`. They need no other parser code, so a bundler can drop `parseMarkdown` and its dependencies when you import only these.
+Functions for reading a `manifest.json`: finding a page, building a navigation tree with `toDocsTree` and classifying a link from `parseMarkdown` with `resolveDocLink`. None of them build URLs, so each site makes its own. They need no other parser code, so a bundler can drop `parseMarkdown` and its dependencies when you import only these.
 
-| Export                                     | Description                                                                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MANIFEST_SCHEMA_VERSION`                  | The manifest schema version this package reads and writes.                                                                                                                    |
-| `DOCS_INDEX_SLUG`                          | The slug of the landing page, `index`.                                                                                                                                        |
-| `isSupportedManifest(manifest)`            | `false` when the manifest is newer than `MANIFEST_SCHEMA_VERSION`, so a reader can link to the site instead of rendering pages it can't read.                                 |
-| `findDocPage(pages, slug)`                 | The page with that slug, at any depth. Returns `null` when there is none.                                                                                                     |
-| `docsLandingPage(pages)`                   | The `index` page served at the docs root. Returns `null` when there is none, which means the docs can't be shown.                                                             |
-| `servedDocPages(pages)`                    | Every page backed by a file, depth first. Empty without a landing page.                                                                                                       |
-| `firstRenderablePage(page)`                | The first page in a subtree that has a file. A directory without an `index.md` has none of its own.                                                                           |
-| `findDocAncestors(pages, slug)`            | The pages from the top level down to the page with that slug.                                                                                                                 |
-| `docBreadcrumbTrail(pages, slug)`          | The sections down to a page as `{ title, targetSlug }`, without the landing page.                                                                                             |
-| `toDocsTree(pages)`                        | A navigation tree without URLs. Each node has a `title`, the `page` it links to, that page's `headings` and its `children`. A section without a page links to its first page. |
-| `resolveDocLink(href, currentFile, pages)` | Classifies a link from `parseMarkdown` as a `page`, an `unknown` path inside the docs, a `fragment` or `other`. The caller builds the URL.                                    |
-| `encodeDocSlug(slug)`                      | Percent-encodes each segment of a slug and keeps the `/` separators.                                                                                                          |
+`MANIFEST_SCHEMA_VERSION` is the schema version of the manifest this package reads and writes. `isSupportedManifest(manifest)` is `false` when a manifest is newer than that, so a reader can link to the site instead of rendering pages it can't read.
 
 ### Types
 
