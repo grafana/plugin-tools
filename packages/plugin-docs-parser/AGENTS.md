@@ -5,7 +5,7 @@ Package-specific guidance. See the [repo-root AGENTS.md](../../AGENTS.md) for ge
 ## What is in this package
 
 - `src/` - `parseMarkdown`, the remark and rehype plugins it runs, the snippet text and the manifest helpers in
-  `src/manifest.ts`. `src/index.ts` is the public API and `src/manifest.ts` is also the `./manifest` entry.
+  `src/manifest.ts`. `src/index.ts` is the public API.
 
 ## Contracts
 

@@ -98,7 +98,7 @@ For everything plugin authors can write, see [Supported markdown](https://github
 
 ### Manifest helpers
 
-Helpers for reading a `manifest.json`. They are also exported from `@grafana/plugin-docs-parser/manifest`, an entry that doesn't load the parser or highlight.js. Import from there in code that only needs the page tree.
+Helpers for reading a `manifest.json`. They need no other parser code, so a bundler can drop `parseMarkdown` and its dependencies when you import only these.
 
 | Export                                     | Description                                                                                                                                                                   |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

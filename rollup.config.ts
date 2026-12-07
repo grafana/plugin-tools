@@ -26,10 +26,6 @@ if (pkg.bin) {
 if (pkg.main) {
   input.push(getSourceFilePath(pkg.main));
 }
-const extraEntries = Object.values<{ default?: string } | string>(pkg.exports ?? {})
-  .map((entry) => (typeof entry === 'object' ? entry.default : undefined))
-  .filter((entry): entry is string => Boolean(entry) && entry !== pkg.main);
-input.push(...extraEntries.map(getSourceFilePath));
 
 // TODO: Remove this once we have a better way to extend this config
 if (pkg.name === '@grafana/plugin-e2e') {
@@ -90,24 +86,6 @@ if (pkg.types) {
     input: getSourceFilePath(pkg.types),
     output: {
       file: pkg.types,
-      format: pkg.type === 'module' ? 'esm' : 'cjs',
-    },
-    plugins: [
-      dts({
-        tsconfig: tsconfigPath,
-      }),
-    ],
-  });
-}
-
-const extraTypes = Object.values<{ types?: string } | string>(pkg.exports ?? {})
-  .map((entry) => (typeof entry === 'object' ? entry.types : undefined))
-  .filter((types): types is string => Boolean(types) && types !== pkg.types);
-for (const types of extraTypes) {
-  defaultOptions.push({
-    input: getSourceFilePath(types),
-    output: {
-      file: types,
       format: pkg.type === 'module' ? 'esm' : 'cjs',
     },
     plugins: [
