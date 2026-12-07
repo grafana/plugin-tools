@@ -1,12 +1,12 @@
 import type { Heading, Manifest, Page } from './types.js';
 
 /**
- * The manifest format version this package reads and writes.
+ * The manifest schema version this package reads and writes, stored in the manifest's `version` field.
  *
  * Bump it only when an older reader can no longer read the manifest, such as page content moving out
  * of it. New markdown syntax does not bump it: older parsers drop what they don't know.
  */
-export const MANIFEST_VERSION = '1';
+export const MANIFEST_SCHEMA_VERSION = '1';
 
 /** The slug of the page served at the docs root. */
 export const DOCS_INDEX_SLUG = 'index';
@@ -20,10 +20,10 @@ export interface DocsPage {
   children?: DocsPage[];
 }
 
-/** Whether this parser can render a manifest. False when the manifest is newer than `MANIFEST_VERSION`. */
+/** Whether this parser can render a manifest. False when the manifest is newer than `MANIFEST_SCHEMA_VERSION`. */
 export function isSupportedManifest(manifest: Pick<Manifest, 'version'>): boolean {
   const version = String(manifest.version);
-  return /^\d+$/.test(version) && Number(version) <= Number(MANIFEST_VERSION);
+  return /^\d+$/.test(version) && Number(version) <= Number(MANIFEST_SCHEMA_VERSION);
 }
 
 /** Percent-encodes a manifest slug's segments while leaving the `/` separators intact. */

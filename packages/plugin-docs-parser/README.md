@@ -102,9 +102,9 @@ Helpers for reading a `manifest.json`. They are also exported from `@grafana/plu
 
 | Export                                     | Description                                                                                                                                                                   |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MANIFEST_VERSION`                         | The manifest version this package reads and writes.                                                                                                                           |
+| `MANIFEST_SCHEMA_VERSION`                  | The manifest schema version this package reads and writes.                                                                                                                    |
 | `DOCS_INDEX_SLUG`                          | The slug of the landing page, `index`.                                                                                                                                        |
-| `isSupportedManifest(manifest)`            | `false` when the manifest is newer than `MANIFEST_VERSION`, so a reader can link to the site instead of rendering pages it can't read.                                        |
+| `isSupportedManifest(manifest)`            | `false` when the manifest is newer than `MANIFEST_SCHEMA_VERSION`, so a reader can link to the site instead of rendering pages it can't read.                                 |
 | `findDocPage(pages, slug)`                 | The page with that slug, at any depth. Returns `null` when there is none.                                                                                                     |
 | `docsLandingPage(pages)`                   | The `index` page served at the docs root. Returns `null` when there is none, which means the docs can't be shown.                                                             |
 | `servedDocPages(pages)`                    | Every page backed by a file, depth first. Empty without a landing page.                                                                                                       |

@@ -51,7 +51,7 @@ export interface Page {
  */
 export interface Manifest {
   /**
-   * The manifest format version.
+   * The manifest schema version. It changes only when the shape of the manifest changes.
    */
   version: string;
 

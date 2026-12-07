@@ -15,7 +15,7 @@ export type { SnippetName, SnippetValues } from './snippets.js';
 export type { Heading, Page, Manifest, MarkdownFiles, Frontmatter } from './types.js';
 export {
   DOCS_INDEX_SLUG,
-  MANIFEST_VERSION,
+  MANIFEST_SCHEMA_VERSION,
   docBreadcrumbTrail,
   docsLandingPage,
   encodeDocSlug,

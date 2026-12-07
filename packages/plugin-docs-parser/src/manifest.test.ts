@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MANIFEST_VERSION,
+  MANIFEST_SCHEMA_VERSION,
   docBreadcrumbTrail,
   docsLandingPage,
   encodeDocSlug,
@@ -48,7 +48,7 @@ const EXAMPLES: Page[] = [
 
 describe('isSupportedManifest', () => {
   it('accepts the current version', () => {
-    expect(isSupportedManifest({ version: MANIFEST_VERSION })).toBe(true);
+    expect(isSupportedManifest({ version: MANIFEST_SCHEMA_VERSION })).toBe(true);
   });
 
   it('accepts an older version', () => {
@@ -56,7 +56,7 @@ describe('isSupportedManifest', () => {
   });
 
   it('rejects a newer version', () => {
-    expect(isSupportedManifest({ version: String(Number(MANIFEST_VERSION) + 1) })).toBe(false);
+    expect(isSupportedManifest({ version: String(Number(MANIFEST_SCHEMA_VERSION) + 1) })).toBe(false);
   });
 
   it.each([[''], ['next'], [undefined as unknown as string]])('rejects the unreadable version %s', (version) => {

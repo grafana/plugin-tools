@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { MANIFEST_VERSION, type Manifest, type Page } from '@grafana/plugin-docs-parser';
+import { MANIFEST_SCHEMA_VERSION, type Manifest, type Page } from '@grafana/plugin-docs-parser';
 import { scanDocsFolder } from '../../scanner.js';
 import { type Diagnostic, type ValidationInput, Rule } from '../types.js';
 
@@ -90,12 +90,12 @@ function checkManifestShape(manifest: unknown): Diagnostic[] {
 
   const diagnostics: Diagnostic[] = [];
 
-  if (manifest.version !== MANIFEST_VERSION) {
+  if (manifest.version !== MANIFEST_SCHEMA_VERSION) {
     diagnostics.push({
       rule: Rule.DistManifestValid,
       severity: 'warning',
-      title: 'Unknown manifest version',
-      detail: `${MANIFEST_FILE} has version ${JSON.stringify(manifest.version)} but this CLI writes version "${MANIFEST_VERSION}". Rebuild the docs with the same version of the docs CLI as the rest of your plugin build.`,
+      title: 'Unknown manifest schema version',
+      detail: `${MANIFEST_FILE} has version ${JSON.stringify(manifest.version)} but this CLI writes version "${MANIFEST_SCHEMA_VERSION}". Rebuild the docs with the same version of the docs CLI as the rest of your plugin build.`,
     });
   }
 

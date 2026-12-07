@@ -3,7 +3,7 @@ import { join, relative, parse, sep } from 'node:path';
 import GithubSlugger from 'github-slugger';
 import createDebug from 'debug';
 import {
-  MANIFEST_VERSION,
+  MANIFEST_SCHEMA_VERSION,
   parseMarkdown,
   readFrontmatter,
   type Manifest,
@@ -295,7 +295,7 @@ function buildManifest(scannedFiles: ScannedFile[]): Manifest {
   const pages = treeToPages(tree);
 
   const manifest: Manifest = {
-    version: MANIFEST_VERSION,
+    version: MANIFEST_SCHEMA_VERSION,
     title: 'Plugin Documentation',
     pages,
   };
