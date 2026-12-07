@@ -4,8 +4,8 @@ Package-specific guidance. See the [repo-root AGENTS.md](../../AGENTS.md) for ge
 
 ## What is in this package
 
-- `src/` - `parseMarkdown`, the remark and rehype plugins it runs and the snippet text. `src/index.ts` is the
-  public API.
+- `src/` - `parseMarkdown`, the remark and rehype plugins it runs, the snippet text and the manifest helpers in
+  `src/manifest.ts`. `src/index.ts` is the public API and `src/manifest.ts` is also the `./manifest` entry.
 
 ## Contracts
 
@@ -17,6 +17,12 @@ Other tools depend on what this package returns, so changing it is a breaking ch
   and the catalog read it.
 - `plugin-docs-cli` depends on this package at an exact version, so a change here reaches it only after a release
   of both.
+
+## Manifest version
+
+`MANIFEST_VERSION` in `src/manifest.ts` is the version `plugin-docs-cli build` writes into `manifest.json`. Readers that can't be redeployed with the parser, such as Grafana, compare it with `isSupportedManifest` and link to grafana.com when a manifest is newer than they know.
+
+Bump it, as a whole number, only when an older reader can no longer read the manifest, such as page content moving out of it. Don't bump it for new markdown syntax. An older parser drops what it doesn't know, so that page loses the new feature instead of every plugin's docs being hidden in older Grafana.
 
 ## Keep the guides in sync
 

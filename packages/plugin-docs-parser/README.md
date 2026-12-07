@@ -96,9 +96,28 @@ For everything plugin authors can write, see [Supported markdown](https://github
 | `createHeadingSlugger()`       | Returns a function that turns heading text into the ID the parser gives the heading, so other tools can link to it. Call it once per page, in document order: a repeated heading gets a `-1`, `-2` suffix. Returns `undefined` for text with nothing left, such as an emoji. |
 | `getYouTubeVideoId(url)`       | The video ID of a YouTube watch, `youtu.be`, embed or Shorts URL. Returns `undefined` for any other URL.                                                                                                                                                                     |
 
+### Manifest helpers
+
+Helpers for reading a `manifest.json`. They are also exported from `@grafana/plugin-docs-parser/manifest`, an entry that doesn't load the parser or highlight.js. Import from there in code that only needs the page tree.
+
+| Export                                     | Description                                                                                                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MANIFEST_VERSION`                         | The manifest version this package reads and writes.                                                                                                                           |
+| `DOCS_INDEX_SLUG`                          | The slug of the landing page, `index`.                                                                                                                                        |
+| `isSupportedManifest(manifest)`            | `false` when the manifest is newer than `MANIFEST_VERSION`, so a reader can link to the site instead of rendering pages it can't read.                                        |
+| `findDocPage(pages, slug)`                 | The page with that slug, at any depth. Returns `null` when there is none.                                                                                                     |
+| `docsLandingPage(pages)`                   | The `index` page served at the docs root. Returns `null` when there is none, which means the docs can't be shown.                                                             |
+| `servedDocPages(pages)`                    | Every page backed by a file, depth first. Empty without a landing page.                                                                                                       |
+| `firstRenderablePage(page)`                | The first page in a subtree that has a file. A directory without an `index.md` has none of its own.                                                                           |
+| `findDocAncestors(pages, slug)`            | The pages from the top level down to the page with that slug.                                                                                                                 |
+| `docBreadcrumbTrail(pages, slug)`          | The sections down to a page as `{ title, targetSlug }`, without the landing page.                                                                                             |
+| `toDocsTree(pages)`                        | A navigation tree without URLs. Each node has a `title`, the `page` it links to, that page's `headings` and its `children`. A section without a page links to its first page. |
+| `resolveDocLink(href, currentFile, pages)` | Classifies a link from `parseMarkdown` as a `page`, an `unknown` path inside the docs, a `fragment` or `other`. The caller builds the URL.                                    |
+| `encodeDocSlug(slug)`                      | Percent-encodes each segment of a slug and keeps the `/` separators.                                                                                                          |
+
 ### Types
 
-`Manifest`, `Page` and `Frontmatter` describe the `manifest.json` that `plugin-docs-cli build` writes. `MarkdownFiles` maps a docs file's path to its content. `Heading`, `ParsedMarkdown`, `ParseOptions`, `FrontmatterResult`, `FrontmatterProblem`, `ToMarkdownOptions`, `SnippetValues`, `SnippetLocation`, `SnippetProblem`, `SnippetName` and `CalloutType` describe what the functions take and return.
+`Manifest`, `Page` and `Frontmatter` describe the `manifest.json` that `plugin-docs-cli build` writes. `MarkdownFiles` maps a docs file's path to its content. `Heading`, `ParsedMarkdown`, `ParseOptions`, `FrontmatterResult`, `FrontmatterProblem`, `ToMarkdownOptions`, `SnippetValues`, `SnippetLocation`, `SnippetProblem`, `SnippetName`, `CalloutType`, `DocsPage`, `DocsTreeNode`, `DocTrailItem` and `DocLink` describe what the functions take and return.
 
 ## Snippets
 
