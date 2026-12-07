@@ -1,10 +1,8 @@
 import type { Heading, Manifest, Page } from './types.js';
 
 /**
- * The manifest schema version this package reads and writes, stored in the manifest's `version` field.
- *
- * Bump it only when an older reader can no longer read the manifest, such as page content moving out
- * of it. New markdown syntax does not bump it: older parsers drop what they don't know.
+ * The manifest schema version, stored in the manifest's `version` field. The schema only grows by
+ * adding optional fields. A bump hides the docs in every reader that doesn't know the new number.
  */
 export const MANIFEST_SCHEMA_VERSION = '1';
 

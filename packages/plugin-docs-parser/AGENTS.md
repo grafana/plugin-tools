@@ -14,15 +14,17 @@ Other tools depend on what this package returns, so changing it is a breaking ch
 - The HAST that `parseMarkdown` returns, and its `frontmatter` and `headings`, are rendered by the plugin
   catalog.
 - `Manifest`, `Page` and `Frontmatter` describe the `manifest.json` that `plugin-docs-cli build` writes. GCOM
-  and the catalog read it.
+  and the catalog read it, so change the shape only by adding optional fields. See [Manifest schema](#manifest-schema).
 - `plugin-docs-cli` depends on this package at an exact version, so a change here reaches it only after a release
   of both.
 
-## Manifest schema version
+## Manifest schema
 
-`MANIFEST_SCHEMA_VERSION` in `src/manifest.ts` is the schema version `plugin-docs-cli build` writes into the `version` field of `manifest.json`. Readers that can't be redeployed with the parser, such as Grafana, compare it with `isSupportedManifest` and link to grafana.com when a manifest is newer than they know.
+Every plugin release publishes a manifest, and old manifests stay in GCOM. Grafana installs read them and are never redeployed with this package, so old readers stay in use for years. The schema must not break.
 
-Bump it, as a whole number, only when an older reader can no longer read the manifest, such as page content moving out of it. Don't bump it for new markdown syntax. An older parser drops what it doesn't know, so that page loses the new feature instead of every plugin's docs being hidden in older Grafana.
+- Only add. New fields are optional. Never remove, rename or retype a field, and never change what a field means.
+- New content must degrade in an older reader instead of failing it. New markdown syntax is fine, because an older parser drops what it doesn't know.
+- `MANIFEST_SCHEMA_VERSION` is a last resort and not a release tool. `plugin-docs-cli build` writes it into the `version` field. A reader that sees a higher number than it knows (`isSupportedManifest`) hides the docs and links to grafana.com, so a bump takes the docs away from every older Grafana. Don't bump it without the catalog team's agreement.
 
 ## Keep the guides in sync
 
