@@ -48,7 +48,7 @@ export function findDocPage<T extends DocsPage>(pages: T[], slug: string): T | n
  * none to serve. Readers use it to decide whether the docs can be shown at all.
  */
 export function docsLandingPage<T extends DocsPage>(pages: T[]): T | null {
-  const index = findDocPage(pages, DOCS_INDEX_SLUG);
+  const index = pages.find((page) => page.slug === DOCS_INDEX_SLUG);
   return index?.file ? index : null;
 }
 

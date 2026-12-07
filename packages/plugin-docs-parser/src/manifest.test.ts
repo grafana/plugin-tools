@@ -129,6 +129,18 @@ describe('docsLandingPage', () => {
     expect(docsLandingPage([{ title: 'Setup', slug: 'setup', file: 'setup.md' }])).toBeNull();
   });
 
+  it('ignores a nested page that has the index slug', () => {
+    const pages: Page[] = [
+      {
+        title: 'Guides',
+        slug: 'guides',
+        file: 'guides/index.md',
+        children: [{ title: 'Other', slug: 'index', file: 'guides/other.md' }],
+      },
+    ];
+    expect(docsLandingPage(pages)).toBeNull();
+  });
+
   it('returns null when the root index node has no file of its own', () => {
     expect(docsLandingPage([{ title: 'Overview', slug: 'index', file: '' }])).toBeNull();
   });
