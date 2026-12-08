@@ -51,7 +51,8 @@ export interface Page {
  */
 export interface Manifest {
   /**
-   * The manifest format version.
+   * The manifest schema version. Readers that are never redeployed depend on the shape, so only add
+   * optional fields. Never remove, rename or retype one.
    */
   version: string;
 

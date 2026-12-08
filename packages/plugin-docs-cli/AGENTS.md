@@ -5,7 +5,8 @@ Package-specific guidance. See the [repo-root AGENTS.md](../../AGENTS.md) for ge
 ## What is in this package
 
 - `src/` - the CLI: `serve`, `build` and `validate`. `plugin-validator` runs `validate --json`, so changes to
-  its output are a contract change.
+  its output are a contract change. `build` writes `manifest.json`, which old Grafana installs read, so the
+  manifest only grows by adding optional fields. See [plugin-docs-parser](../plugin-docs-parser/AGENTS.md#manifest-schema).
 - `docs/` - the plugin docs guides. They ship in the published package, see below.
 
 ## The `docs/` folder is for plugin authors, not for this repo

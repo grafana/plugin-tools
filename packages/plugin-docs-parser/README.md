@@ -96,9 +96,15 @@ For everything plugin authors can write, see [Supported markdown](https://github
 | `createHeadingSlugger()`       | Returns a function that turns heading text into the ID the parser gives the heading, so other tools can link to it. Call it once per page, in document order: a repeated heading gets a `-1`, `-2` suffix. Returns `undefined` for text with nothing left, such as an emoji. |
 | `getYouTubeVideoId(url)`       | The video ID of a YouTube watch, `youtu.be`, embed or Shorts URL. Returns `undefined` for any other URL.                                                                                                                                                                     |
 
+### Manifest helpers
+
+Functions for reading a `manifest.json`: finding a page, building a navigation tree with `toDocsTree` and classifying a link from `parseMarkdown` with `resolveDocLink`. None of them build URLs, so each site makes its own. They need no other parser code, so a bundler can drop `parseMarkdown` and its dependencies when you import only these.
+
+`MANIFEST_SCHEMA_VERSION` is the schema version of the manifest this package reads and writes. `isSupportedManifest(manifest)` is `false` when a manifest is newer than that, so a reader can link to the site instead of rendering pages it can't read.
+
 ### Types
 
-`Manifest`, `Page` and `Frontmatter` describe the `manifest.json` that `plugin-docs-cli build` writes. `MarkdownFiles` maps a docs file's path to its content. `Heading`, `ParsedMarkdown`, `ParseOptions`, `FrontmatterResult`, `FrontmatterProblem`, `ToMarkdownOptions`, `SnippetValues`, `SnippetLocation`, `SnippetProblem`, `SnippetName` and `CalloutType` describe what the functions take and return.
+`Manifest`, `Page` and `Frontmatter` describe the `manifest.json` that `plugin-docs-cli build` writes. `MarkdownFiles` maps a docs file's path to its content. `Heading`, `ParsedMarkdown`, `ParseOptions`, `FrontmatterResult`, `FrontmatterProblem`, `ToMarkdownOptions`, `SnippetValues`, `SnippetLocation`, `SnippetProblem`, `SnippetName`, `CalloutType`, `DocsPage`, `DocsTreeNode`, `DocTrailItem` and `DocLink` describe what the functions take and return.
 
 ## Snippets
 

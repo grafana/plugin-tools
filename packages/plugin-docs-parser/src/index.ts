@@ -13,3 +13,18 @@ export { ALLOWED_HTML_TAGS } from './plugins/rehype-raw-allowlist.js';
 export { SNIPPET_NAMES, getSnippetSource, renderSnippet } from './snippets.js';
 export type { SnippetName, SnippetValues } from './snippets.js';
 export type { Heading, Page, Manifest, MarkdownFiles, Frontmatter } from './types.js';
+export {
+  DOCS_INDEX_SLUG,
+  MANIFEST_SCHEMA_VERSION,
+  docBreadcrumbTrail,
+  docsLandingPage,
+  encodeDocSlug,
+  findDocAncestors,
+  findDocPage,
+  firstRenderablePage,
+  isSupportedManifest,
+  resolveDocLink,
+  servedDocPages,
+  toDocsTree,
+} from './manifest.js';
+export type { DocLink, DocTrailItem, DocsPage, DocsTreeNode } from './manifest.js';
