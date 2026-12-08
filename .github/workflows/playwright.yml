@@ -92,22 +92,21 @@ jobs:
         run: npm run playwright:test --w @grafana/plugin-e2e
 
       - name: Upload report artifacts
-        uses: grafana/plugin-ci-workflows/actions/plugins/playwright-reports/upload-report-artifacts@eaa27a08146d4c0880eec2886bf00530e60fe8c0 # PR grafana/plugin-ci-workflows#819 (GCS reports) - TEMP, do not merge
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: ${{ always() && (steps.run-tests.outcome == 'success' || steps.run-tests.outcome == 'failure') }}
         with:
-          test-outcome: ${{ steps.run-tests.outcome }}
-          report-dir: packages/plugin-e2e/playwright-report
-          grafana-image: ${{ matrix.GRAFANA_IMAGE.NAME }}
-          grafana-version: ${{ matrix.GRAFANA_IMAGE.VERSION }}
+          name: playwright-report-${{ matrix.GRAFANA_IMAGE.NAME }}-v${{ matrix.GRAFANA_IMAGE.VERSION }}-${{ github.run_id }}
+          path: packages/plugin-e2e/playwright-report
+          if-no-files-found: ignore
 
   publish-report:
-    if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
+    if: ${{ !cancelled() && (needs.playwright-tests.result == 'success' || needs.playwright-tests.result == 'failure') }}
     needs: [playwright-tests]
-    # Deliberately a reusable workflow call, not the publish-report action inlined into a job
-    # here: the GCS service account trusts only plugin-ci-workflows' own playwright-publish-reports.yml
-    # via job_workflow_ref, so calling the action directly from this repo's workflow can't authenticate.
-    uses: grafana/plugin-ci-workflows/.github/workflows/playwright-publish-reports.yml@eaa27a08146d4c0880eec2886bf00530e60fe8c0 # PR grafana/plugin-ci-workflows#819 (GCS reports) - TEMP, do not merge
+    # A reusable workflow call, not an inlined action: Google auth trusts only the
+    # playwright-publish-reports.yml job_workflow_ref in plugin-ci-workflows, at @main or a release ref.
+    # The SHA pin below cannot authenticate to GCS. Swap it for @main or a release ref once #819 merges.
+    uses: grafana/plugin-ci-workflows/.github/workflows/playwright-publish-reports.yml@6d4c58edb17be1e290db6c259e31c8a88fa7dc77 # PR grafana/plugin-ci-workflows#819 (GCS reports) - TEMP, do not merge
     permissions:
+      actions: read
       id-token: write
       pull-requests: write
-      contents: read
