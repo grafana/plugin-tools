@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Context } from '../../context.js';
 import { output } from '../../../utils/utils.console.js';
 import appSdk from './experimental-app-sdk.js';
@@ -675,6 +679,59 @@ func main() {
 
       const body = context.getMessage()?.body ?? [];
       expect(body.some((line) => line.includes('docker compose restart grafana'))).toBe(true);
+    });
+  });
+  describe.skipIf(process.platform === 'win32')('generate-kinds.mjs CLI version', () => {
+    let dir: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'generate-kinds-'));
+      const script = appSdk(createAppContext()).getFile('.config/app-sdk/generate-kinds.mjs') ?? '';
+      mkdirSync(join(dir, '.config/app-sdk'), { recursive: true });
+      writeFileSync(join(dir, '.config/app-sdk/generate-kinds.mjs'), script);
+    });
+
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    // Fakes a cached CLI for a version, so the script runs it instead of downloading. It records the
+    // version it was started as.
+    function cacheCli(version: string) {
+      const cacheDir = join(dir, 'node_modules/.cache/grafana-app-sdk', version);
+      mkdirSync(cacheDir, { recursive: true });
+      const bin = join(cacheDir, 'grafana-app-sdk');
+      writeFileSync(bin, `#!/bin/sh\necho ${version} > "${join(dir, 'ran')}"\n`);
+      chmodSync(bin, 0o755);
+    }
+
+    function generate() {
+      const result = spawnSync(process.execPath, ['.config/app-sdk/generate-kinds.mjs'], {
+        cwd: dir,
+        env: { ...process.env, GRAFANA_APP_SDK_BIN: '' },
+        encoding: 'utf8',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      return readFileSync(join(dir, 'ran'), 'utf8').trim();
+    }
+
+    it('runs the version go.mod requires', () => {
+      writeFileSync(
+        join(dir, 'go.mod'),
+        'module x\n\nrequire (\n\tgithub.com/grafana/grafana-app-sdk v0.99.1\n\tgithub.com/grafana/grafana-app-sdk/logging v0.99.1\n)\n'
+      );
+      cacheCli('v0.99.1');
+
+      expect(generate()).toBe('v0.99.1');
+    });
+
+    it('falls back to the pinned version without a go.mod requirement', () => {
+      const pinned = readFileSync(join(dir, '.config/app-sdk/generate-kinds.mjs'), 'utf8').match(
+        /FALLBACK_VERSION = '(.+)'/
+      )?.[1];
+      cacheCli(pinned!);
+
+      expect(generate()).toBe(pinned);
     });
   });
 });
