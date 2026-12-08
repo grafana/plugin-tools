@@ -23,4 +23,11 @@ test.describe('default localStorage', () => {
     );
     expect(values).toEqual(DISMISSED_ONBOARDING_GUIDES.map(() => 'true'));
   });
+
+  test('should keep a value the test sets after navigating to another page', async ({ page }) => {
+    const [key] = DISMISSED_ONBOARDING_GUIDES;
+    await page.evaluate((key) => window.localStorage.setItem(key, 'false'), key);
+    await page.goto('/connections/datasources');
+    expect(await page.evaluate((key) => window.localStorage.getItem(key), key)).toBe('false');
+  });
 });

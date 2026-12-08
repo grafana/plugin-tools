@@ -19,6 +19,7 @@ export const DEFAULT_OPEN_FEATURE_FLAGS = {
 // Grafana Assistant shows onboarding guides over the page until the user dismisses them, and keeps the
 // dismissal only in localStorage, which every test starts without. A guide can intercept clicks on page
 // controls, such as the data source "Save & test" button, so every test starts with the guides dismissed.
+// The localStorage option is merged over these keys.
 export const DEFAULT_LOCAL_STORAGE: Record<string, string> = {
   'grafana-assistant-megamenu-conversations-guide-done': 'true',
   'grafana-assistant-native-canvas-guide-done': 'true',
@@ -31,6 +32,7 @@ export const options: Fixtures<{}, PluginOptions> = {
     { flags: {}, latency: 0 },
     { option: true, scope: 'worker' },
   ],
+  localStorage: [{}, { option: true, scope: 'worker' }],
   provisioningRootDir: [path.join(process.cwd(), 'provisioning'), { option: true, scope: 'worker' }],
   user: [DEFAULT_ADMIN_USER, { option: true, scope: 'worker' }],
   grafanaAPICredentials: [DEFAULT_ADMIN_USER, { option: true, scope: 'worker' }],
