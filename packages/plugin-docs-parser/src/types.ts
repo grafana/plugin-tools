@@ -33,6 +33,17 @@ export interface Page {
    * Optional nested child pages.
    */
   children?: Page[];
+
+  /**
+   * Parsed frontmatter metadata. Present in self-contained manifests, where page content is
+   * inlined rather than fetched separately from the file the manifest points at.
+   */
+  frontmatter?: Frontmatter;
+
+  /**
+   * Raw markdown body with frontmatter stripped. Present in self-contained manifests.
+   */
+  content?: string;
 }
 
 /**
@@ -40,7 +51,8 @@ export interface Page {
  */
 export interface Manifest {
   /**
-   * The manifest format version.
+   * The manifest schema version. Readers that are never redeployed depend on the shape, so only add
+   * optional fields. Never remove, rename or retype one.
    */
   version: string;
 
@@ -100,7 +112,7 @@ export interface Frontmatter {
   slug?: string;
 
   /**
-   * Optional tags for SEO and categorization.
+   * Optional search keywords for the page.
    */
-  tags?: string[];
+  keywords?: string[];
 }

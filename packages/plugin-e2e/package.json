@@ -1,6 +1,6 @@
 {
   "name": "@grafana/plugin-e2e",
-  "version": "3.9.1",
+  "version": "4.1.1",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
@@ -27,12 +27,13 @@
     "lint:fix": "npm run lint -- --fix",
     "lint:package": "publint",
     "server": "docker compose up --build",
+    "sync-selectors": "tsx scripts/sync-e2e-selectors.mts",
     "typecheck": "tsc --emitDeclarationOnly false --noEmit",
     "test": "vitest --passWithNoTests",
     "playwright:test": "npx playwright test"
   },
   "engines": {
-    "node": ">=20 <=24"
+    "node": ">=22"
   },
   "peerDependenciesMeta": {
     "@axe-core/playwright": {
@@ -46,10 +47,12 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.11.1",
     "@playwright/test": "^1.58.1",
-    "dotenv": "^17.2.4"
+    "@types/semver": "^7.8.0",
+    "dotenv": "^18.0.0",
+    "semver": "^7.8.5",
+    "tsx": "^4.23.15"
   },
   "dependencies": {
-    "@grafana/e2e-selectors": "13.1.0-25644485979",
     "yaml": "^2.3.4"
   }
 }

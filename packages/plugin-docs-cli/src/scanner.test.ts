@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import type { Page } from '@grafana/plugin-docs-parser';
 import { scanDocsFolder } from './scanner.js';
 
@@ -12,7 +14,7 @@ describe('scanDocsFolder', () => {
     expect(result.manifest).toBeDefined();
     expect(result.manifest.version).toBe('1');
     expect(result.manifest.title).toBe('Plugin Documentation');
-    expect(result.manifest.pages).toHaveLength(4); // home, guide, advanced, config
+    expect(result.manifest.pages).toHaveLength(5); // index, home, guide, advanced, config
   });
 
   it('should sort root index.md first even when sidebar_position is not set', async () => {
@@ -23,43 +25,89 @@ describe('scanDocsFolder', () => {
     expect(result.manifest.pages[0].file).toBe('index.md');
   });
 
+  it('should sort pages without sidebar_position by file name', async () => {
+    const tmp = await mkdtemp(join(tmpdir(), 'scanner-order-'));
+    const md = (title: string) => `---\ntitle: ${title}\ndescription: A page about ${title}\n---\nBody`;
+    await writeFile(join(tmp, 'index.md'), md('Home'));
+    await writeFile(join(tmp, 'zebra.md'), md('Zebra'));
+    await writeFile(join(tmp, 'apple.md'), md('Apple'));
+    await writeFile(join(tmp, 'mango.md'), md('Mango'));
+    await writeFile(
+      join(tmp, 'positioned.md'),
+      `---\ntitle: Positioned\ndescription: A page about it\nsidebar_position: 1\n---\nBody`
+    );
+
+    const result = await scanDocsFolder(tmp);
+
+    expect(result.manifest.pages.map((p: Page) => p.slug)).toEqual(['index', 'positioned', 'apple', 'mango', 'zebra']);
+  });
+
   it('should sort pages by sidebar_position', async () => {
     const result = await scanDocsFolder(testDocsPath);
 
     const pages = result.manifest.pages;
-    expect(pages[0].title).toBe('Home Page');
-    expect(pages[0].slug).toBe('home');
-    expect(pages[1].title).toBe('User Guide');
-    expect(pages[1].slug).toBe('guide');
-    expect(pages[2].title).toBe('Advanced Topics');
-    expect(pages[2].slug).toBe('advanced');
+    expect(pages[0].slug).toBe('index');
+    expect(pages[1].title).toBe('Home Page');
+    expect(pages[1].slug).toBe('home');
+    expect(pages[2].title).toBe('User Guide');
+    expect(pages[2].slug).toBe('guide');
+    expect(pages[3].title).toBe('Advanced Topics');
+    expect(pages[3].slug).toBe('advanced');
   });
 
   it('should generate slugs from file paths', async () => {
     const result = await scanDocsFolder(testDocsPath);
 
     const pages = result.manifest.pages;
-    expect(pages[0].slug).toBe('home');
-    expect(pages[1].slug).toBe('guide');
-    expect(pages[2].slug).toBe('advanced');
+    expect(pages[0].slug).toBe('index');
+    expect(pages[1].slug).toBe('home');
+    expect(pages[2].slug).toBe('guide');
+    expect(pages[3].slug).toBe('advanced');
   });
 
   it('should load file contents into memory (frontmatter stripped)', async () => {
     const result = await scanDocsFolder(testDocsPath);
 
     expect(result.files).toBeDefined();
-    expect(Object.keys(result.files)).toHaveLength(6); // includes nested config files + index
+    expect(Object.keys(result.files)).toHaveLength(7); // index, home, guide, advanced, config/index, config/settings, config/database
     expect(result.files['home.md']).toContain('# Welcome');
     expect(result.files['home.md']).not.toContain('---');
+  });
+
+  it('should attach frontmatter and content to each page in the manifest', async () => {
+    const result = await scanDocsFolder(testDocsPath);
+
+    const home = result.manifest.pages.find((p: Page) => p.slug === 'home');
+    expect(home?.frontmatter).toEqual({
+      title: 'Home Page',
+      description: 'Welcome to the test docs',
+      sidebar_position: 1,
+    });
+    expect(home?.content).toContain('# Welcome');
+    expect(home?.content).not.toContain('---');
+    // page.content matches what the flat files map holds for the same file
+    expect(home?.content).toBe(result.files[home!.file]);
+  });
+
+  it('should pass keywords through to the page frontmatter', async () => {
+    const tmp = await mkdtemp(join(tmpdir(), 'scan-keywords-'));
+    await writeFile(
+      join(tmp, 'index.md'),
+      '---\ntitle: Home\ndescription: Welcome to the docs\nkeywords:\n  - data source\n  - configuration\n---\n\n## Hello\n'
+    );
+
+    const result = await scanDocsFolder(tmp);
+    expect(result.manifest.pages[0].frontmatter?.keywords).toEqual(['data source', 'configuration']);
   });
 
   it('should include file reference in page object', async () => {
     const result = await scanDocsFolder(testDocsPath);
 
     const pages = result.manifest.pages;
-    expect(pages[0].file).toBe('home.md');
-    expect(pages[1].file).toBe('guide.md');
-    expect(pages[2].file).toBe('advanced.md');
+    expect(pages[0].file).toBe('index.md');
+    expect(pages[1].file).toBe('home.md');
+    expect(pages[2].file).toBe('guide.md');
+    expect(pages[3].file).toBe('advanced.md');
   });
 
   it('should extract h2/h3 headings into page objects', async () => {
@@ -100,8 +148,21 @@ describe('scanDocsFolder', () => {
     const unsafeSlugPath = join(__dirname, '__fixtures__', 'unsafe-slug-docs');
     const result = await scanDocsFolder(unsafeSlugPath);
 
-    expect(result.manifest.pages).toHaveLength(1);
-    expect(result.manifest.pages[0].slug).toBe('home');
+    expect(result.manifest.pages).toHaveLength(2);
+    expect(result.manifest.pages.find((p: Page) => p.title === 'Unsafe Slug Test')?.slug).toBe('home');
+  });
+
+  it('should skip node_modules and dist folders but keep pages whose names contain those words', async () => {
+    const docsPath = await mkdtemp(join(tmpdir(), 'scan-excluded-'));
+    const page = (title: string) => `---\ntitle: ${title}\ndescription: A page about ${title}\n---\n\nBody.\n`;
+    await writeFile(join(docsPath, 'index.md'), page('Home'));
+    await writeFile(join(docsPath, 'distributed-tracing.md'), page('Tracing'));
+    await mkdir(join(docsPath, 'dist'));
+    await writeFile(join(docsPath, 'dist', 'built.md'), page('Built'));
+
+    const result = await scanDocsFolder(docsPath);
+
+    expect(result.manifest.pages.map((p: Page) => p.title).sort()).toEqual(['Home', 'Tracing']);
   });
 
   describe('nested directories', () => {
@@ -153,6 +214,7 @@ describe('scanDocsFolder', () => {
 
       expect(children[0].file).toBe('config/settings.md');
       expect(children[1].file).toBe('config/database.md');
+      expect(Object.keys(result.files).filter((file) => file.includes('\\'))).toHaveLength(0);
     });
   });
 });

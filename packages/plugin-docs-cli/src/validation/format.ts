@@ -6,6 +6,12 @@ const SEVERITY_LABEL: Record<Severity, string> = {
   info: 'info ',
 };
 
+const SEVERITY_RANK: Record<Severity, number> = {
+  error: 0,
+  warning: 1,
+  info: 2,
+};
+
 /**
  * Formats a validation result as human-readable text.
  */
@@ -35,17 +41,31 @@ export function formatResult(result: ValidationResult): string {
     parts.push(`${infos} info`);
   }
 
-  const icon = errors > 0 ? '✗' : '⚠';
-  lines.push(`${icon} Documentation has ${parts.join(' and ')}`);
-  lines.push('');
+  // info-only output is not a problem report - the docs are valid and these are notes. Saying
+  // "Documentation has 17 info" reads as a failure and buries the fact that nothing is wrong.
+  if (errors === 0 && warnings === 0) {
+    lines.push(`✓ Documentation is valid (${infos} note${infos !== 1 ? 's' : ''})`);
+    lines.push('');
+  } else {
+    const icon = errors > 0 ? '✗' : '⚠';
+    lines.push(`${icon} Documentation has ${parts.join(' and ')}`);
+    lines.push('');
+  }
 
-  for (const d of result.diagnostics) {
+  // errors first, so the things that actually block validation aren't buried among warnings.
+  // a stable sort keeps each severity's diagnostics in the order rules produced them.
+  const sorted = [...result.diagnostics].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+
+  for (const d of sorted) {
     const label = SEVERITY_LABEL[d.severity] ?? d.severity;
     const location = d.file ? (d.line ? `  ${d.file}:${d.line}` : `  ${d.file}`) : '';
     lines.push(`  ${label}${location}`);
     lines.push(`         ${d.title}`);
     if (d.detail) {
       lines.push(`         ${d.detail}`);
+    }
+    if (d.url) {
+      lines.push(`         ${d.url}`);
     }
     lines.push('');
   }

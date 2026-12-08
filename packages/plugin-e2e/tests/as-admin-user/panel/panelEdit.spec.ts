@@ -1,5 +1,5 @@
 import { test, expect } from '../../../src';
-import { lt, lte } from 'semver';
+import { lte } from 'semver';
 
 test('selecting value in radio button group', async ({ gotoPanelEditPage }) => {
   const panelEdit = await gotoPanelEditPage({ dashboard: { uid: 'mxb-Jv4Vk' }, id: '5' });
@@ -139,22 +139,20 @@ test('select timezone in timezone picker', async ({ gotoPanelEditPage, grafanaVe
   await expect(timeZonePicker).toHaveSelected('Europe/Stockholm');
 });
 
-test('collapse expanded options group', async ({ gotoPanelEditPage, grafanaVersion }) => {
+test('collapse expanded options group', async ({ gotoPanelEditPage }) => {
   const panelEdit = await gotoPanelEditPage({ dashboard: { uid: 'be6sir7o1iccgb' }, id: '1' });
-  const datalinksLabel = lt(grafanaVersion, '11.6.0') ? 'Data links' : 'Data links and actions';
-  const dataLinksOptions = panelEdit.getCustomOptions(datalinksLabel);
+  const dataLinksOptions = panelEdit.getDataLinksOptions();
 
+  await dataLinksOptions.expand();
   expect(await dataLinksOptions.isExpanded()).toBeTruthy();
   await dataLinksOptions.collapse();
   expect(await dataLinksOptions.isExpanded()).toBeFalsy();
 });
 
-test('expand collapsed options group', async ({ gotoPanelEditPage, grafanaVersion }) => {
+test('expand collapsed options group', async ({ gotoPanelEditPage }) => {
   const panelEdit = await gotoPanelEditPage({ dashboard: { uid: 'be6sir7o1iccgb' }, id: '1' });
-  const datalinksLabel = lt(grafanaVersion, '11.6.0') ? 'Data links' : 'Data links and actions';
-  const dataLinksOptions = panelEdit.getCustomOptions(datalinksLabel);
+  const dataLinksOptions = panelEdit.getDataLinksOptions();
 
-  expect(await dataLinksOptions.isExpanded()).toBeTruthy();
   await dataLinksOptions.collapse();
   expect(await dataLinksOptions.isExpanded()).toBeFalsy();
   await dataLinksOptions.expand();
@@ -167,4 +165,13 @@ test('set visualization', async ({ gotoPanelEditPage }) => {
   await expect(panelEdit.getVisualizationName()).toHaveText('Clock');
   await panelEdit.setVisualization('Table');
   await expect(panelEdit.getVisualizationName()).toHaveText('Table');
+  await panelEdit.setVisualization('Time series');
+  await expect(panelEdit.getVisualizationName()).toHaveText('Time series');
+});
+
+test('set visualization immediately after creating a new panel', async ({ panelEditPage }) => {
+  // the viz picker is open by default when a brand-new panel is created, unlike the case above
+  // where it's closed - setVisualization has to detect that correctly too
+  await panelEditPage.setVisualization('Table');
+  await expect(panelEditPage.getVisualizationName()).toHaveText('Table');
 });

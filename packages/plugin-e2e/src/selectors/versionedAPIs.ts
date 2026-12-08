@@ -1,4 +1,4 @@
-import { VersionedSelectorGroup } from '@grafana/e2e-selectors';
+import { VersionedSelectorGroup } from './vendored';
 import { MIN_GRAFANA_VERSION } from './minGrafanaVersion';
 
 export const versionedAPIs = {
@@ -20,6 +20,19 @@ export const versionedAPIs = {
     },
     query: {
       [MIN_GRAFANA_VERSION]: '/api/ds/query',
+    },
+    appPlatformQueryPattern: {
+      [MIN_GRAFANA_VERSION]: '**/apis/*.grafana.app/*/namespaces/*/query',
+    },
+    appPlatformResourcePattern: {
+      [MIN_GRAFANA_VERSION]: '**/apis/*.datasource.grafana.app/*/namespaces/*/datasources/*/resources',
+    },
+    appPlatformHealthPattern: {
+      [MIN_GRAFANA_VERSION]: (uid: string) =>
+        `**/apis/*.datasource.grafana.app/*/namespaces/*/datasources/${uid}/health`,
+    },
+    appPlatformDataSourcePattern: {
+      [MIN_GRAFANA_VERSION]: (uid: string) => `**/apis/*.datasource.grafana.app/*/namespaces/*/datasources/${uid}`,
     },
     health: {
       '9.4.0': (uid: string, _: string) => `/api/datasources/uid/${uid}/health`,
@@ -45,18 +58,24 @@ export const versionedAPIs = {
   },
   OpenFeature: {
     ofrepBulkPattern: {
-      '12.1.0': '**/apis/features.grafana.app/**/ofrep/v*/evaluate/flags',
+      '12.1.0': '**/ofrep/v*/evaluate/flags',
     },
     ofrepSinglePattern: {
-      '12.1.0': '**/apis/features.grafana.app/**/ofrep/v*/evaluate/flags/*',
+      '12.1.0': '**/ofrep/v*/evaluate/flags/*',
     },
     ofrepBulkPath: {
       '12.1.0': (namespace = 'default') =>
         `/apis/features.grafana.app/v0alpha1/namespaces/${namespace}/ofrep/v1/evaluate/flags`,
     },
+    ofrepBulkPathWithoutNamespace: {
+      '12.1.0': () => '/ofrep/v1/evaluate/flags',
+    },
     ofrepSinglePath: {
       '12.1.0': (namespace = 'default', flagKey: string) =>
         `/apis/features.grafana.app/v0alpha1/namespaces/${namespace}/ofrep/v1/evaluate/flags/${flagKey}`,
+    },
+    ofrepSinglePathWithoutNamespace: {
+      '12.1.0': (flagKey: string) => `/ofrep/v1/evaluate/flags/${flagKey}`,
     },
   },
 } satisfies VersionedSelectorGroup;

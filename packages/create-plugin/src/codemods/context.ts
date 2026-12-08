@@ -12,12 +12,31 @@ export type ContextFile = Record<
   }
 >;
 
+export interface ContextMessage {
+  level: 'error' | 'success' | 'warning' | 'log';
+  title: string;
+  body?: string[];
+}
+
 export class Context {
   private files: ContextFile = {};
+  private message?: ContextMessage;
   basePath: string;
 
   constructor(basePath?: string) {
     this.basePath = basePath || process.cwd();
+  }
+
+  /**
+   * Lets a codemod defer printing a message until after the caller has reported success, instead
+   * of printing immediately during the codemod's own execution.
+   */
+  setMessage(message: ContextMessage) {
+    this.message = message;
+  }
+
+  getMessage() {
+    return this.message;
   }
 
   addFile(filePath: string, content: string) {
@@ -58,7 +77,10 @@ export class Context {
     }
 
     if (originalContent !== content) {
-      this.files[path] = { content, changeType: 'update' };
+      // Preserve 'add' so a file added earlier in this same context (its directory may not exist on
+      // disk yet) doesn't get downgraded to 'update' and fail to write.
+      const changeType = this.files[path]?.changeType === 'add' ? 'add' : 'update';
+      this.files[path] = { content, changeType };
     } else {
       codemodsDebug(`Context.updateFile() - no updates for ${filePath}`);
     }

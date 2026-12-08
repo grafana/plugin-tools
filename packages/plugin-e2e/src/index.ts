@@ -64,10 +64,16 @@ import { DashboardPage } from './models/pages/DashboardPage';
 
 // models
 export { Components } from './models/Components';
+export { ColorPicker } from './models/components/ColorPicker';
 export { DataSourcePicker } from './models/components/DataSourcePicker';
+export { MultiSelect } from './models/components/MultiSelect';
+export { RadioGroup } from './models/components/RadioGroup';
 export { ScopedComponent } from './models/components/ScopedComponent';
+export { Select } from './models/components/Select';
+export { Switch } from './models/components/Switch';
 export { Panel } from './models/components/Panel';
 export { TimeRange } from './models/components/TimeRange';
+export { UnitPicker } from './models/components/UnitPicker';
 export { AnnotationEditPage } from './models/pages/AnnotationEditPage';
 export { AnnotationPage } from './models/pages/AnnotationPage';
 export { DashboardPage } from './models/pages/DashboardPage';
@@ -87,6 +93,7 @@ export * from './types';
 // helper functions
 export { isLegacyFeatureEnabled, isFeatureEnabled } from './fixtures/isFeatureToggleEnabled';
 export { DEFAULT_A11Y_TAGS } from './fixtures/scanForA11yViolations';
+export { resolveGrafanaSelector } from './models/utils';
 export { gte, lt, lte, gt, eq, satisfies } from './utils/version';
 
 // first extend with internal fixtures (not exposed to tests)
@@ -154,8 +161,17 @@ declare global {
         featureToggles: Record<string, boolean>;
         buildInfo: {
           version: string;
+          commit?: string;
+          commitShort?: string;
+          edition?: string;
+          buildstamp?: number;
         };
         namespace: string;
+      };
+      // asset base for the frontend build. jsFiles paths are CDN-absolute in multi-tenant and
+      // origin-relative in single-binary, which is what lets us locate sibling build assets.
+      assets?: {
+        jsFiles?: Array<{ filePath?: string }>;
       };
     };
   }

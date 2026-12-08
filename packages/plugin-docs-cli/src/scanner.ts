@@ -1,15 +1,17 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, parse, sep } from 'node:path';
 import GithubSlugger from 'github-slugger';
-import matter from 'gray-matter';
 import createDebug from 'debug';
 import {
+  MANIFEST_SCHEMA_VERSION,
   parseMarkdown,
+  readFrontmatter,
   type Manifest,
   type Page,
   type MarkdownFiles,
   type Frontmatter,
 } from '@grafana/plugin-docs-parser';
+import { isInExcludedFolder, isMetaFile } from './validation/rules/utils.js';
 
 const debug = createDebug('plugin-docs-cli:scanner');
 
@@ -68,7 +70,7 @@ function generateSlug(filePath: string): string {
   const parts: string[] = [];
 
   if (parsed.dir) {
-    parts.push(...parsed.dir.split(sep).map(slugSegment));
+    parts.push(...parsed.dir.split('/').map(slugSegment));
   }
 
   parts.push(slugSegment(parsed.name));
@@ -122,7 +124,10 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
       if (!entry.endsWith('.md')) {
         return false;
       }
-      return !entry.includes('node_modules') && !entry.includes('dist');
+      if (isMetaFile(entry)) {
+        return false;
+      }
+      return !isInExcludedFolder(entry);
     })
     .map((entry) => join(docsPath, entry));
 
@@ -131,15 +136,16 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
   const scannedFiles: ScannedFile[] = [];
 
   for (const absolutePath of filePaths) {
-    const relativePath = relative(docsPath, absolutePath);
+    // stored with `/` on every platform: it ends up in the published manifest as `Page.file`
+    const relativePath = relative(docsPath, absolutePath).split(sep).join('/');
 
     // read and parse the file
     const fileContent = await readFile(absolutePath, 'utf-8');
-    const parsed = matter(fileContent);
+    const { data, body, problem } = readFrontmatter(fileContent);
 
-    // skip files without required frontmatter (validation rules report these)
-    const frontmatter = parsed.data as Partial<Frontmatter>;
-    if (typeof frontmatter.title !== 'string' || typeof frontmatter.description !== 'string') {
+    // skip files without readable, complete frontmatter (validation rules report these)
+    const frontmatter = data as Partial<Frontmatter>;
+    if (problem || typeof frontmatter.title !== 'string' || typeof frontmatter.description !== 'string') {
       continue;
     }
 
@@ -147,7 +153,7 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
       absolutePath,
       relativePath,
       frontmatter: frontmatter as Frontmatter,
-      content: parsed.content, // markdown body without frontmatter
+      content: body, // markdown body without frontmatter
     });
   }
 
@@ -168,7 +174,7 @@ function buildTree(scannedFiles: ScannedFile[]): TreeNode {
   const root: TreeNode = { name: '', children: new Map() };
 
   for (const file of scannedFiles) {
-    const parts = file.relativePath.split(sep);
+    const parts = file.relativePath.split('/');
     let current = root;
 
     // navigate/create tree structure
@@ -212,9 +218,19 @@ function treeToPages(node: TreeNode): Page[] {
 
   // convert children to array and sort by sidebar_position; root index.md always first
   const sortedEntries = childEntries.sort((a, b) => {
-    if (a[0] === 'index.md') { return -1; }
-    if (b[0] === 'index.md') { return 1; }
-    return (a[1].file?.frontmatter.sidebar_position ?? Infinity) - (b[1].file?.frontmatter.sidebar_position ?? Infinity);
+    if (a[0] === 'index.md') {
+      return -1;
+    }
+    if (b[0] === 'index.md') {
+      return 1;
+    }
+    const positionA = a[1].file?.frontmatter.sidebar_position ?? Infinity;
+    const positionB = b[1].file?.frontmatter.sidebar_position ?? Infinity;
+    if (positionA !== positionB) {
+      return positionA < positionB ? -1 : 1;
+    }
+    // readdir order differs between operating systems, so break ties by name
+    return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
   });
 
   for (const [name, child] of sortedEntries) {
@@ -231,6 +247,8 @@ function treeToPages(node: TreeNode): Page[] {
         title: child.file.frontmatter.title,
         slug: customSlug || generatedSlug,
         file: child.file.relativePath,
+        frontmatter: child.file.frontmatter,
+        content: child.file.content,
       };
 
       // extract h2/h3 headings via the canonical parser pipeline so heading
@@ -277,7 +295,7 @@ function buildManifest(scannedFiles: ScannedFile[]): Manifest {
   const pages = treeToPages(tree);
 
   const manifest: Manifest = {
-    version: '1',
+    version: MANIFEST_SCHEMA_VERSION,
     title: 'Plugin Documentation',
     pages,
   };

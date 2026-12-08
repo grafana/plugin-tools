@@ -1,5 +1,365 @@
 # Changelog
 
+## [10.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.1.0...@grafana/create-plugin@10.2.0) (2026-12-08)
+
+
+### Features
+
+* **create-plugin:** run the app-sdk CLI version go.mod requires ([#3192](https://github.com/grafana/plugin-tools/issues/3192)) ([16cd258](https://github.com/grafana/plugin-tools/commit/16cd2580d4618b00c9e77121ceb276a4d173517f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.2.0 to 1.3.0
+
+## [10.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.0.0...@grafana/create-plugin@10.1.0) (2026-12-02)
+
+
+### Features
+
+* **create-plugin:** update experimental-app-sdk to grafana-app-sdk v0.63.5 ([#3170](https://github.com/grafana/plugin-tools/issues/3170)) ([f485ee2](https://github.com/grafana/plugin-tools/commit/f485ee253f18f68e25b190846cd9056f21be9a24))
+
+
+### Bug Fixes
+
+* **create-plugin:** avoid slow regex in react-inlinesvg mock ([#3158](https://github.com/grafana/plugin-tools/issues/3158)) ([8719613](https://github.com/grafana/plugin-tools/commit/871961390cc423c77d5f83a69f408060aac9aa6e))
+* **deps:** Update dependency @grafana/eslint-config to v10.0.2 ([#3162](https://github.com/grafana/plugin-tools/issues/3162)) ([c7909e5](https://github.com/grafana/plugin-tools/commit/c7909e58b57d4a0a5386f774b96590c0515e42b4))
+* **deps:** Update dependency glob to v14 [SECURITY] ([#3130](https://github.com/grafana/plugin-tools/issues/3130)) ([d182ca8](https://github.com/grafana/plugin-tools/commit/d182ca838980504f4dbb0f73dc6fb4e285549038))
+* **deps:** Update dependency glob to v14.0.6 ([#3151](https://github.com/grafana/plugin-tools/issues/3151)) ([9714b6a](https://github.com/grafana/plugin-tools/commit/9714b6a55f208ee44da4a8e53db41ab7857a2209))
+* **deps:** Update dependency semver to v7.8.6 ([#3149](https://github.com/grafana/plugin-tools/issues/3149)) ([231e893](https://github.com/grafana/plugin-tools/commit/231e893d0a850de72003b790c28debd0ee050a5c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.1.0 to 1.2.0
+
+## [10.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.4...@grafana/create-plugin@10.0.0) (2026-11-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **create-plugin:** default to the Grafana OSS image ([#3126](https://github.com/grafana/plugin-tools/issues/3126))
+
+### Features
+
+* add screenshot markers to plugin docs ([#3137](https://github.com/grafana/plugin-tools/issues/3137)) ([dc39a50](https://github.com/grafana/plugin-tools/commit/dc39a5009ade0e6d8548b2ce05c439ebd8796781))
+* **create-plugin:** accept GRAFANA_REPOSITORY Docker input ([#3121](https://github.com/grafana/plugin-tools/issues/3121)) ([d85c2f6](https://github.com/grafana/plugin-tools/commit/d85c2f66bad40140a901bb1a84c55b57ce11f5e3))
+* **create-plugin:** default to the Grafana OSS image ([#3126](https://github.com/grafana/plugin-tools/issues/3126)) ([0421471](https://github.com/grafana/plugin-tools/commit/0421471b4794d015617432e9935a8aaaca835ac3))
+
+
+### Bug Fixes
+
+* **create-plugin:** link configuration README to the official guide ([#3081](https://github.com/grafana/plugin-tools/issues/3081)) ([74be2ef](https://github.com/grafana/plugin-tools/commit/74be2efe78035d2c2634b69b239a5219621e7008))
+* **create-plugin:** resolve typecheck issues for rspack ([#3118](https://github.com/grafana/plugin-tools/issues/3118)) ([8166856](https://github.com/grafana/plugin-tools/commit/81668566961ab1ad65206af190239847656f8c03))
+* **deps:** Update dependency @babel/parser to v7.29.15 ([#2960](https://github.com/grafana/plugin-tools/issues/2960)) ([57b82ee](https://github.com/grafana/plugin-tools/commit/57b82ee2b58b897f0fa09300160269c9c27b9941))
+* **deps:** Update dependency recast to v0.24.3 ([#3148](https://github.com/grafana/plugin-tools/issues/3148)) ([0e59513](https://github.com/grafana/plugin-tools/commit/0e59513776f6de8503644dfd386c4734aee30774))
+* support ESLint Stylistic v6 ([#3141](https://github.com/grafana/plugin-tools/issues/3141)) ([95bee84](https://github.com/grafana/plugin-tools/commit/95bee844cd5df0fa15a408e365ba45fba5836ab4))
+* **templates:** Update dependency @grafana/plugin-e2e to v4.1.1 ([#3128](https://github.com/grafana/plugin-tools/issues/3128)) ([8b814ef](https://github.com/grafana/plugin-tools/commit/8b814efa2d3ea55d6158aed20609a2243f2c845d))
+* **templates:** update Grafana plugin action versions ([#3084](https://github.com/grafana/plugin-tools/issues/3084)) ([b4cab9e](https://github.com/grafana/plugin-tools/commit/b4cab9ef9e44b8de256580b629f331792ddaf781))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.0.0 to 1.1.0
+
+## [9.0.4](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.3...@grafana/create-plugin@9.0.4) (2026-11-18)
+
+
+### Bug Fixes
+
+* **create-plugin:** use production React transform in rspack dev builds ([#3116](https://github.com/grafana/plugin-tools/issues/3116)) ([cad4ba0](https://github.com/grafana/plugin-tools/commit/cad4ba0d8374a22ae85983c3606eec99151492fd))
+
+## [9.0.3](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.2...@grafana/create-plugin@9.0.3) (2026-11-11)
+
+
+### Bug Fixes
+
+* **create-plugin:** require docs-cli 1.0 in `add docs` codemod ([#3101](https://github.com/grafana/plugin-tools/issues/3101)) ([3fafcd0](https://github.com/grafana/plugin-tools/commit/3fafcd05b711d519b1795e42f1d917239b9f83f7))
+
+## [9.0.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.1...@grafana/create-plugin@9.0.2) (2026-11-11)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 0.7.0 to 1.0.0
+
+## [9.0.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@9.0.0...@grafana/create-plugin@9.0.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **create-plugin:** stop add docs creating CLAUDE.md and GEMINI.md ([#3089](https://github.com/grafana/plugin-tools/issues/3089)) ([1921b5e](https://github.com/grafana/plugin-tools/commit/1921b5e9012ba5e960c5822fd21c33621cf61ac9))
+* **templates:** Update dependency @grafana/plugin-e2e to v4 ([#3088](https://github.com/grafana/plugin-tools/issues/3088)) ([f279930](https://github.com/grafana/plugin-tools/commit/f2799302b871b92a2e542437d9dc008baf6e1074))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 0.6.1 to 0.7.0
+
+## [9.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@8.0.2...@grafana/create-plugin@9.0.0) (2026-11-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **create-plugin:** require node 24 and sign-plugin v4 in scaffolded plugins ([#3071](https://github.com/grafana/plugin-tools/issues/3071))
+
+### Features
+
+* **create-plugin:** require node 24 and sign-plugin v4 in scaffolded plugins ([#3071](https://github.com/grafana/plugin-tools/issues/3071)) ([d263c01](https://github.com/grafana/plugin-tools/commit/d263c01eb77d99ce51fc252382e5e07dc7710b5d))
+
+
+### Bug Fixes
+
+* **templates:** Update dependency @grafana/plugin-e2e to v3.15.3 ([#3028](https://github.com/grafana/plugin-tools/issues/3028)) ([1664c4a](https://github.com/grafana/plugin-tools/commit/1664c4ab3b6fb70c5254c65bfc1f77ce96951977))
+
+## [8.0.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@8.0.1...@grafana/create-plugin@8.0.2) (2026-11-04)
+
+
+### Bug Fixes
+
+* **create-plugin:** link plugin screenshots from src in docs-content ([#3061](https://github.com/grafana/plugin-tools/issues/3061)) ([17987a5](https://github.com/grafana/plugin-tools/commit/17987a5555dd48aff99ef88dbee81a2b7492248e))
+* **create-plugin:** require docs-cli 0.14 and v2 actions in add docs ([#3059](https://github.com/grafana/plugin-tools/issues/3059)) ([b41834e](https://github.com/grafana/plugin-tools/commit/b41834eb16df0bb75b3a2bd0092e57dd105e3707))
+
+## [8.0.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@8.0.0...@grafana/create-plugin@8.0.1) (2026-11-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 0.6.0 to 0.6.1
+
+## [8.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.19.0...@grafana/create-plugin@8.0.0) (2026-11-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048))
+
+### Features
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048)) ([0f16572](https://github.com/grafana/plugin-tools/commit/0f16572a15189061581aceb3fc773bba4bca5bdd))
+
+
+### Bug Fixes
+
+* transform .mjs files in jest config ([#3051](https://github.com/grafana/plugin-tools/issues/3051)) ([566a5b7](https://github.com/grafana/plugin-tools/commit/566a5b783186eece8b6ee163bb4ea46624ee022c))
+
+## [7.19.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.18.0...@grafana/create-plugin@7.19.0) (2026-11-02)
+
+
+### Features
+
+* extract CSS into separate files in rspack builds ([#3040](https://github.com/grafana/plugin-tools/issues/3040)) ([2fd22de](https://github.com/grafana/plugin-tools/commit/2fd22de25721a0bfc718e266b6cc1bcddcd37457))
+
+## [7.18.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.17.0...@grafana/create-plugin@7.18.0) (2026-11-02)
+
+
+### Features
+
+* add AI-agent assisted rspack addition ([#2912](https://github.com/grafana/plugin-tools/issues/2912)) ([250a2d3](https://github.com/grafana/plugin-tools/commit/250a2d362527b10f9aae0c3d7bd62003d2b17819))
+
+
+### Bug Fixes
+
+* **create-plugin:** bump deps in `add docs` codemod ([#3043](https://github.com/grafana/plugin-tools/issues/3043)) ([cee49b3](https://github.com/grafana/plugin-tools/commit/cee49b367aee2a0c0bd7b23531f8b9f938cbe398))
+
+## [7.17.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.16.0...@grafana/create-plugin@7.17.0) (2026-10-28)
+
+
+### Features
+
+* remove dependency on glob ([#2655](https://github.com/grafana/plugin-tools/issues/2655)) ([9db0649](https://github.com/grafana/plugin-tools/commit/9db0649fd4dee9b5745a248ba421998cd9b86764))
+
+
+### Bug Fixes
+
+* **templates:** Update dependency @grafana/plugin-e2e to v3.15.2 ([#3022](https://github.com/grafana/plugin-tools/issues/3022)) ([2115b27](https://github.com/grafana/plugin-tools/commit/2115b27767554a555640300c7b4dc9c9e1842909))
+
+## [7.16.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.15.1...@grafana/create-plugin@7.16.0) (2026-10-22)
+
+
+### Features
+
+* **create-plugin:** Override the default Grafana version in the experimental-app-sdk addition ([#3014](https://github.com/grafana/plugin-tools/issues/3014)) ([8d35cd5](https://github.com/grafana/plugin-tools/commit/8d35cd55d2213b454f8e465ec7b9e01cc3039010))
+* **create-plugin:** scaffold docs snippets with fallback text ([#3021](https://github.com/grafana/plugin-tools/issues/3021)) ([7ef65e4](https://github.com/grafana/plugin-tools/commit/7ef65e418a9ed5951d62184954511297196aa0ee))
+
+## [7.15.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.15.0...@grafana/create-plugin@7.15.1) (2026-10-21)
+
+
+### Bug Fixes
+
+* **create-plugin:** docs codemod follow-up fixes ([#3004](https://github.com/grafana/plugin-tools/issues/3004)) ([ffb1870](https://github.com/grafana/plugin-tools/commit/ffb1870696fa0ff27bfa21f7823b1aa29d85e313))
+* **deps:** Update grafana patch dependencies to v13.2.4 ([#3006](https://github.com/grafana/plugin-tools/issues/3006)) ([8763e30](https://github.com/grafana/plugin-tools/commit/8763e307eaa5eaf2d9137369ea5214c7d6921e94))
+* don't bump .cprc.json version when migrations make no changes ([#3005](https://github.com/grafana/plugin-tools/issues/3005)) ([1ab74b4](https://github.com/grafana/plugin-tools/commit/1ab74b4547ff5bfbd2bed656e5d897909361e887))
+* **templates:** Update dependency @grafana/plugin-e2e to v3.15.1 ([#2997](https://github.com/grafana/plugin-tools/issues/2997)) ([24bf0c4](https://github.com/grafana/plugin-tools/commit/24bf0c44f788a5d2bc8ffe8dcd89299fa2dc9c09))
+
+## [7.15.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.14.0...@grafana/create-plugin@7.15.0) (2026-10-19)
+
+
+### Features
+
+* **create-plugin:** support app plugins in add docs codemod ([#3000](https://github.com/grafana/plugin-tools/issues/3000)) ([46703b6](https://github.com/grafana/plugin-tools/commit/46703b694dd9d38166dc1a82b77ac3534a5a37d8))
+* **create-plugin:** support data sources in `add docs` codemod ([#2993](https://github.com/grafana/plugin-tools/issues/2993)) ([01e0b4c](https://github.com/grafana/plugin-tools/commit/01e0b4c1e9d8bbed2308de0b600499319cf61be5))
+
+## [7.14.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.13.0...@grafana/create-plugin@7.14.0) (2026-10-19)
+
+
+### Features
+
+* **create-plugin:** add a docs-content codemod ([#2978](https://github.com/grafana/plugin-tools/issues/2978)) ([7264ee9](https://github.com/grafana/plugin-tools/commit/7264ee9cfdc6478441c8fcaa80dc9570a84e99a0))
+* **create-plugin:** add codemod helpers for agent files and workflows ([#2981](https://github.com/grafana/plugin-tools/issues/2981)) ([091dd00](https://github.com/grafana/plugin-tools/commit/091dd00e973477635504dfb2dad43424ee4d2068))
+* **create-plugin:** add docs codemod ([#2834](https://github.com/grafana/plugin-tools/issues/2834)) ([2a173ca](https://github.com/grafana/plugin-tools/commit/2a173caa5be5dfe5a901eef138f9239cdca7ae05))
+* **create-plugin:** add fixed text to panel docs pages ([#2994](https://github.com/grafana/plugin-tools/issues/2994)) ([a3e2b61](https://github.com/grafana/plugin-tools/commit/a3e2b61795f96b9122a9340528af2d73c1135201))
+* **create-plugin:** fixes to experimental-app-sdk for latest app-sdk and Grafana ([#2996](https://github.com/grafana/plugin-tools/issues/2996)) ([28114bc](https://github.com/grafana/plugin-tools/commit/28114bc34bf6f555e65dc79fe07d32ec510fbf4a))
+
+
+### Bug Fixes
+
+* **create-plugin:** install plugin-docs-cli 0.8 and reword brief checks ([#2992](https://github.com/grafana/plugin-tools/issues/2992)) ([6aece5b](https://github.com/grafana/plugin-tools/commit/6aece5b9fb573afef5b78fa3723071b2604c3e2b))
+
+## [7.13.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.12.3...@grafana/create-plugin@7.13.0) (2026-10-15)
+
+
+### Features
+
+* add AI-agent assisted additions to create-plugin ([#2898](https://github.com/grafana/plugin-tools/issues/2898)) ([d656507](https://github.com/grafana/plugin-tools/commit/d656507bfb672304530d960484a84a940c53af31))
+* **create-plugin:** render codemod templates like generate does ([#2972](https://github.com/grafana/plugin-tools/issues/2972)) ([9f44506](https://github.com/grafana/plugin-tools/commit/9f44506a026a11291015dcfdabdaa6d8462382c7))
+
+
+### Bug Fixes
+
+* **create-plugin:** drop braces from scaffolded dev dependencies ([#2945](https://github.com/grafana/plugin-tools/issues/2945)) ([633090b](https://github.com/grafana/plugin-tools/commit/633090b276009d4cf3d2e587c59969230c1257ba))
+* **templates:** Update create-plugin template github actions ([#2966](https://github.com/grafana/plugin-tools/issues/2966)) ([021aef5](https://github.com/grafana/plugin-tools/commit/021aef59fddd9d46b6633037eb200c68e5b964f8))
+* **templates:** Update dependency @grafana/plugin-e2e to v3.15.0 ([#2974](https://github.com/grafana/plugin-tools/issues/2974)) ([4e5d599](https://github.com/grafana/plugin-tools/commit/4e5d59900da03b05d841548455c48d118726b369))
+
+## [7.12.3](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.12.2...@grafana/create-plugin@7.12.3) (2026-10-13)
+
+
+### Bug Fixes
+
+* **deps:** Update dependency valibot to v1.5.0 ([#2880](https://github.com/grafana/plugin-tools/issues/2880)) ([b039a94](https://github.com/grafana/plugin-tools/commit/b039a94d50f668de869b6746a32a042b8bde546d))
+* **deps:** Update grafana patch dependencies to v13.2.3 ([#2939](https://github.com/grafana/plugin-tools/issues/2939)) ([f53ba95](https://github.com/grafana/plugin-tools/commit/f53ba95be182ec4a65a6a417a24b1b6a6df327bc))
+* **deps:** Update security packages/create-plugin handlebars [SECURITY] ([#2943](https://github.com/grafana/plugin-tools/issues/2943)) ([0ae2680](https://github.com/grafana/plugin-tools/commit/0ae268087d835a9ef5c9099095a93465888abcf1))
+
+## [7.12.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.12.1...@grafana/create-plugin@7.12.2) (2026-10-09)
+
+
+### Bug Fixes
+
+* **jest:** fill in unimplemented interfaces with jest-canvas-mock and intersection-observer ([#2933](https://github.com/grafana/plugin-tools/issues/2933)) ([a111afe](https://github.com/grafana/plugin-tools/commit/a111afe941b7cd3c4b3bc87c30a0c40853c65383))
+
+## [7.12.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.12.0...@grafana/create-plugin@7.12.1) (2026-10-06)
+
+
+### Bug Fixes
+
+* **create-plugin:** bump grafana-app-sdk to v0.60.3 in experimental-app-sdk ([#2899](https://github.com/grafana/plugin-tools/issues/2899)) ([f57e8a8](https://github.com/grafana/plugin-tools/commit/f57e8a837d36c1b5e566ad81cf8fe426337aca88))
+* **docs:** redirect dead plugin-tools urls and fix two broken links ([#2931](https://github.com/grafana/plugin-tools/issues/2931)) ([d26d21c](https://github.com/grafana/plugin-tools/commit/d26d21c6d3be60ba7db7a4576f794e2fcddeb324))
+* **templates:** Update dependency @grafana/plugin-e2e to v3.14.0 ([#2897](https://github.com/grafana/plugin-tools/issues/2897)) ([690dcf8](https://github.com/grafana/plugin-tools/commit/690dcf8f935c3ed741c6bb57ea82df83e5b29fa1))
+
+## [7.12.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.11.0...@grafana/create-plugin@7.12.0) (2026-09-22)
+
+
+### Features
+
+* **deps:** bump grafana libs to latest in templates in create plugin ([#2893](https://github.com/grafana/plugin-tools/issues/2893)) ([d3c3f4b](https://github.com/grafana/plugin-tools/commit/d3c3f4b2a775d9bfcb0a9209a0c62a2ef16bbd58))
+
+
+### Bug Fixes
+
+* **create-plugin:** Improve experimental-app-sdk templates with RBAC guidance. ([#2892](https://github.com/grafana/plugin-tools/issues/2892)) ([ec59abe](https://github.com/grafana/plugin-tools/commit/ec59abe7f7508e6dc206a24a0658d121d64b3f1f))
+* **create-plugin:** support @grafana/eslint-config v10 in scaffold ([#2873](https://github.com/grafana/plugin-tools/issues/2873)) ([67f6fec](https://github.com/grafana/plugin-tools/commit/67f6fec1321943ae8062e130745b37f3e45c1d72))
+
+## [7.11.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.10.1...@grafana/create-plugin@7.11.0) (2026-09-16)
+
+
+### Features
+
+* **create-plugin:** add CI drift check workflow to experimental-app-sdk ([#2862](https://github.com/grafana/plugin-tools/issues/2862)) ([89b3a07](https://github.com/grafana/plugin-tools/commit/89b3a077b4ec9a9a85e58ceb514f7e94ee2ef21e))
+* **create-plugin:** add grafana-app-sdk CUE kind code generation ([#2853](https://github.com/grafana/plugin-tools/issues/2853)) ([5f1a3c1](https://github.com/grafana/plugin-tools/commit/5f1a3c136b97ee451b8dae97fb65372f661ac589))
+* **create-plugin:** extend experimental-app-sdk to Go backends ([#2856](https://github.com/grafana/plugin-tools/issues/2856)) ([79b6974](https://github.com/grafana/plugin-tools/commit/79b69741d24444de77f490368c816ea0f2efb951))
+* **create-plugin:** run go mod tidy for codemods editing go.mod ([#2884](https://github.com/grafana/plugin-tools/issues/2884)) ([22ca6be](https://github.com/grafana/plugin-tools/commit/22ca6be4fc26e163e3a200baebb950cbd9958376))
+
+
+### Bug Fixes
+
+* **create-plugin:** Cleanup experimental-app-sdk message and formatting. ([#2883](https://github.com/grafana/plugin-tools/issues/2883)) ([707b2f0](https://github.com/grafana/plugin-tools/commit/707b2f0b7534fa01bdf1a14af4be0fe50ddc2131))
+* **create-plugin:** defer add-command success message until after summary ([#2878](https://github.com/grafana/plugin-tools/issues/2878)) ([379d469](https://github.com/grafana/plugin-tools/commit/379d4691f188441ef801f9f49d2aa7d2ea8d202f))
+* **create-plugin:** drop shebang from generate-kinds.mjs so it gets the do-not-edit header ([#2872](https://github.com/grafana/plugin-tools/issues/2872)) ([d1d25d9](https://github.com/grafana/plugin-tools/commit/d1d25d9f85ade3c7079ab04954daf23c413c8603))
+* **create-plugin:** preserve 'add' changeType when updating a newly added file ([#2865](https://github.com/grafana/plugin-tools/issues/2865)) ([20e57ed](https://github.com/grafana/plugin-tools/commit/20e57ed48334e4e941d9fe3b6e07e370b36d2672))
+* **deps:** Update dependency recast to v0.24.0 ([#2824](https://github.com/grafana/plugin-tools/issues/2824)) ([c57eba3](https://github.com/grafana/plugin-tools/commit/c57eba3601d70aee202f4786405d62cee38af264))
+* **templates:** Update dependency @grafana/plugin-e2e to v3.12.0 ([#2870](https://github.com/grafana/plugin-tools/issues/2870)) ([c32a68c](https://github.com/grafana/plugin-tools/commit/c32a68c88a746df67400564100167aa65cd7dd3b))
+
+## [7.10.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.10.0...@grafana/create-plugin@7.10.1) (2026-08-27)
+
+
+### Bug Fixes
+
+* **create-plugin:** add @react-hookz/web + @ver0/deep-equal to Jest ESM ignore ([#2847](https://github.com/grafana/plugin-tools/issues/2847)) ([66068ab](https://github.com/grafana/plugin-tools/commit/66068abc145224767470902386949fd8b65f6eaa))
+
+## [7.10.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.9.2...@grafana/create-plugin@7.10.0) (2026-08-21)
+
+
+### Features
+
+* **create-plugin:** make Playwright config extendable ([#2807](https://github.com/grafana/plugin-tools/issues/2807)) ([b7dd0fb](https://github.com/grafana/plugin-tools/commit/b7dd0fbf299e6a99bef04a1fc74e4f2c11a17a47))
+
+
+### Bug Fixes
+
+* **templates:** Update dependency @grafana/plugin-e2e to v3.11.0 ([#2825](https://github.com/grafana/plugin-tools/issues/2825)) ([d039033](https://github.com/grafana/plugin-tools/commit/d039033421febaa04a33d7dc2c039d5d761b9723))
+
+## [7.9.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.9.1...@grafana/create-plugin@7.9.2) (2026-08-05)
+
+
+### Bug Fixes
+
+* **create-plugin:** bump valibot to 1.4.2 ([#2813](https://github.com/grafana/plugin-tools/issues/2813)) ([4920dd8](https://github.com/grafana/plugin-tools/commit/4920dd88acd6e25817dec8b0342cf0d64de8902b))
+* **create-plugin:** unpin @playwright/test now that 1.62.1 fixes tsconfig resolution ([#2815](https://github.com/grafana/plugin-tools/issues/2815)) ([3f5dc96](https://github.com/grafana/plugin-tools/commit/3f5dc9656b48e602b099044cc1eb9b25c6e2c220))
+* **deps:** bump plugin-actions in create-plugin templates ([#2732](https://github.com/grafana/plugin-tools/issues/2732)) ([9f43b00](https://github.com/grafana/plugin-tools/commit/9f43b00a32bfabaf9ad27b7efd409e512777e342))
+* remove suspense boundaries from app plugin templates ([#2778](https://github.com/grafana/plugin-tools/issues/2778)) ([dd1293a](https://github.com/grafana/plugin-tools/commit/dd1293a5c9278147df465ff7521e18cb7aec754f))
+
+## [7.9.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.9.0...@grafana/create-plugin@7.9.1) (2026-07-29)
+
+
+### Bug Fixes
+
+* **create-plugin:** pin @playwright/test to 1.61.x ([#2806](https://github.com/grafana/plugin-tools/issues/2806)) ([772bf50](https://github.com/grafana/plugin-tools/commit/772bf5018b1076d8e4dfa29625571b63003f665f))
+* **deps:** Update dependency recast to v0.23.12 ([#2776](https://github.com/grafana/plugin-tools/issues/2776)) ([8310d86](https://github.com/grafana/plugin-tools/commit/8310d86fc1288b76dca4d1cdf34d5bd6f766e180))
+* **deps:** Update dependency which to v7 ([#2769](https://github.com/grafana/plugin-tools/issues/2769)) ([9404973](https://github.com/grafana/plugin-tools/commit/9404973dd48592cf348cf8b6df2571b6c3e99ae2))
+* **deps:** Update grafana dependencies ([#2789](https://github.com/grafana/plugin-tools/issues/2789)) ([53c8b6b](https://github.com/grafana/plugin-tools/commit/53c8b6b05a4af04e7556149b6f1ade40031c7cd2))
+* **templates:** Update dependency @grafana/plugin-e2e to v3.10.0 ([#2787](https://github.com/grafana/plugin-tools/issues/2787)) ([ca2e54f](https://github.com/grafana/plugin-tools/commit/ca2e54fa3b05b0f9fb5647fa8ae3aeada7519916))
+
+## [7.9.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.8.1...@grafana/create-plugin@7.9.0) (2026-07-14)
+
+
+### Features
+
+* **deps:** bump grafana libs to 13.1.0 in templates ([#2750](https://github.com/grafana/plugin-tools/issues/2750)) ([dab0f70](https://github.com/grafana/plugin-tools/commit/dab0f70ec9816b56d6fe73230fd24d0e2b76b03e))
+
+
+### Bug Fixes
+
+* output single license file when building plugin ([#2770](https://github.com/grafana/plugin-tools/issues/2770)) ([fd20ced](https://github.com/grafana/plugin-tools/commit/fd20cedfffc053e69898081740038544db2c7470))
+
+## [7.8.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.8.0...@grafana/create-plugin@7.8.1) (2026-07-09)
+
+
+### Bug Fixes
+
+* replace find-up dependency with native @libs/find-up helper ([#2722](https://github.com/grafana/plugin-tools/issues/2722)) ([d20ff77](https://github.com/grafana/plugin-tools/commit/d20ff7714de762a2d7ce96cf33a37d615e78e77c))
+
 ## [7.8.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@7.7.1...@grafana/create-plugin@7.8.0) (2026-06-11)
 
 

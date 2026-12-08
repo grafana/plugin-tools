@@ -76,7 +76,7 @@ const sidebars: SidebarsConfig = {
         'tutorials/build-a-logs-data-source-plugin',
         'tutorials/build-an-app-plugin',
         'tutorials/build-a-panel-plugin',
-        'tutorials/build-ai-plugin',        
+        'tutorials/build-ai-plugin',
       ],
     },
 
@@ -104,12 +104,12 @@ const sidebars: SidebarsConfig = {
         'how-to-guides/data-source-plugins/add-default-variables-and-links',
         'how-to-guides/data-source-plugins/convert-a-frontend-datasource-to-backend',
         'how-to-guides/data-source-plugins/create-data-frames',
-        'how-to-guides/data-source-plugins/validate-config-editor-fields',    
+        'how-to-guides/data-source-plugins/validate-config-editor-fields',
         'how-to-guides/data-source-plugins/error-handling',
         'how-to-guides/data-source-plugins/fetch-data-from-frontend',
         'how-to-guides/data-source-plugins/include-dashboards',
         'how-to-guides/data-source-plugins/profile-backend-plugin',
-        'how-to-guides/data-source-plugins/sql-requirements',    
+        'how-to-guides/data-source-plugins/sql-requirements',
       ],
     },
 
@@ -148,12 +148,15 @@ const sidebars: SidebarsConfig = {
       },
       items: [
         'how-to-guides/panel-plugins/add-datalinks-support',
+        'how-to-guides/panel-plugins/add-value-mappings-support',
         'how-to-guides/panel-plugins/custom-panel-option-editors',
         'how-to-guides/panel-plugins/error-handling-for-panel-plugins',
+        'how-to-guides/panel-plugins/field-overrides',
         'how-to-guides/panel-plugins/interpolate-variables',
         'how-to-guides/panel-plugins/migration-handler-for-panels',
         'how-to-guides/panel-plugins/read-data-from-a-data-source',
         'how-to-guides/panel-plugins/subscribe-events',
+        'how-to-guides/panel-plugins/work-with-transformations',
         'how-to-guides/panel-plugins/add-suggestions-support',
       ],
     },
@@ -192,6 +195,8 @@ const sidebars: SidebarsConfig = {
       },
       items: [
         'how-to-guides/add-anonymous-usage-reporting',
+        'how-to-guides/plugin-docs',
+        'how-to-guides/add-features-to-a-plugin',
         'how-to-guides/add-user-storage',
         'how-to-guides/extend-configurations',
         {
@@ -227,6 +232,7 @@ const sidebars: SidebarsConfig = {
         'e2e-test-a-plugin/use-authentication',
         'e2e-test-a-plugin/feature-toggles',
         'e2e-test-a-plugin/setup-resources',
+        'e2e-test-a-plugin/accessibility-testing',
         {
           type: 'category',
           label: 'Test an app plugin',
@@ -298,6 +304,7 @@ const sidebars: SidebarsConfig = {
             id: 'migration-guides/update-from-grafana-versions/migration-from-grafana',
           },
           items: [
+            'migration-guides/update-from-grafana-versions/migrate-13_1_x-to-13_2_x',
             'migration-guides/update-from-grafana-versions/migrate-12_x-to-13_x',
             'migration-guides/update-from-grafana-versions/migrate-11_6_x-to-12_0_x',
             'migration-guides/update-from-grafana-versions/migrate-11_5_x-to-11_6_x',
@@ -330,6 +337,8 @@ const sidebars: SidebarsConfig = {
           ],
         },
         'migration-guides/migrate-from-toolkit',
+        'migration-guides/migrate-to-rspack',
+        'migration-guides/visual-design-refresh',
       ],
     },
 

@@ -1,5 +1,157 @@
 # Changelog
 
+## [4.1.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.1.0...@grafana/plugin-e2e@4.1.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** support Grafana flags that change the UI and datasource URLs ([#3111](https://github.com/grafana/plugin-tools/issues/3111)) ([293922b](https://github.com/grafana/plugin-tools/commit/293922b7c4f73de1d47b2bedaf9344645f34db5a))
+
+## [4.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.0.1...@grafana/plugin-e2e@4.1.0) (2026-11-18)
+
+
+### Features
+
+* **plugin-e2e:** Support the panel actions popover in clickOnMenuItem ([#2988](https://github.com/grafana/plugin-tools/issues/2988)) ([b445745](https://github.com/grafana/plugin-tools/commit/b44574577387679f22f62a7ecf9b4ea74b87cff4))
+
+
+### Bug Fixes
+
+* **plugin-e2e:** support OpenFeature-migrated toggles and reduce flakes ([#3109](https://github.com/grafana/plugin-tools/issues/3109)) ([80c179a](https://github.com/grafana/plugin-tools/commit/80c179a8a0a15a9cd94288b2897e86b453313cf2))
+
+## [4.0.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.0.0...@grafana/plugin-e2e@4.0.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** skip viz picker toggle when picker is open ([#3079](https://github.com/grafana/plugin-tools/issues/3079)) ([5648132](https://github.com/grafana/plugin-tools/commit/564813287809774faac112f6e2f8039c3e74e2f3))
+
+## [4.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.4...@grafana/plugin-e2e@4.0.0) (2026-11-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048))
+
+### Features
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048)) ([0f16572](https://github.com/grafana/plugin-tools/commit/0f16572a15189061581aceb3fc773bba4bca5bdd))
+
+## [3.15.4](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.3...@grafana/plugin-e2e@3.15.4) (2026-10-28)
+
+
+### Bug Fixes
+
+* allow node 26 in plugin-e2e engines ([#3024](https://github.com/grafana/plugin-tools/issues/3024)) ([58b1ff9](https://github.com/grafana/plugin-tools/commit/58b1ff9c03ab009b600ed21957fe06c34bf3a5a0))
+* detect dashboard layout from the page in addPanel ([#3031](https://github.com/grafana/plugin-tools/issues/3031)) ([9adcf12](https://github.com/grafana/plugin-tools/commit/9adcf1236d280df48acf325dbfaacaabfcf42a85))
+
+## [3.15.3](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.2...@grafana/plugin-e2e@3.15.3) (2026-10-22)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** derive AxeBuilder type from the dynamic import ([#3019](https://github.com/grafana/plugin-tools/issues/3019)) ([7779b05](https://github.com/grafana/plugin-tools/commit/7779b05c3c7e25f123f667c03637ea8f48fa53cb))
+
+## [3.15.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.1...@grafana/plugin-e2e@3.15.2) (2026-10-19)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** print one line when an OFREP route fails ([#2991](https://github.com/grafana/plugin-tools/issues/2991)) ([9889388](https://github.com/grafana/plugin-tools/commit/9889388a4387bc838ee0e782ecab7eb966c07a29))
+
+## [3.15.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.0...@grafana/plugin-e2e@3.15.1) (2026-10-13)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** type route.fetch response as APIResponse ([#2956](https://github.com/grafana/plugin-tools/issues/2956)) ([209c9ec](https://github.com/grafana/plugin-tools/commit/209c9ec76dde79c07ab01281f4910514b5f40f0e))
+
+## [3.15.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.14.1...@grafana/plugin-e2e@3.15.0) (2026-10-09)
+
+
+### Features
+
+* **plugin-e2e:** vendor e2e-selectors instead of depending on it ([#2907](https://github.com/grafana/plugin-tools/issues/2907)) ([390ef30](https://github.com/grafana/plugin-tools/commit/390ef306602d278e4b01faf1c4df28bfd93f7a68))
+
+## [3.14.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.14.0...@grafana/plugin-e2e@3.14.1) (2026-10-06)
+
+
+### Bug Fixes
+
+* **docs:** redirect dead plugin-tools urls and fix two broken links ([#2931](https://github.com/grafana/plugin-tools/issues/2931)) ([d26d21c](https://github.com/grafana/plugin-tools/commit/d26d21c6d3be60ba7db7a4576f794e2fcddeb324))
+
+## [3.14.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.13.0...@grafana/plugin-e2e@3.14.0) (2026-09-17)
+
+
+### Features
+
+* **plugin-e2e:** enable runtime e2e-selectors by default ([#2886](https://github.com/grafana/plugin-tools/issues/2886)) ([a5b5480](https://github.com/grafana/plugin-tools/commit/a5b5480d683f5a8f31a2a852e7407aeb3c9d51b0))
+
+## [3.13.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.12.0...@grafana/plugin-e2e@3.13.0) (2026-09-16)
+
+
+### Features
+
+* **plugin-e2e:** fetch e2e-selectors from Grafana at runtime ([#2819](https://github.com/grafana/plugin-tools/issues/2819)) ([f771f00](https://github.com/grafana/plugin-tools/commit/f771f007f26f7d0ae9865802945fa18f7316b8d4))
+* **plugin-e2e:** log when runtime selectors are used ([#2885](https://github.com/grafana/plugin-tools/issues/2885)) ([0be56f7](https://github.com/grafana/plugin-tools/commit/0be56f766ea9565e7ddf283d70a2c19c3eef90e8))
+
+## [3.12.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.11.2...@grafana/plugin-e2e@3.12.0) (2026-09-07)
+
+
+### Features
+
+* **plugin-e2e:** expose response body from waitForQueryDataResponse ([#2854](https://github.com/grafana/plugin-tools/issues/2854)) ([e0e8411](https://github.com/grafana/plugin-tools/commit/e0e8411d235c0aa1e111a941434a5c7fbfd032b5))
+
+
+### Bug Fixes
+
+* **plugin-e2e:** fix setVisualization race with Grafana's viz picker ([#2860](https://github.com/grafana/plugin-tools/issues/2860)) ([b866625](https://github.com/grafana/plugin-tools/commit/b866625c12ff96dfaa4da7b2b767d189fa1e1a2a))
+
+## [3.11.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.11.1...@grafana/plugin-e2e@3.11.2) (2026-08-28)
+
+
+### Bug Fixes
+
+* wait for options pane before the viz picker check ([#2857](https://github.com/grafana/plugin-tools/issues/2857)) ([23dd63c](https://github.com/grafana/plugin-tools/commit/23dd63cdb8a73e02c5d5cb433867baa8ee694a46))
+
+## [3.11.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.11.0...@grafana/plugin-e2e@3.11.1) (2026-08-27)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** correct dashboard toolbar version thresholds ([#2836](https://github.com/grafana/plugin-tools/issues/2836)) ([96b3ace](https://github.com/grafana/plugin-tools/commit/96b3ace0fac673361c2a9de309653e28e1eea1f6))
+* **plugin-e2e:** don't assume panel options group is expanded by default ([#2855](https://github.com/grafana/plugin-tools/issues/2855)) ([490b663](https://github.com/grafana/plugin-tools/commit/490b663759226a1450adcccd38ab9e2f4cdcc2d8))
+* **plugin-e2e:** support new root OFREP route ([#2848](https://github.com/grafana/plugin-tools/issues/2848)) ([f347e5d](https://github.com/grafana/plugin-tools/commit/f347e5db3a0445cfb47b318d841a11770552bc33))
+* **plugin-e2e:** wait for feature toggles instead of reading them once ([#2832](https://github.com/grafana/plugin-tools/issues/2832)) ([7b1f4fd](https://github.com/grafana/plugin-tools/commit/7b1f4fddd3d4d8ac4719e13ee30394a4cff54e45))
+
+## [3.11.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.10.0...@grafana/plugin-e2e@3.11.0) (2026-08-05)
+
+
+### Features
+
+* **plugin-e2e:** add missing components to the components fixture ([#2621](https://github.com/grafana/plugin-tools/issues/2621)) ([3b64543](https://github.com/grafana/plugin-tools/commit/3b64543493936c24fa75ad7eb0ba89d5ac5647f4))
+
+
+### Bug Fixes
+
+* **deps:** bump e2e-selectors in plugin-e2e ([#2818](https://github.com/grafana/plugin-tools/issues/2818)) ([99635a7](https://github.com/grafana/plugin-tools/commit/99635a716363cd321010d440f74abbe8dcbbe1e5))
+
+## [3.10.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.9.2...@grafana/plugin-e2e@3.10.0) (2026-07-14)
+
+
+### Features
+
+* add userPreferences k8s overrides ([#2773](https://github.com/grafana/plugin-tools/issues/2773)) ([f3e82e4](https://github.com/grafana/plugin-tools/commit/f3e82e4e66603dd8ddff84cb2f17dcca0c4b7c85))
+
+## [3.9.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.9.1...@grafana/plugin-e2e@3.9.2) (2026-07-09)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** adapt alert rule advanced mode detection to Grafana 13.2 ([#2762](https://github.com/grafana/plugin-tools/issues/2762)) ([8c7df9a](https://github.com/grafana/plugin-tools/commit/8c7df9af17ac3e9dfba8404226879b59259928c1))
+* **plugin-e2e:** disable dashboardSettingsRedesign OpenFeature flag by default ([#2761](https://github.com/grafana/plugin-tools/issues/2761)) ([d4173f8](https://github.com/grafana/plugin-tools/commit/d4173f84e545cd6a378bfed7144135e97fed67f6))
+* **plugin-e2e:** handle table-based preview of values in toDisplayPreviews ([#2760](https://github.com/grafana/plugin-tools/issues/2760)) ([47a8c34](https://github.com/grafana/plugin-tools/commit/47a8c34d00a0407132b7f750ab3015118d45db34))
+
 ## [3.9.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.9.0...@grafana/plugin-e2e@3.9.1) (2026-06-11)
 
 

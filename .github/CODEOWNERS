@@ -15,5 +15,6 @@
 /docusaurus/website/ @grafana/grafana-frontend-platform @grafana/docs-plugins
 /docusaurus/docs/ @grafana/grafana-frontend-platform @grafana/docs-plugins
 
+/.github/workflows/ @grafana/grafana-frontend-platform
 /.github/workflows/playwright.yml @grafana/grafana-catalog
 /.github/workflows/playwright-nightly.yml @grafana/grafana-catalog

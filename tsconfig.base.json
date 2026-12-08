@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": ["@tsconfig/recommended/tsconfig.json", "@tsconfig/node24/tsconfig.json"],
+  "extends": ["@tsconfig/recommended/tsconfig.json", "@tsconfig/node26/tsconfig.json"],
   "compilerOptions": {
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,
@@ -10,8 +10,9 @@
     "noUnusedParameters": true,
     "removeComments": true,
     "types": ["vitest/globals", "node"],
-    "outDir": "${configDir}/dist"
+    "outDir": "${configDir}/dist",
+    "rootDir": "${configDir}/src"
   },
-  "include": ["${configDir}/src/**/*.ts"],
-  "exclude": ["node_modules", "${configDir}/dist"]
+  "include": ["${configDir}/src"],
+  "exclude": ["${configDir}/node_modules", "${configDir}/dist"]
 }

@@ -16,72 +16,74 @@
   "author": "{{ sentenceCase orgName }}",
   "license": "Apache-2.0",
   "devDependencies": {
-    "@grafana/eslint-config": "^9.0.0",
-    "@grafana/plugin-e2e": "^3.6.1",
-    "@grafana/sign-plugin": "^3.2.2",
-    "@grafana/tsconfig": "^2.0.1",
-    "@playwright/test": "^1.57.0",{{#if useExperimentalRspack}}
-    "@rspack/core": "^1.6.0",
-    "@rspack/cli": "^1.6.0",{{/if}}
-    "@stylistic/eslint-plugin-ts": "^4.4.0",
+    "@grafana/eslint-config": "^10.0.2",
+    "@grafana/plugin-e2e": "^4.1.1",
+    "@grafana/sign-plugin": "^4.0.0",
+    "@grafana/tsconfig": "^2.2.0",
+    "@playwright/test": "^1.62.1",{{#if useRspack}}
+    "@rspack/core": "^2.2.0",
+    "@rspack/cli": "^2.2.0",{{/if}}
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@swc/core": "^1.15.0",
     "@swc/helpers": "^0.5.0",
     "@swc/jest": "^0.2.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.3.0",
-    "@types/jest": "^29.5.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",{{#if useExperimentalRspack}}
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",{{#if useRspack}}
     "@types/ws": "^8.18.1",{{/if}}
     "@typescript-eslint/eslint-plugin": "^8.38.0",
-    "@typescript-eslint/parser": "^8.38.0",{{#unless useExperimentalRspack}}
-    "copy-webpack-plugin": "^14.0.0",{{/unless}}
-    "css-loader": "^7.1.0",
+    "@typescript-eslint/parser": "^8.38.0",{{#unless useRspack}}
+    "copy-webpack-plugin": "^14.0.0",
+    "css-loader": "^7.1.0",{{/unless}}
+    "diagnostics-webpack-plugin": "^1.0.1",
     "eslint": "^9.32.0",
     "eslint-config-prettier": "^10.1.0",
     "eslint-plugin-jsdoc": "^52.0.0",
     "eslint-plugin-react": "^7.37.0",
-    "eslint-plugin-react-hooks": "^7.0.0",
-    "eslint-webpack-plugin": "^5.0.0",{{#unless useExperimentalRspack}}
+    "eslint-plugin-react-hooks": "^7.1.0",{{#unless useRspack}}
     "fork-ts-checker-webpack-plugin": "^9.1.0",{{/unless}}
-    "glob": "^11.1.0",
-    "identity-obj-proxy": "^3.0.0",
-    "imports-loader": "^5.0.0",
-    "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0",
+    "identity-obj-proxy": "^3.0.0",{{#unless useRspack}}
+    "imports-loader": "^5.0.0",{{/unless}}
+    "intersection-observer": "^0.12.2",
+    "jest": "^30.5.0",
+    "jest-canvas-mock": "^2.5.2",
+    "jest-environment-jsdom": "^30.5.0",
     "prettier": "^3.6.0",
-    "replace-in-file-webpack-plugin": "^1.0.0",{{#if useExperimentalRspack}}
+    "replace-in-file-webpack-plugin": "^1.0.0",{{#if useRspack}}
+    "rspack-merge": "^1.0.1",
     "rspack-plugin-virtual-module": "^1.0.0",{{/if}}
     "sass": "^1.89.0",
     "sass-loader": "^16.0.0",
-    "semver": "^7.7.0",
-    "style-loader": "^4.0.0",{{#unless useExperimentalRspack}}
-    "swc-loader": "^0.2.0",{{/unless}}
-    "terser-webpack-plugin": "^5.3.0",
-    "ts-node": "^10.9.0",{{#if useExperimentalRspack}}
-    "ts-checker-rspack-plugin": "^1.2.0",{{/if}}
+    "semver": "^7.7.0",{{#unless useRspack}}
+    "style-loader": "^4.0.0",
+    "swc-loader": "^0.2.0",
+    "terser-webpack-plugin": "^5.3.0",{{/unless}}
+    "ts-node": "^10.9.0",{{#if useRspack}}
+    "ts-checker-rspack-plugin": "^1.7.0",{{/if}}
     "typescript": "5.9.2",
-    "webpack": "^5.101.0"{{#unless useExperimentalRspack}},
+    "webpack": "^5.106.0"{{#unless useRspack}},
     "webpack-cli": "^6.0.0",
     "webpack-livereload-plugin": "^3.0.2",
     "webpack-subresource-integrity": "^5.1.0",
-    "webpack-virtual-modules": "^0.6.2"{{/unless}}{{#if useExperimentalRspack}},
+    "webpack-virtual-modules": "^0.6.2"{{/unless}}{{#if useRspack}},
     "ws": "^8.13.0"{{/if}}
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24.5"
   },
   "dependencies": {
     "@emotion/css": "11.10.6",
-    "@grafana/data": "13.0.2",
-    "@grafana/i18n": "13.0.2",
-    "@grafana/runtime": "13.0.2",
-    "@grafana/ui": "13.0.2",
-    "@grafana/schema": "13.0.2",{{#if_eq pluginType "scenesapp" }}
+    "@grafana/data": "13.2.4",
+    "@grafana/i18n": "13.2.4",
+    "@grafana/runtime": "13.2.4",
+    "@grafana/ui": "13.2.4",
+    "@grafana/schema": "13.2.4",{{#if_eq pluginType "scenesapp" }}
     "@grafana/scenes": "{{ scenesVersion }}",{{/if_eq}}
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0"{{#if isAppType}},
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"{{#if isAppType}},
     "react-router-dom": "^6.22.0",
     "rxjs": "7.8.2"{{/if}}
   },

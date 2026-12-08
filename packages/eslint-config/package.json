@@ -12,7 +12,7 @@
       "default": "./index.js"
     }
   },
-  "version": "10.0.0",
+  "version": "10.0.3",
   "description": "Grafana's ESLint config",
   "keywords": [
     "grafana",
@@ -38,16 +38,16 @@
     "CHANGELOG.md"
   ],
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.0.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@types/eslint": "^9.0.0",
     "@typescript-eslint/eslint-plugin": "^8.9.0",
     "@typescript-eslint/parser": "^8.9.0",
     "eslint": "^9.12.0",
-    "eslint-config-prettier": "9.1.0",
-    "eslint-plugin-jsdoc": "^50.4.1",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-jsdoc": "^65.0.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.0",
-    "typescript": "^5.5.0"
+    "typescript": "^6.0.3"
   },
   "peerDependencies": {
     "@stylistic/eslint-plugin": ">=5.0.0",

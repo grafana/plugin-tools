@@ -1,4 +1,22 @@
-# v0.6.4 (Wed Mar 11 2026)
+# Changelog
+
+## [0.8.0](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-plugin-plugins@0.7.0...@grafana/eslint-plugin-plugins@0.8.0) (2026-11-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* upgrade to typescript 6 ([#3070](https://github.com/grafana/plugin-tools/issues/3070))
+
+### Features
+
+* upgrade to typescript 6 ([#3070](https://github.com/grafana/plugin-tools/issues/3070)) ([c197bd0](https://github.com/grafana/plugin-tools/commit/c197bd0b726f54fc2dc6d6c62fe73da3ba99a1fb))
+
+
+### Bug Fixes
+
+* **deps:** update @grafana/levitate to ^0.18.0 ([#3064](https://github.com/grafana/plugin-tools/issues/3064)) ([5126f0a](https://github.com/grafana/plugin-tools/commit/5126f0a336f7fef861c7e81ee1f8fa2f23d2d765))
+
+## v0.6.4 (Wed Mar 11 2026)
 
 #### 🐛 Bug Fix
 
@@ -10,7 +28,7 @@
 
 ---
 
-# v0.5.2 (Thu Oct 23 2025)
+## v0.5.2 (Thu Oct 23 2025)
 
 #### 🐛 Bug Fix
 
@@ -22,7 +40,7 @@
 
 ---
 
-# v0.5.1 (Wed Oct 22 2025)
+## v0.5.1 (Wed Oct 22 2025)
 
 #### 🐛 Bug Fix
 
@@ -34,7 +52,7 @@
 
 ---
 
-# v0.5.0 (Tue Oct 07 2025)
+## v0.5.0 (Tue Oct 07 2025)
 
 #### 🐛 Bug Fix
 
@@ -46,7 +64,7 @@
 
 ---
 
-# v0.4.3 (Fri Jul 25 2025)
+## v0.4.3 (Fri Jul 25 2025)
 
 #### 🐛 Bug Fix
 
@@ -59,7 +77,7 @@
 
 ---
 
-# v0.3.3 (Thu Apr 10 2025)
+## v0.3.3 (Thu Apr 10 2025)
 
 #### 🐛 Bug Fix
 
@@ -71,7 +89,7 @@
 
 ---
 
-# v0.2.1 (Thu Feb 20 2025)
+## v0.2.1 (Thu Feb 20 2025)
 
 #### 🐛 Bug Fix
 
@@ -83,7 +101,7 @@
 
 ---
 
-# v0.1.0 (Mon Feb 10 2025)
+## v0.1.0 (Mon Feb 10 2025)
 
 :tada: This release contains work from a new contributor! :tada:
 

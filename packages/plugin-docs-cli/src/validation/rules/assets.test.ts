@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { checkAssets } from './assets.js';
 import { Rule } from '../types.js';
 
-const input = (docsPath: string, strict = true) => ({ docsPath, strict });
+const input = (docsPath: string) => ({ docsPath });
 
 // helper: valid frontmatter markdown file content
 const md = (body = '') => `---\ntitle: Page\ndescription: A page\n---\n${body}`;
@@ -51,18 +51,6 @@ describe('checkAssets', () => {
       expect(svgs[0].severity).toBe('error');
       expect(svgs[0].file).toContain('icon.svg');
     });
-
-    it('should report SVG files as error even in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      await writeFile(join(tmp, 'index.md'), md());
-      await writeFile(join(tmp, 'diagram.svg'), '<svg></svg>');
-
-      const findings = await checkAssets(input(tmp, false));
-
-      const svgs = findings.filter((f) => f.rule === Rule.NoSvg);
-      expect(svgs).toHaveLength(1);
-      expect(svgs[0].severity).toBe('error');
-    });
   });
 
   // --- image-file-naming ---
@@ -98,19 +86,6 @@ describe('checkAssets', () => {
 
       const naming = findings.filter((f) => f.rule === Rule.ImageFileNaming);
       expect(naming).toHaveLength(1);
-    });
-
-    it('should report as info in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      await writeFile(join(tmp, 'index.md'), md());
-      await mkdir(join(tmp, 'img'));
-      await writeFile(join(tmp, 'img', 'my screenshot.png'), bufferOfSize(100));
-
-      const findings = await checkAssets(input(tmp, false));
-
-      const naming = findings.filter((f) => f.rule === Rule.ImageFileNaming);
-      expect(naming).toHaveLength(1);
-      expect(naming[0].severity).toBe('info');
     });
   });
 
@@ -163,19 +138,6 @@ describe('checkAssets', () => {
       expect(size).toHaveLength(1);
       expect(size[0].title).toContain('1MB');
     });
-
-    it('should report as info in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      await writeFile(join(tmp, 'index.md'), md());
-      await mkdir(join(tmp, 'img'));
-      await writeFile(join(tmp, 'img', 'large.png'), bufferOfSize(400 * 1024));
-
-      const findings = await checkAssets(input(tmp, false));
-
-      const size = findings.filter((f) => f.rule === Rule.MaxImageSize);
-      expect(size).toHaveLength(1);
-      expect(size[0].severity).toBe('info');
-    });
   });
 
   // --- max-total-images-size ---
@@ -191,7 +153,7 @@ describe('checkAssets', () => {
       expect(findings.filter((f) => f.rule === Rule.MaxTotalImagesSize)).toHaveLength(0);
     });
 
-    it('should report when total exceeds 5MB in strict mode', async () => {
+    it('should report when total exceeds 5MB', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
       await writeFile(join(tmp, 'index.md'), md());
       await mkdir(join(tmp, 'img'));
@@ -206,70 +168,28 @@ describe('checkAssets', () => {
       expect(total).toHaveLength(1);
       expect(total[0].severity).toBe('warning');
     });
-
-    it('should not report in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      await writeFile(join(tmp, 'index.md'), md());
-      await mkdir(join(tmp, 'img'));
-      for (let i = 0; i < 6; i++) {
-        await writeFile(join(tmp, 'img', `img-${i}.png`), bufferOfSize(1024 * 1024));
-      }
-
-      const findings = await checkAssets(input(tmp, false));
-      expect(findings.filter((f) => f.rule === Rule.MaxTotalImagesSize)).toHaveLength(0);
-    });
-  });
-
-  // --- max-data-uri-size ---
-
-  describe('max-data-uri-size', () => {
-    it('should not report small data URIs', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      const smallB64 = base64OfSize(100);
-      await writeFile(join(tmp, 'index.md'), md(`![pixel](data:image/png;base64,${smallB64})`));
-
-      const findings = await checkAssets(input(tmp));
-      expect(findings.filter((f) => f.rule === Rule.MaxDataUriSize)).toHaveLength(0);
-    });
-
-    it('should report data URIs over 300KB', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      const largeB64 = base64OfSize(400 * 1024);
-      await writeFile(join(tmp, 'index.md'), md(`![big](data:image/png;base64,${largeB64})`));
-
-      const findings = await checkAssets(input(tmp));
-
-      const dataUri = findings.filter((f) => f.rule === Rule.MaxDataUriSize);
-      expect(dataUri).toHaveLength(1);
-      expect(dataUri[0].severity).toBe('error');
-      expect(dataUri[0].title).toContain('300KB');
-    });
-
-    it('should report as info in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      const largeB64 = base64OfSize(400 * 1024);
-      await writeFile(join(tmp, 'index.md'), md(`![big](data:image/png;base64,${largeB64})`));
-
-      const findings = await checkAssets(input(tmp, false));
-
-      const dataUri = findings.filter((f) => f.rule === Rule.MaxDataUriSize);
-      expect(dataUri).toHaveLength(1);
-      expect(dataUri[0].severity).toBe('info');
-    });
-
-    it('should not report data URIs for the referenced-images-exist rule', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      const largeB64 = base64OfSize(400 * 1024);
-      await writeFile(join(tmp, 'index.md'), md(`![big](data:image/png;base64,${largeB64})`));
-
-      const findings = await checkAssets(input(tmp));
-      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
-    });
   });
 
   // --- referenced-images-exist ---
 
   describe('referenced-images-exist', () => {
+    it('should report a missing image used through a reference definition', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await writeFile(join(tmp, 'index.md'), md('![Builder][builder]\n\n[builder]: img/missing.png\n'));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(1);
+    });
+
+    it('should not report data URIs', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      const largeB64 = base64OfSize(400 * 1024);
+      await writeFile(join(tmp, 'index.md'), md(`![big](data:image/png;base64,${largeB64})`));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings).toHaveLength(0);
+    });
+
     it('should not report when referenced image exists', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
       await mkdir(join(tmp, 'img'));
@@ -278,6 +198,44 @@ describe('checkAssets', () => {
 
       const findings = await checkAssets(input(tmp));
       expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+    });
+
+    describe('plugin screenshots', () => {
+      // a plugin with its docs in catalog-docs and its screenshots in src
+      const makePlugin = async (options: { screenshotExists: boolean }) => {
+        const project = await mkdtemp(join(tmpdir(), 'asset-test-'));
+        await mkdir(join(project, 'catalog-docs'));
+        await writeFile(join(project, 'catalog-docs', 'index.md'), md('![grid](../src/img/screenshots/grid.png)'));
+        if (options.screenshotExists) {
+          await mkdir(join(project, 'src', 'img', 'screenshots'), { recursive: true });
+          await writeFile(join(project, 'src', 'img', 'screenshots', 'grid.png'), bufferOfSize(100));
+        }
+        return {
+          docsPath: join(project, 'catalog-docs'),
+          screenshots: { root: join(project, 'src'), paths: ['img/screenshots/grid.png'] },
+        };
+      };
+
+      it('should find a screenshot where the plugin keeps it', async () => {
+        const findings = await checkAssets(await makePlugin({ screenshotExists: true }));
+
+        expect(findings).toHaveLength(0);
+      });
+
+      it('should report a screenshot that does not exist', async () => {
+        const findings = await checkAssets(await makePlugin({ screenshotExists: false }));
+
+        const refs = findings.filter((f) => f.rule === Rule.ReferencedImagesExist);
+        expect(refs).toHaveLength(1);
+        expect(refs[0].detail).toContain('grid.png');
+      });
+
+      it('should not find the screenshot when the plugin lists none', async () => {
+        const { docsPath } = await makePlugin({ screenshotExists: true });
+
+        const findings = await checkAssets({ docsPath });
+        expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(1);
+      });
     });
 
     it('should report when referenced image does not exist', async () => {
@@ -400,6 +358,42 @@ describe('checkAssets', () => {
       expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
     });
 
+    it('should count ../img/ from a child page as a reference to img/', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'img'));
+      await mkdir(join(tmp, 'options'));
+      await writeFile(join(tmp, 'img', 'x.png'), bufferOfSize(100));
+      await writeFile(join(tmp, 'options', 'legend.md'), md('![x](../img/x.png)'));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
+    });
+
+    it('should resolve percent-encoded image paths to the decoded file', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'img'));
+      await mkdir(join(tmp, 'options'));
+      await writeFile(join(tmp, 'img', 'x.png'), bufferOfSize(100));
+      await writeFile(join(tmp, 'options', 'legend.md'), md('![x](%2e%2e/img/x.png)'));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
+    });
+
+    it('should treat a percent-encoded leading slash as root-relative', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'img'));
+      await mkdir(join(tmp, 'options'));
+      await writeFile(join(tmp, 'img', 'x.png'), bufferOfSize(100));
+      await writeFile(join(tmp, 'options', 'legend.md'), md('![x](%2Fimg/x.png)'));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
+    });
+
     it('should handle image refs with title attributes', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
       await mkdir(join(tmp, 'img'));
@@ -408,6 +402,18 @@ describe('checkAssets', () => {
 
       const findings = await checkAssets(input(tmp));
       expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+    });
+
+    it('should handle a single-quoted video title', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'video'));
+      await writeFile(join(tmp, 'video', 'agenda.mp4'), bufferOfSize(100));
+      await writeFile(join(tmp, 'index.md'), md("![Agenda](./video/agenda.mp4 'Optional title')"));
+
+      const findings = await checkAssets(input(tmp));
+
+      expect(findings.filter((f) => f.rule === Rule.ReferencedImagesExist)).toHaveLength(0);
+      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
     });
 
     it('should report broken ref with title attribute', async () => {
@@ -459,6 +465,16 @@ describe('checkAssets', () => {
   // --- no-orphaned-images ---
 
   describe('no-orphaned-images', () => {
+    it('should not report an image used through a reference definition', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'img'));
+      await writeFile(join(tmp, 'img', 'used.png'), bufferOfSize(100));
+      await writeFile(join(tmp, 'index.md'), md('![Used][used]\n\n[used]: img/used.png\n'));
+
+      const findings = await checkAssets(input(tmp));
+      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
+    });
+
     it('should not report referenced images', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
       await mkdir(join(tmp, 'img'));
@@ -469,7 +485,7 @@ describe('checkAssets', () => {
       expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
     });
 
-    it('should report unreferenced images in img/ in strict mode', async () => {
+    it('should report unreferenced images in img/', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
       await mkdir(join(tmp, 'img'));
       await writeFile(join(tmp, 'img', 'orphan.png'), bufferOfSize(100));
@@ -481,16 +497,6 @@ describe('checkAssets', () => {
       expect(orphans).toHaveLength(1);
       expect(orphans[0].severity).toBe('info');
       expect(orphans[0].file).toContain('orphan.png');
-    });
-
-    it('should not report in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
-      await mkdir(join(tmp, 'img'));
-      await writeFile(join(tmp, 'img', 'orphan.png'), bufferOfSize(100));
-      await writeFile(join(tmp, 'index.md'), md('## No images'));
-
-      const findings = await checkAssets(input(tmp, false));
-      expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
     });
 
     it('should report unreferenced images anywhere as orphaned', async () => {
@@ -527,6 +533,63 @@ describe('checkAssets', () => {
 
       const findings = await checkAssets(input(tmp));
       expect(findings.filter((f) => f.rule === Rule.NoOrphanedImages)).toHaveLength(0);
+    });
+  });
+
+  // --- videos ---
+
+  describe('videos', () => {
+    async function docsWithVideo(name: string, bytes: number, body: string) {
+      const tmp = await mkdtemp(join(tmpdir(), 'asset-test-'));
+      await mkdir(join(tmp, 'video'));
+      await writeFile(join(tmp, 'video', name), bufferOfSize(bytes));
+      await writeFile(join(tmp, 'index.md'), md(body));
+      return checkAssets(input(tmp));
+    }
+
+    it('should accept a referenced video under 3MB', async () => {
+      const findings = await docsWithVideo('demo.mp4', 1024 * 1024, '![Demo](video/demo.mp4)');
+
+      expect(findings).toHaveLength(0);
+    });
+
+    it('should report a video over 3MB', async () => {
+      const findings = await docsWithVideo('demo.webm', 4 * 1024 * 1024, '![Demo](video/demo.webm)');
+
+      const size = findings.filter((f) => f.rule === Rule.MaxVideoSize);
+      expect(size).toHaveLength(1);
+      expect(size[0].severity).toBe('error');
+      expect(size[0].title).toContain('3MB');
+    });
+
+    it('should report a missing video', async () => {
+      const findings = await docsWithVideo('demo.mp4', 100, '![Demo](video/other.mp4)');
+
+      const missing = findings.filter((f) => f.rule === Rule.ReferencedImagesExist);
+      expect(missing).toHaveLength(1);
+      expect(missing[0].title).toBe('Referenced video does not exist');
+    });
+
+    it('should report an unreferenced video', async () => {
+      const findings = await docsWithVideo('demo.mp4', 100, '## Home');
+
+      const orphan = findings.find((f) => f.rule === Rule.NoOrphanedImages);
+      expect(orphan?.file).toContain('demo.mp4');
+      expect(orphan?.title).toBe('Unreferenced video');
+    });
+
+    it('should report an invalid video filename', async () => {
+      const findings = await docsWithVideo('my demo.mp4', 100, '![Demo](video/my%20demo.mp4)');
+
+      expect(findings.find((f) => f.rule === Rule.ImageFileNaming)?.title).toBe(
+        'Video filename contains invalid characters'
+      );
+    });
+
+    it('should not count videos toward the total image size', async () => {
+      const findings = await docsWithVideo('demo.mp4', 1024 * 1024, '![Demo](video/demo.mp4)');
+
+      expect(findings.find((f) => f.rule === Rule.MaxTotalImagesSize)).toBeUndefined();
     });
   });
 });

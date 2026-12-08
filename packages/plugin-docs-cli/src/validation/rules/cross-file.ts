@@ -1,47 +1,53 @@
 import { readFile, readdir } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { join, relative, dirname, normalize } from 'node:path';
-import GithubSlugger from 'github-slugger';
+import { parseMarkdown } from '@grafana/plugin-docs-parser';
 import { type Diagnostic, type ValidationInput, Rule } from '../types.js';
-import { getCodeBlockLines } from './utils.js';
+import {
+  decodeRefPath,
+  escapesDocsRoot,
+  getCodeBlockLines,
+  getReferenceDefinitions,
+  isInExcludedFolder,
+  isMetaFile,
+} from './utils.js';
 
 // matches markdown links: [text](url)
-const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
 
 // matches external/special URLs to skip
 const SKIP_URL_RE = /^(https?:\/\/|mailto:|tel:|data:|javascript:|vbscript:)/i;
 
-// matches headings in markdown: ## Heading text
-const HEADING_RE = /^(#{2,6})\s+(.+)$/;
+interface HastNode {
+  type: string;
+  tagName?: string;
+  properties?: { id?: unknown };
+  children?: HastNode[];
+}
+
+const HEADING_TAG_RE = /^h[2-6]$/;
+
+function collectHeadingIds(node: HastNode, ids: Set<string>): void {
+  if (node.tagName && HEADING_TAG_RE.test(node.tagName) && typeof node.properties?.id === 'string') {
+    ids.add(node.properties.id);
+  }
+  for (const child of node.children ?? []) {
+    collectHeadingIds(child, ids);
+  }
+}
 
 /**
- * Extracts heading anchor IDs from markdown content using github-slugger
- * (same algorithm as rehype-slug in the parser).
+ * Reads the anchor IDs of a page from the parser's output, so they are the IDs the page renders and the manifest holds.
+ * Returns undefined when the page does not parse, so its anchors are not checked.
  */
-function extractHeadingIds(content: string): Set<string> {
-  const ids = new Set<string>();
-  const slugger = new GithubSlugger();
-  const lines = content.split('\n');
-  const codeLines = getCodeBlockLines(content);
-
-  for (let i = 0; i < lines.length; i++) {
-    if (codeLines.has(i + 1)) {
-      continue;
-    }
-    const match = HEADING_RE.exec(lines[i]);
-    if (match) {
-      // strip inline markdown (bold, italic, code, links) from heading text
-      const text = match[2]
-        .replace(/\*\*([^*]+)\*\*/g, '$1') // bold
-        .replace(/\*([^*]+)\*/g, '$1') // italic
-        .replace(/`([^`]+)`/g, '$1') // inline code
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
-        .trim();
-      ids.add(slugger.slug(text));
-    }
+function extractHeadingIds(content: string): Set<string> | undefined {
+  try {
+    const ids = new Set<string>();
+    collectHeadingIds(parseMarkdown(content).hast, ids);
+    return ids;
+  } catch {
+    return undefined;
   }
-
-  return ids;
 }
 
 /**
@@ -80,10 +86,8 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
     return diagnostics;
   }
 
-  const allFiles = entries.filter(
-    (e) => e.isFile() && !e.parentPath.includes('node_modules') && !e.parentPath.includes('dist')
-  );
-  const mdFiles = allFiles.filter((e) => e.name.endsWith('.md'));
+  const allFiles = entries.filter((e) => e.isFile() && !isInExcludedFolder(relative(input.docsPath, e.parentPath)));
+  const mdFiles = allFiles.filter((e) => e.name.endsWith('.md') && !isMetaFile(e.name));
   const allFilePaths = new Set(allFiles.map((e) => relative(input.docsPath, join(e.parentPath, e.name))));
 
   // build a map of relative path -> heading IDs for each markdown file
@@ -102,13 +106,19 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
     }
 
     fileContents.set(relPath, content);
-    fileHeadings.set(relPath, extractHeadingIds(content));
+    const headingIds = extractHeadingIds(content);
+    if (headingIds) {
+      fileHeadings.set(relPath, headingIds);
+    }
   }
 
   // check links in each markdown file
   for (const [relPath, content] of fileContents) {
     const codeLines = getCodeBlockLines(content);
-    const links = extractLinks(content, codeLines);
+    const links = [
+      ...extractLinks(content, codeLines),
+      ...getReferenceDefinitions(content, codeLines).filter((definition) => !definition.isImage),
+    ];
 
     for (const { ref, line } of links) {
       // skip external and special URLs
@@ -117,7 +127,9 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
       }
 
       // split ref into path and optional anchor: "page.md#section" -> ["page.md", "section"]
-      const [pathPart, anchor] = ref.split('#', 2);
+      const [rawPath, anchor] = ref.split('#', 2);
+      // the file path as the renderer reads it: no query string, percent escapes decoded
+      const pathPart = decodeRefPath(rawPath);
 
       // anchor-links-resolve: same-file anchor (#section)
       if (!pathPart) {
@@ -126,7 +138,7 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
           if (headings && !headings.has(anchor)) {
             diagnostics.push({
               rule: Rule.AnchorLinksResolve,
-              severity: input.strict ? 'error' : 'warning',
+              severity: 'error',
               file: relPath,
               line,
               title: 'Anchor link does not resolve',
@@ -137,8 +149,9 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
         continue;
       }
 
-      // skip non-file references (absolute paths handled by internal-links-relative)
-      if (pathPart.startsWith('/') || /^\.\.\//.test(pathPart)) {
+      // skip non-file references: absolute paths are handled by internal-links-relative and
+      // links leaving the docs folder by no-path-traversal
+      if (pathPart.startsWith('/') || escapesDocsRoot(rawPath, relPath)) {
         continue;
       }
 
@@ -149,7 +162,7 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
       if (!allFilePaths.has(resolvedPath)) {
         diagnostics.push({
           rule: Rule.InternalLinksResolve,
-          severity: input.strict ? 'error' : 'warning',
+          severity: 'error',
           file: relPath,
           line,
           title: 'Internal link does not resolve',
@@ -164,7 +177,7 @@ export async function checkCrossFile(input: ValidationInput): Promise<Diagnostic
         if (targetHeadings && !targetHeadings.has(anchor)) {
           diagnostics.push({
             rule: Rule.AnchorLinksResolve,
-            severity: input.strict ? 'error' : 'warning',
+            severity: 'error',
             file: relPath,
             line,
             title: 'Anchor link does not resolve',

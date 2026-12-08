@@ -1,4 +1,4 @@
-import { VersionedSelectorGroup } from '@grafana/e2e-selectors';
+import { VersionedSelectorGroup } from './vendored';
 import { MIN_GRAFANA_VERSION } from './minGrafanaVersion';
 
 export const versionedConstants = {
@@ -25,6 +25,38 @@ export const versionedConstants = {
     title: {
       '13.0.0': 'Visualizations',
       [MIN_GRAFANA_VERSION]: 'All visualizations',
+    },
+  },
+  OptionsGroup: {
+    // the data links panel options category started supporting actions in 11.6.0, and was renamed accordingly
+    dataLinksTitle: {
+      '11.6.0': 'Data links and actions',
+      [MIN_GRAFANA_VERSION]: 'Data links',
+    },
+  },
+  // accessible names in the panel actions popover, shown when the grafana.panelActionsPopover feature flag is on.
+  // button names are prefixes, because the buttons append keyboard shortcut hints, e.g. 'Edit (e)'
+  PanelActionsPopover: {
+    toolbar: {
+      [MIN_GRAFANA_VERSION]: 'Panel actions',
+    },
+    expandButton: {
+      [MIN_GRAFANA_VERSION]: 'Expand',
+    },
+    editButton: {
+      [MIN_GRAFANA_VERSION]: 'Edit',
+    },
+    exploreButton: {
+      [MIN_GRAFANA_VERSION]: 'Explore',
+    },
+    copyButton: {
+      [MIN_GRAFANA_VERSION]: 'Copy to clipboard',
+    },
+    duplicateButton: {
+      [MIN_GRAFANA_VERSION]: 'Duplicate',
+    },
+    removeButton: {
+      [MIN_GRAFANA_VERSION]: 'Remove',
     },
   },
 } satisfies VersionedSelectorGroup;

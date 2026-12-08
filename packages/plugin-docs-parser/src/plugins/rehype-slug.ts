@@ -5,6 +5,9 @@ import type { Node } from 'unist';
 // headings ranked h1-h6
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
+// the id remark-rehype gives the hidden footnotes heading, which footnote references point at
+const FOOTNOTE_LABEL_ID = 'footnote-label';
+
 function nodeToString(node: Node): string {
   if ('value' in node) {
     return node.value as string;
@@ -26,29 +29,43 @@ function slugify(text: string): string {
 }
 
 /**
+ * Creates a function that turns heading text into the heading id the parser gives it. Call it once per
+ * page, in document order: a repeated heading gets a numeric suffix (-1, -2, ...). Returns `undefined` for
+ * text that has no usable id, such as an emoji or punctuation only, and that heading does not count as a repeat.
+ */
+export function createHeadingSlugger(): (text: string) => string | undefined {
+  const seen = new Map<string, number>();
+  return (text) => {
+    const base = slugify(text);
+    if (!base) {
+      return undefined;
+    }
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  };
+}
+
+/**
  * Rehype plugin that adds `id` attributes to heading elements.
  * Duplicate headings get a numeric suffix (-1, -2, ...).
+ * An existing id, such as one from raw HTML, is replaced, except the footnotes heading's.
  */
 export function rehypeSlug() {
   return (tree: Root) => {
-    const seen = new Map<string, number>();
+    const slug = createHeadingSlugger();
 
     visit(tree, 'element', (node: Element) => {
-      if (!HEADING_TAGS.has(node.tagName) || node.properties?.id) {
+      if (!HEADING_TAGS.has(node.tagName) || node.properties?.id === FOOTNOTE_LABEL_ID) {
         return;
       }
-
-      const base = slugify(nodeToString(node));
-      // skip if the heading produced no usable slug (e.g. emoji or punctuation only)
-      if (!base) {
-        return;
-      }
-
-      const count = seen.get(base) ?? 0;
-      seen.set(base, count + 1);
 
       node.properties = node.properties ?? {};
-      node.properties.id = count === 0 ? base : `${base}-${count}`;
+      delete node.properties.id;
+      const id = slug(nodeToString(node));
+      if (id) {
+        node.properties.id = id;
+      }
     });
   };
 }

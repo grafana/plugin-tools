@@ -17,24 +17,14 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      NX_BRANCH: ${{ github.event.number || github.ref_name }}
     steps:
-      - id: get-secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@f1614b210386ac420af6807a997ac7f6d96e477a # get-vault-secrets/v1.3.1
-        with:
-          # Secrets placed in the ci/repo/grafana/plugin-tools in vault
-          repo_secrets: |
-            NX_CLOUD_ACCESS_TOKEN=nx_token:nx_token
-
       - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.branch }}
-          fetch-depth: 0
           persist-credentials: false
       - name: Setup nodejs
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
           registry-url: 'https://registry.npmjs.org'

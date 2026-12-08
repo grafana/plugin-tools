@@ -7,6 +7,7 @@ import { TimeRange } from '../components/TimeRange';
 import { Panel } from '../components/Panel';
 import { radioButtonSetChecked } from '../utils';
 import { DashboardPage } from './DashboardPage';
+import { isDataQueryUrl } from '../../utils/dataSourceRequests';
 import { PanelEditOptionsGroup } from '../components/PanelEditOptionsGroup';
 
 export class PanelEditPage extends GrafanaPage {
@@ -49,6 +50,13 @@ export class PanelEditPage extends GrafanaPage {
     options.queryParams.append('editPanel', this.args.id);
 
     await super.navigate(url, options);
+    // an unknown panel id makes Grafana redirect to the dashboard, so the editor never shows up
+    await Promise.race([
+      this.getByGrafanaSelector(this.ctx.selectors.components.PanelEditor.General.content).waitFor({
+        state: 'visible',
+      }),
+      this.ctx.page.waitForURL((pageUrl) => !pageUrl.searchParams.has('editPanel'), { waitUntil: 'commit' }),
+    ]);
   }
 
   async toggleTableView() {
@@ -90,33 +98,53 @@ export class PanelEditPage extends GrafanaPage {
   async setVisualization(visualization: Visualization | string) {
     const { components, constants } = this.ctx.selectors;
     const showPanelEditElement = this.getByGrafanaSelector('Show options pane');
-    const showPanelEditElementCount = await showPanelEditElement.count();
-    if (showPanelEditElementCount > 0) {
-      await showPanelEditElement.click();
-    }
-
-    // when suggestions got updated in 12.4.0, it became necessary to ensure the "All Visualizations" tab is selected,
-    // and also we need to check whether we're already rendering the viz picker or not since creating a new panel shows
-    // the viz picker by default when the panel editor is opened
-    if (gte(this.ctx.grafanaVersion, '12.4.0')) {
-      const allVisualizationsTab = components.Tab.title(constants.Tab.title);
-      if (!(await this.getByGrafanaSelector(allVisualizationsTab).isVisible())) {
-        await this.getByGrafanaSelector(components.PanelEditor.toggleVizPicker).click();
-      }
-      await this.getByGrafanaSelector(allVisualizationsTab).click();
-    } else {
-      await this.getByGrafanaSelector(components.PanelEditor.toggleVizPicker).click();
-    }
-
-    await this.getByGrafanaSelector(components.PluginVisualization.item(visualization)).click();
-
     const vizSelector = lt(this.ctx.grafanaVersion, '12.4.0')
       ? components.PanelEditor.toggleVizPicker
       : components.PanelEditor.OptionsPane.header;
-    await expect(
-      this.getByGrafanaSelector(vizSelector),
-      `Could not set visualization to ${visualization}. Ensure the panel is installed.`
-    ).toHaveText(visualization);
+    const currentViz = this.getByGrafanaSelector(vizSelector);
+    const vizItem = this.getByGrafanaSelector(components.PluginVisualization.item(visualization));
+
+    // switching quickly between panel types can leave the item grid mid-render right after the
+    // previous selection closed the picker - retry the whole open+select step rather than trusting
+    // a single click to land on the right item, so a stale click self-heals instead of leaving the
+    // panel stuck on the previous visualization.
+    await expect(async () => {
+      if ((await showPanelEditElement.count()) > 0) {
+        await showPanelEditElement.click();
+      }
+
+      // when suggestions got updated in 12.4.0, it became necessary to ensure the "All Visualizations" tab is selected,
+      // and also we need to check whether we're already rendering the viz picker or not since creating a new panel shows
+      // the viz picker by default when the panel editor is opened
+      if (gte(this.ctx.grafanaVersion, '12.4.0')) {
+        const allVisualizationsTab = this.getByGrafanaSelector(components.Tab.title(constants.Tab.title));
+        const openVizPickerButton = this.getByGrafanaSelector(components.PanelEditor.toggleVizPicker);
+
+        // don't use `allVisualizationsTab.or(openVizPickerButton).first()` here - if both elements
+        // exist in the DOM at once (one hidden via CSS rather than unmounted), `.first()` resolves to
+        // the first one in DOM order, which can be the hidden one, and then hangs forever waiting for
+        // it to become visible. Poll each locator's own visibility instead until one of them is true.
+        await expect(async () => {
+          expect((await allVisualizationsTab.isVisible()) || (await openVizPickerButton.isVisible())).toBe(true);
+        }).toPass();
+
+        // grafana 12.4.x shows a "Back" button with the same test id while the picker is open on a new panel,
+        // so only click the toggle when the picker is closed (the tab is not visible)
+        if (!(await allVisualizationsTab.isVisible()) && (await openVizPickerButton.isVisible())) {
+          await openVizPickerButton.click();
+        }
+
+        await allVisualizationsTab.click();
+      } else {
+        await this.getByGrafanaSelector(components.PanelEditor.toggleVizPicker).click();
+      }
+
+      await vizItem.click();
+      await expect(
+        currentViz,
+        `Could not set visualization to ${visualization}. Ensure the panel is installed.`
+      ).toHaveText(visualization, { timeout: 2000 });
+    }).toPass({ timeout: 15000 });
   }
 
   /**
@@ -179,8 +207,8 @@ export class PanelEditPage extends GrafanaPage {
 
   /**
    * Clicks the "Refresh" button in the panel editor. Returns the response promise for the data query
-   * 
-   * By default, this method will wait for any response that has the url '/api/ds/query'. 
+   *
+   * By default, this method will wait for any data query response, sent to either '/api/ds/query' or the query apiserver.
    * If you need to wait for a specific response, you can pass a callback to the `waitForResponsePredicateCallback` option.
    * e.g
    * panelEditPage.refreshPanel({
@@ -190,7 +218,7 @@ export class PanelEditPage extends GrafanaPage {
     })
    */
   async refreshPanel(options?: RequestOptions) {
-    const defaultPredicate = (resp: Response) => resp.url().includes(this.ctx.selectors.apis.DataSource.query);
+    const defaultPredicate = (resp: Response) => isDataQueryUrl(resp.url(), this.ctx.selectors.apis.DataSource);
     const responsePromise = this.ctx.page.waitForResponse(
       options?.waitForResponsePredicateCallback ?? defaultPredicate,
       options
@@ -235,7 +263,7 @@ export class PanelEditPage extends GrafanaPage {
   }
 
   getDataLinksOptions(): PanelEditOptionsGroup {
-    return this.getCustomOptions('Data links');
+    return this.getCustomOptions(this.ctx.selectors.constants.OptionsGroup.dataLinksTitle);
   }
 
   getThresholdsOptions(): PanelEditOptionsGroup {

@@ -1,6 +1,7 @@
 import { Locator, Request, Response } from '@playwright/test';
 import { getByGrafanaSelectorOptions, GrafanaPageArgs, NavigateOptions, PluginTestCtx } from '../../types';
 import { resolveGrafanaSelector } from '../utils';
+import { isAppPlatformQueryUrl, isDataQueryUrl } from '../../utils/dataSourceRequests';
 
 /**
  * Base class for all Grafana pages.
@@ -26,7 +27,7 @@ export abstract class GrafanaPage {
   }
 
   /**
-   * Get a locator based on a Grafana E2E selector. A grafana E2E selector is defined in @grafana/e2e-selectors or in plugin-e2e/src/e2e-selectors.
+   * Get a locator based on a Grafana E2E selector. A grafana E2E selector is defined in Grafana's @grafana/e2e-selectors package or in plugin-e2e/src/selectors.
    * An E2E selector is a string that identifies a specific element in the Grafana UI. The element referencing the E2E selector use the data-testid or aria-label attribute.
    */
   getByGrafanaSelector(selector: string, options?: getByGrafanaSelectorOptions): Locator {
@@ -42,6 +43,14 @@ export abstract class GrafanaPage {
     await this.ctx.page.route(this.ctx.selectors.apis.DataSource.queryPattern, async (route) => {
       await route.fulfill({ json, status });
     });
+    // queries go to the query apiserver instead when the querier feature flags are on
+    // routed with the matcher the waiters use, so a query is mocked whatever its query string
+    await this.ctx.page.route(
+      (url) => isAppPlatformQueryUrl(url.href, this.ctx.selectors.apis.DataSource.appPlatformQueryPattern),
+      async (route) => {
+        await route.fulfill({ json, status });
+      }
+    );
   }
 
   /**
@@ -60,6 +69,13 @@ export abstract class GrafanaPage {
     await this.ctx.page.route(`${this.ctx.selectors.apis.DataSource.resourcePattern}/${path}`, async (route) => {
       await route.fulfill({ json, status });
     });
+    // resources go to the datasource apiserver instead when the apiserver feature flags are on
+    await this.ctx.page.route(
+      `${this.ctx.selectors.apis.DataSource.appPlatformResourcePattern}/${path}`,
+      async (route) => {
+        await route.fulfill({ json, status });
+      }
+    );
   }
 
   /**
@@ -69,7 +85,7 @@ export abstract class GrafanaPage {
    */
   async waitForQueryDataRequest(cb?: (request: Request) => boolean | Promise<boolean>) {
     return this.ctx.page.waitForRequest((request) => {
-      if (request.url().includes(this.ctx.selectors.apis.DataSource.query) && request.method() === 'POST') {
+      if (isDataQueryUrl(request.url(), this.ctx.selectors.apis.DataSource) && request.method() === 'POST') {
         return cb ? cb(request) : true;
       }
       return false;
@@ -83,10 +99,40 @@ export abstract class GrafanaPage {
    */
   async waitForQueryDataResponse(cb?: (request: Response) => boolean | Promise<boolean>) {
     return this.ctx.page.waitForResponse((response) => {
-      if (response.url().includes(this.ctx.selectors.apis.DataSource.query)) {
+      if (isDataQueryUrl(response.url(), this.ctx.selectors.apis.DataSource)) {
         return cb ? cb(response) : true;
       }
       return false;
     });
+  }
+
+  /**
+   * Waits for a data source query data response and returns both the response and its parsed JSON body.
+   *
+   * The body is read while the response is still live, inside the same predicate `waitForResponse` uses
+   * to find the matching response, rather than by calling `.json()` on the resolved response afterwards.
+   *
+   * @param cb optional callback to filter the response. Receives the response together with its parsed
+   * body (`null` if the body could not be parsed as JSON) so you can filter by response contents, e.g. a
+   * specific refId's frames, rather than only status or url.
+   *
+   * @alpha - the API is not yet stable and may change without a major version bump. Use with caution.
+   */
+  async waitForQueryDataResponseWithBody<T = any>(
+    cb?: (response: Response, body: T | null) => boolean | Promise<boolean>
+  ): Promise<{ response: Response; body: T | null }> {
+    let body: T | null = null;
+    const response = await this.ctx.page.waitForResponse(async (response) => {
+      if (!isDataQueryUrl(response.url(), this.ctx.selectors.apis.DataSource)) {
+        return false;
+      }
+      const parsedBody = (await response.json().catch(() => null)) as T | null;
+      if (cb && !(await cb(response, parsedBody))) {
+        return false;
+      }
+      body = parsedBody;
+      return true;
+    });
+    return { response, body };
   }
 }

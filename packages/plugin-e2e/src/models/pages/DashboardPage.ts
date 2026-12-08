@@ -7,7 +7,9 @@ import { PanelEditPage } from './PanelEditPage';
 import { TimeRange } from '../components/TimeRange';
 import { Panel } from '../components/Panel';
 import { isLegacyFeatureEnabled } from '../../fixtures/isFeatureToggleEnabled';
-import { resolveGrafanaSelector } from '../utils';
+import { isDataQueryUrl } from '../../utils/dataSourceRequests';
+
+const ADD_PANE_OPEN_TIMEOUT = 2000;
 
 export class DashboardPage extends GrafanaPage {
   dataSourcePicker: any;
@@ -30,13 +32,13 @@ export class DashboardPage extends GrafanaPage {
   async goto(options: NavigateOptions = {}) {
     // arm listeners before navigation to capture responses from panels that load instantly
     this.ctx.page.on('request', (req) => {
-      if (req.url().includes(this.ctx.selectors.apis.DataSource.query)) {
+      if (isDataQueryUrl(req.url(), this.ctx.selectors.apis.DataSource)) {
         this.pendingQueryCount++;
         this.hasSeenQuery = true;
       }
     });
     this.ctx.page.on('response', (res) => {
-      if (res.url().includes(this.ctx.selectors.apis.DataSource.query)) {
+      if (isDataQueryUrl(res.url(), this.ctx.selectors.apis.DataSource)) {
         this.pendingQueryCount = Math.max(0, this.pendingQueryCount - 1);
       }
     });
@@ -57,16 +59,26 @@ export class DashboardPage extends GrafanaPage {
   /**
    * Returns a locator for the dashboard toolbar area that contains the time range controls.
    *
-   * - Grafana ≥ 11.1.0: resolves to `Dashboard.Controls` (scenes-based dashboard controls bar)
-   * - Grafana 9.4.0–11.0.x: resolves to `NavToolbar.container`
-   * - Grafana < 9.4.0: falls back to `.page-toolbar`
+   * The thresholds are the versions at which each toolbar became the *default*, not the versions
+   * at which its selector first existed. Both toolbars shipped behind a feature toggle that was
+   * still off by default for two minor releases, so gating on first availability resolves to an
+   * element that Grafana never renders:
+   *
+   * - `dashboard controls` is declared from 11.1.0 but belongs to the scenes dashboard, and
+   *   `dashboardScene` is only default-on from 11.3.0.
+   * - `Nav toolbar` is declared from 9.4.0 but belongs to the top nav, and `topnav` is only
+   *   default-on from 9.5.0 — the same threshold `addPanel` already uses below.
+   *
+   * - Grafana ≥ 11.3.0: resolves to `Dashboard.Controls` (scenes-based dashboard controls bar)
+   * - Grafana 9.5.0–11.2.x: resolves to `NavToolbar.container`
+   * - Grafana < 9.5.0: falls back to `.page-toolbar`
    */
   get toolbar() {
     const { components, pages } = this.ctx.selectors;
-    if (gte(this.ctx.grafanaVersion, '11.1.0')) {
+    if (gte(this.ctx.grafanaVersion, '11.3.0')) {
       return this.getByGrafanaSelector(pages.Dashboard.Controls);
     }
-    return gte(this.ctx.grafanaVersion, '9.4.0')
+    return gte(this.ctx.grafanaVersion, '9.5.0')
       ? this.getByGrafanaSelector(components.NavToolbar.container)
       : this.ctx.page.locator('.page-toolbar');
   }
@@ -170,6 +182,63 @@ export class DashboardPage extends GrafanaPage {
   }
 
   /**
+   * Switches an existing dashboard to edit mode, either with the edit button or with the dashboard mode picker
+   * that replaces it when grafana.dashboardPreviewMode is on.
+   */
+  private async enterEditMode() {
+    const { editButton, modePickerButton, modeEditingOption } = this.ctx.selectors.components.NavToolbar.editDashboard;
+    const editButtonLocator = this.getByGrafanaSelector(editButton);
+
+    // the selectors come with the Grafana build, and a build can report 13.4.0 before it ships them
+    if (!modePickerButton || !modeEditingOption) {
+      await editButtonLocator.click();
+      return;
+    }
+
+    const modePickerLocator = this.getByGrafanaSelector(modePickerButton);
+
+    await expect(async () => {
+      expect(
+        (await editButtonLocator.isVisible()) || (await modePickerLocator.isVisible()),
+        'expected the edit dashboard button or the dashboard mode picker to be visible'
+      ).toBe(true);
+    }).toPass();
+
+    if (await editButtonLocator.isVisible()) {
+      await editButtonLocator.click();
+      return;
+    }
+
+    await modePickerLocator.click();
+    await this.getByGrafanaSelector(modeEditingOption).click();
+  }
+
+  /**
+   * Returns the add panel UI the page renders. Boot data toggles can disagree with the UI (#3016).
+   */
+  private async detectDashboardLayout(): Promise<'sidebar' | 'toolbar'> {
+    const { components, constants } = this.ctx.selectors;
+    const sidebar = this.getByGrafanaSelector(components.Sidebar.container);
+    // small viewports collapse the sidebar and leave only its toggle
+    const sidebarToggle = this.getByGrafanaSelector(components.Sidebar.showHideToggle);
+    const toolbarAddButton = this.getByGrafanaSelector(
+      components.PageToolbar.itemButton(constants.PageToolBar.itemButtonTitle)
+    );
+
+    // `.or().first()` can resolve to a hidden element, so poll each one
+    await expect(async () => {
+      expect(
+        (await sidebar.isVisible()) || (await sidebarToggle.isVisible()) || (await toolbarAddButton.isVisible())
+      ).toBe(true);
+    }).toPass();
+
+    if ((await sidebar.isVisible()) || (await sidebarToggle.isVisible())) {
+      return 'sidebar';
+    }
+    return 'toolbar';
+  }
+
+  /**
    * Clicks the buttons to add a new panel and returns the panel edit page for the new panel
    */
   async addPanel(): Promise<PanelEditPage> {
@@ -184,7 +253,7 @@ export class DashboardPage extends GrafanaPage {
 
     // In scenes powered dashboards, one needs to click the edit button before adding a new panel in already existing dashboards
     if (scenesEnabled && this.dashboard?.uid) {
-      await this.getByGrafanaSelector(components.NavToolbar.editDashboard.editButton).click();
+      await this.enterEditMode();
     }
     // on small screens, the toolbar buttons are hidden behind a "Show more items" button
     const viewportDimensions = await this.ctx.page.viewportSize();
@@ -202,12 +271,21 @@ export class DashboardPage extends GrafanaPage {
     // When the toggle is off, Grafana 13 still renders the legacy toolbar UI, so we
     // fall through to the >= 9.5.0 branch below.
     const useNewSidebarLayout =
-      gte(this.ctx.grafanaVersion, '13.0.0') && (await isLegacyFeatureEnabled(this.ctx.page, 'dashboardNewLayouts'));
+      gte(this.ctx.grafanaVersion, '13.0.0') && (await this.detectDashboardLayout()) === 'sidebar';
 
     if (useNewSidebarLayout) {
-      await this.ctx.page.waitForSelector(resolveGrafanaSelector(this.ctx.selectors.components.Sidebar.container));
+      if (!(await this.getByGrafanaSelector(components.Sidebar.container).isVisible())) {
+        await this.getByGrafanaSelector(components.Sidebar.showHideToggle).click();
+      }
       const newPanelButton = this.getByGrafanaSelector(components.Sidebar.newPanelButton);
-      if (!(await newPanelButton.isVisible())) {
+      // new dashboards open the add pane themselves; toggling it too early closes it
+      const isAddPaneOpen = this.dashboard?.uid
+        ? await newPanelButton.isVisible()
+        : await newPanelButton.waitFor({ state: 'visible', timeout: ADD_PANE_OPEN_TIMEOUT }).then(
+            () => true,
+            () => false
+          );
+      if (!isAddPaneOpen) {
         await this.getByGrafanaSelector(pages.Dashboard.Sidebar.addButton).click();
       }
       await this.getByGrafanaSelector(components.Sidebar.newPanelButton).click();

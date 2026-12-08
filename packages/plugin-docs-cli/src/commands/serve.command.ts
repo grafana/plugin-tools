@@ -1,10 +1,20 @@
 import type minimist from 'minimist';
 import createDebug from 'debug';
+import type { SnippetValues } from '@grafana/plugin-docs-parser';
 import { startServer } from '../server/server.js';
+import type { PluginScreenshots } from '../validation/types.js';
 
 const debug = createDebug('plugin-docs-cli:serve');
 
-export const serve = async (argv: minimist.ParsedArgs, docsPath: string) => {
+export const serve = async (
+  argv: minimist.ParsedArgs,
+  docsPath: string,
+  pluginType?: string,
+  readmePaths?: string[],
+  docsPathSetting?: string,
+  snippetValues?: SnippetValues,
+  screenshots?: PluginScreenshots
+) => {
   debug('Serve command invoked with args: %O', argv);
 
   // parse port
@@ -19,8 +29,13 @@ export const serve = async (argv: minimist.ParsedArgs, docsPath: string) => {
   try {
     await startServer({
       docsPath,
+      readmePaths,
       port,
       liveReload,
+      pluginType,
+      docsPathSetting,
+      snippetValues,
+      screenshots,
     });
   } catch (error) {
     debug('Failed to start server: %O', error);

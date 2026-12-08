@@ -18,17 +18,33 @@ jobs:
     steps:
       - name: Generate token
         id: app-token
-        uses: grafana/shared-workflows/actions/create-github-app-token@259ba21cb3ff07724f331e26d926d655d24b317b # create-github-app-token/v0.2.3
+        uses: grafana/shared-workflows/actions/create-github-app-token@5bbb526b1728ca57fbe1750c4c27ab6ab06171c2 # create-github-app-token/v1.0
         with:
           github_app: grafana-plugins-platform-bot
           permission_set: release
 
       - id: release
-        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # release-please rewrites "0.0.0-unreleased" create-plugin migrations using its extra-files config.
+      # Here we strip the annotations on the release PR branch so future releases don't re-stamp them.
+      # Checks out main so the action can only run reviewed code.
+      - name: Checkout repository
+        if: ${{ steps.release.outputs.prs_created == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Strip release annotations from migrations
+        if: ${{ steps.release.outputs.prs_created == 'true' }}
+        uses: ./.github/actions/strip-release-annotations
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
 
   publish:
     needs: release
@@ -42,25 +58,25 @@ jobs:
       group: npm-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-
-      - name: Install npm for npm stage publish
-        run: npm install -g npm@11.15.0
 
       - name: Install dependencies
         run: npm ci --no-audit
 
       # Build all packages to ensure dist files are present for publishing
       # Nx and release please don't share the same dependency graph so safer to build everything.
+      # Published packages must come from source, never from the Nx Cloud remote cache.
       - name: Build all packages
+        env:
+          NX_NO_CLOUD: 'true'
         run: npm run build
 
       - name: Publish to npm
@@ -93,7 +109,6 @@ jobs:
               ].join('\n');
             });
             const payload = {
-              channel: 'C09CY9URN31',
               text: `:package: Beep Boop! :robot: Plugin tools ${paths.length} package${paths.length === 1 ? '' : 's'} staged for release`,
               blocks: [
                 {
@@ -115,14 +130,25 @@ jobs:
                 },
               ],
             };
-            core.setOutput('payload', JSON.stringify(payload));
+            // chat.postMessage takes a single channel per call, so emit one payload per channel.
+            const channels = ['C09CY9URN31', 'C0BNRK96T24'];
+            channels.forEach((channel, i) => {
+              core.setOutput(`payload-${i}`, JSON.stringify({ channel, ...payload }));
+            });
 
       - name: Notify Slack
-        uses: grafana/shared-workflows/actions/send-slack-message@eb1fbd807f87aea8f40ff08dc9cd02872cad55b3 # send-slack-message/v2.0.5
+        uses: grafana/shared-workflows/actions/send-slack-message@551bc8d50017d3e95d5da3f8a4826e733a208dc0 # send-slack-message/v3.0.2
         with:
           method: chat.postMessage
           # Set explicitly: the shared action forwards this input unconditionally, so leaving
           # it unset passes an empty string that overrides slackapi's own "false" default and
           # throws on getBooleanInput. Our payload is pre-rendered, so no templating is needed.
           payload-templated: false
-          payload: ${{ steps.slack-payload.outputs.payload }}
+          payload: ${{ steps.slack-payload.outputs.payload-0 }}
+
+      - name: Notify Slack (second channel)
+        uses: grafana/shared-workflows/actions/send-slack-message@551bc8d50017d3e95d5da3f8a4826e733a208dc0 # send-slack-message/v3.0.2
+        with:
+          method: chat.postMessage
+          payload-templated: false
+          payload: ${{ steps.slack-payload.outputs.payload-1 }}

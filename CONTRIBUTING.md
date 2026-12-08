@@ -10,11 +10,13 @@
 - Make Something? 🤓👩🏽‍💻📜🍳
   - [Project Setup](#project-setup)
   - [Contributor License Agreement (CLA)](#contributor-license-agreement-cla)
+  - [Signed Commits](#signed-commits)
   - [Contribute Documentation](#contribute-documentation)
   - [Contribute Code](#contribute-code)
 - Manage Something ✅🙆🏼💃👔
   - [Preview Your Changes Before Release](#preview-your-changes-before-release)
   - [Create a Release](#create-a-release)
+  - [Troubleshooting Releases](#troubleshooting-releases)
 
 ## Introduction
 
@@ -92,18 +94,41 @@ And you should be ready to go!
 
 Plugin-tools is a mono-repo consisting of multiple projects. Please refer to their contributing guides to understand how to develop each one.
 
-| Package Name  | Readme                                                   |
-| ------------- | -------------------------------------------------------- |
-| Create Plugin | [Link](./packages/create-plugin/CONTRIBUTING.md)         |
-| ESlint Plugin | [Link](./packages/eslint-plugin-plugins/CONTRIBUTING.md) |
-| Plugin E2E    | [Link](./packages/plugin-e2e/CONTRIBUTING.md)            |
-| Sign Plugin   | [Link](./packages/sign-plugin/CONTRIBUTING.md)           |
-| TSconfig      | [Link](./packages/tsconfig/CONTRIBUTING.md)              |
-| Website       | [Link](./docusaurus/website/CONTRIBUTING.md)             |
+| Package Name       | Readme                                                   |
+| ------------------ | -------------------------------------------------------- |
+| Create Plugin      | [Link](./packages/create-plugin/CONTRIBUTING.md)         |
+| ESlint Plugin      | [Link](./packages/eslint-plugin-plugins/CONTRIBUTING.md) |
+| Plugin Docs CLI    | [Link](./packages/plugin-docs-cli/CONTRIBUTING.md)       |
+| Plugin Docs Parser | [Link](./packages/plugin-docs-parser/CONTRIBUTING.md)    |
+| Plugin E2E         | [Link](./packages/plugin-e2e/CONTRIBUTING.md)            |
+| Sign Plugin        | [Link](./packages/sign-plugin/CONTRIBUTING.md)           |
+| TSconfig           | [Link](./packages/tsconfig/CONTRIBUTING.md)              |
+| Website            | [Link](./docusaurus/website/CONTRIBUTING.md)             |
 
 ## Contributor License Agreement (CLA)
 
 Before we can accept your pull request, you need to [sign our CLA](https://grafana.com/docs/grafana/latest/developers/cla/). If you haven't, our CLA assistant prompts you to when you create your pull request.
+
+## Signed Commits
+
+Effective June 22, 2026, all Grafana Labs repositories [require signed commits](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-signed-commits). Commits that GitHub cannot verify will block your pull request from being merged.
+
+> **Note**
+> Unsigned commits and pull requests will be rejected and closed. This includes pull requests authored by agents.
+
+To set this up:
+
+- Enable commit signature verification by following [about commit signature verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification).
+- Confirm your setup with [checking your commit and tag signature verification status](https://docs.github.com/en/authentication/troubleshooting-commit-signature-verification/checking-your-commit-and-tag-signature-verification-status).
+
+When a pull request contains commits that GitHub could not verify, an automated comment lists them so you know which ones to fix.
+
+If you only notice after pushing, you can sign the commits already on your branch by rebasing, replacing `main` with the branch you opened the pull request against:
+
+```shell
+git rebase --exec 'git commit --amend --no-edit -S' main
+git push --force-with-lease
+```
 
 ## Contribute Documentation
 
@@ -175,7 +200,7 @@ Consumers install the preview by URL:
 npm i https://pkg.pr.new/grafana/plugin-tools/@grafana/<package-name>@<commit-sha>
 ```
 
-For CLI packages (`create-plugin`, `plugin-docs-cli`, `plugin-meta-extractor`, `plugin-types-bundler`, `react-detect`, `sign-plugin`), you can also run the binary directly without installing:
+For CLI packages (`create-plugin`, `plugin-docs-cli`, `plugin-types-bundler`, `react-detect`, `sign-plugin`), you can also run the binary directly without installing:
 
 ```bash
 npx https://pkg.pr.new/grafana/plugin-tools/@grafana/<cli-package>@<commit-sha>
@@ -212,6 +237,17 @@ The PR-title check (`.github/workflows/check-pr-title.yml`) blocks merges when t
 
 ¹ `bump-minor-pre-major: true` in `release-please-config.json` preserves the project's historical behaviour for 0.x packages — `feat:` produces a minor bump rather than the release-please default of patch.
 
+### Breaking changes in a monorepo
+
+A `feat!:` title or a `BREAKING CHANGE:` footer marks every package the commit touches as breaking, even when the change isn't breaking for some of them. release-please then proposes a major bump for each of those packages, or a minor bump for 0.x packages.
+
+Before you merge a breaking PR, check the diff of each package it touches:
+
+- If the change affects consumers of the package, it's breaking. Peer dependencies, public API, and shipped behavior all count.
+- If the change only affects `devDependencies` or tooling, it isn't breaking.
+
+Move the changes for any non-breaking package to a separate PR with a `fix:` or `chore:` title. If you can't split the PR, plan to add a `Release-As:` footer when you merge. Refer to [Fix an unwanted major bump](#fix-an-unwanted-major-bump).
+
 ### How a release happens
 
 1. **PRs merge to `main`.** Each conventional-commit PR title joins the history.
@@ -233,3 +269,49 @@ After the Slack notification fires:
 3. Verify the staged versions then **Approve** each to send them to the NPM registry.
 
 If you spot a problem with a staged package before approving, **Reject** removes the staged version without publishing.
+
+## Troubleshooting releases
+
+### Fix an unwanted major bump
+
+Use these steps when the release PR proposes a major bump for a package that has no breaking change.
+
+This repository squash merges with the PR title as the subject and a blank body. GitHub drops footers on the branch commits, so `Release-As:` only takes effect when you add it in the merge dialog.
+
+1. Open a PR that changes a file that ships in the affected package, such as its `README.md`. release-please attributes a commit to a package only when it changes files under the package path, so an empty commit doesn't work.
+2. Give the PR a `fix:` title with no scope.
+3. In the merge dialog, enter `Release-As: x.y.z` in the extended description. Replace `x.y.z` with the non-breaking version you want.
+4. Select **Confirm squash and merge**.
+5. Wait for the release-please workflow run on the merge commit to finish.
+6. Open the release PR and check that release-please recalculated the package version to `x.y.z`.
+7. After release-please recalculates the version, remove the stale breaking change and feature entries for the package from `packages/<package>/CHANGELOG.md` on the release branch and from the release PR body. release-please reads the PR body to create tags and GitHub releases, so edit both.
+
+> [!CAUTION]
+> release-please regenerates the release PR when new commits land on `main`, and the new run overwrites your edits to the release PR. Tell the team you're fixing the release, and ask them not to merge to `main` until you merge the release PR.
+
+### Recover from a partial staging failure
+
+The `publish` job stages packages one at a time and stops at the first error. If it fails part way through, some packages are staged and the rest are not. Re-running the job starts again at the first package, which fails with `409 Conflict` because that version is already staged.
+
+Common causes:
+
+- `E401 Unable to authenticate` while staging a package: the npm trusted publisher configuration for that package has expired. A configuration that has not completed a successful publish expires 48 hours after you create it. Recreate it on npmjs.com to start a new 48-hour window. Refer to the [GitHub changelog](https://github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire/).
+- `E409 Cannot stage previously published version`: an earlier run already staged that version.
+
+To recover:
+
+1. In the failed run's log, note which packages staged and which did not.
+2. For each package, confirm the version isn't on the registry. If the version is published the view command returns the version number. A missing version exits with a non-zero code and `E404`. Any other error code means the check itself failed, not that the version is missing.
+
+   ```shell
+   npm view <name>@<version> version --json --silent
+   ```
+
+3. Log in to npm and confirm the version isn't already staged.
+4. Fix the cause of the failure, for example by recreating an expired trusted publisher configuration. Check every package that has not yet staged, not only the one that failed.
+5. On npmjs.com, **Reject** the versions that were already staged.
+6. Re-run the failed job from the Actions UI and approve the `npm-publish` environment. A re-run uses the workflow file from the original commit.
+7. [Approve the staged packages](#approving-staged-packages-on-npm).
+
+> [!NOTE]
+> Only reject and re-run if you want every package to stage from the same run. A version must be both absent from the registry and absent from `npm stage list` before the job can stage it.
