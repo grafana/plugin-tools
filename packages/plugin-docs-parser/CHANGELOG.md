@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.3.0...@grafana/plugin-docs-parser@1.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **plugin-docs-parser:** parse docs on plain HTTP ([#3201](https://github.com/grafana/plugin-tools/issues/3201)) ([95cd142](https://github.com/grafana/plugin-tools/commit/95cd1421203c15dbebf68181ef3dfcc612a5fbaa))
+
 ## [1.3.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.2.0...@grafana/plugin-docs-parser@1.3.0) (2026-12-08)
 
 

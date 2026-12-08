@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.3.0...@grafana/plugin-docs-cli@1.3.1) (2026-12-08)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @grafana/plugin-docs-parser bumped from 1.3.0 to 1.3.1
+
 ## [1.3.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.2.0...@grafana/plugin-docs-cli@1.3.0) (2026-12-08)
 
 
