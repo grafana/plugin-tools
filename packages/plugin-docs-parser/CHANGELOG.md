@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.2.0...@grafana/plugin-docs-parser@1.3.0) (2026-12-08)
+
+
+### Features
+
+* **plugin-docs-parser:** add manifest helpers and manifest versioning ([#3193](https://github.com/grafana/plugin-tools/issues/3193)) ([62d4f37](https://github.com/grafana/plugin-tools/commit/62d4f37f58a2cdb140c4344e50823d95dc31788b))
+
 ## [1.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.1.0...@grafana/plugin-docs-parser@1.2.0) (2026-12-02)
 
 
