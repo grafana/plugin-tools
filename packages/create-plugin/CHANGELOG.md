@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.2.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.0...@grafana/create-plugin@10.2.1) (2026-12-08)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.3.0 to 1.3.1
+
 ## [10.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.1.0...@grafana/create-plugin@10.2.0) (2026-12-08)
 
 
