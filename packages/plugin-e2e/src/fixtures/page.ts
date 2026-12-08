@@ -2,9 +2,10 @@ import { Page, TestFixture } from '@playwright/test';
 import { gte } from '../utils/version';
 
 import { PlaywrightArgs } from '../types';
-import { DEFAULT_OPEN_FEATURE_FLAGS } from '../options';
+import { DEFAULT_LOCAL_STORAGE, DEFAULT_OPEN_FEATURE_FLAGS } from '../options';
 import { setupOpenFeatureRoutes } from './openFeature';
 import { overrideGrafanaBootData } from './scripts/overrideGrafanaBootData';
+import { seedLocalStorage } from './scripts/seedLocalStorage';
 import { handleMergedPreferencesRoute } from './userPreferencesRoute';
 import { mirrorMigratedToggles } from './migratedFeatureToggles';
 
@@ -23,6 +24,9 @@ type PageFixture = TestFixture<Page, PlaywrightArgs>;
  * The `featureToggles` option uses the legacy approach, apart from the migrated toggles above.
  * The `openFeature` option uses OFREP API interception and requires Grafana >= 12.1.0.
  *
+ * The fixture also seeds localStorage with DEFAULT_LOCAL_STORAGE, so onboarding guides that cover page
+ * controls start dismissed.
+ *
  * page.addInitScript adds a script which would be evaluated in one of the following scenarios:
  * - Whenever the page is navigated.
  * - Whenever the child frame is attached or navigated. In this case, the script is evaluated in the context of the
@@ -40,6 +44,9 @@ export const page: PageFixture = async (
   };
   const hasOpenFeature = Object.keys(mergedFlags).length > 0;
   const hasUserPreferences = Object.keys(userPreferences).length > 0;
+
+  // seed localStorage before any of Grafana's scripts read it
+  await page.addInitScript(seedLocalStorage, DEFAULT_LOCAL_STORAGE);
 
   // set up legacy feature toggle overrides via init script
   if (hasFeatureToggles || hasUserPreferences) {
