@@ -1,5 +1,19 @@
 # Changelog
 
+## [10.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.1.0...@grafana/create-plugin@10.2.0) (2026-12-08)
+
+
+### Features
+
+* **create-plugin:** run the app-sdk CLI version go.mod requires ([#3192](https://github.com/grafana/plugin-tools/issues/3192)) ([16cd258](https://github.com/grafana/plugin-tools/commit/16cd2580d4618b00c9e77121ceb276a4d173517f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.2.0 to 1.3.0
+
 ## [10.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.0.0...@grafana/create-plugin@10.1.0) (2026-12-02)
 
 
