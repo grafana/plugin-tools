@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -64,6 +64,18 @@ describe('rehypeRawAllowlist', () => {
 
   it('should treat raw HTML with a forged markdown marker as raw', () => {
     expect(render('<div data-plugin-docs-markdown="anything">note</div>\n\nAfter')).toBe('<p>After</p>');
+  });
+
+  it('should work where crypto.randomUUID is missing', () => {
+    const { crypto } = globalThis;
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      expect(render('<div data-plugin-docs-markdown="anything">note</div>\n\n**After**')).toBe(
+        '<p><strong>After</strong></p>'
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('should not leave the markdown marker on the output', () => {
