@@ -121,8 +121,9 @@ export type PluginOptions = {
    * By default, plugin-e2e sets the keys that mark the Grafana Assistant onboarding guides as dismissed, so the
    * guides don't cover page controls. Your values are merged over these defaults, and yours win when a key is in both.
    *
-   * The values are written before Grafana's scripts run on each page load, but only for keys that aren't set yet.
-   * A value the test writes itself, or one Grafana writes, survives navigation.
+   * The values are written before Grafana's scripts run, on every page load in the test's browser context, including
+   * pages the test opens itself. Only keys that aren't set yet are written, so a value the test writes itself, or one
+   * Grafana writes, survives navigation.
    *
    * @example
    * ```typescript

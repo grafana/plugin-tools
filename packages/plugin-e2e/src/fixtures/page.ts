@@ -2,10 +2,9 @@ import { Page, TestFixture } from '@playwright/test';
 import { gte } from '../utils/version';
 
 import { PlaywrightArgs } from '../types';
-import { DEFAULT_LOCAL_STORAGE, DEFAULT_OPEN_FEATURE_FLAGS } from '../options';
+import { DEFAULT_OPEN_FEATURE_FLAGS } from '../options';
 import { setupOpenFeatureRoutes } from './openFeature';
 import { overrideGrafanaBootData } from './scripts/overrideGrafanaBootData';
-import { seedLocalStorage } from './scripts/seedLocalStorage';
 import { handleMergedPreferencesRoute } from './userPreferencesRoute';
 import { mirrorMigratedToggles } from './migratedFeatureToggles';
 
@@ -24,9 +23,7 @@ type PageFixture = TestFixture<Page, PlaywrightArgs>;
  * The `featureToggles` option uses the legacy approach, apart from the migrated toggles above.
  * The `openFeature` option uses OFREP API interception and requires Grafana >= 12.1.0.
  *
- * The fixture also seeds localStorage with DEFAULT_LOCAL_STORAGE, so onboarding guides that cover page
- * controls start dismissed. The `localStorage` option is merged over the defaults and wins on conflict.
- * Only keys that aren't set yet are written, so a value the test or Grafana writes survives navigation.
+ * localStorage is seeded by the context fixture, so that it also reaches pages that this fixture doesn't create.
  *
  * page.addInitScript adds a script which would be evaluated in one of the following scenarios:
  * - Whenever the page is navigated.
@@ -35,7 +32,7 @@ type PageFixture = TestFixture<Page, PlaywrightArgs>;
  * The script is evaluated after the document was created but before any of its scripts were run.
  */
 export const page: PageFixture = async (
-  { page, featureToggles, openFeature, userPreferences, localStorage, grafanaVersion, selectors },
+  { page, featureToggles, openFeature, userPreferences, grafanaVersion, selectors },
   use
 ) => {
   const hasFeatureToggles = Object.keys(featureToggles).length > 0;
@@ -45,9 +42,6 @@ export const page: PageFixture = async (
   };
   const hasOpenFeature = Object.keys(mergedFlags).length > 0;
   const hasUserPreferences = Object.keys(userPreferences).length > 0;
-
-  // seed localStorage before any of Grafana's scripts read it. keys from the localStorage option win
-  await page.addInitScript(seedLocalStorage, { ...DEFAULT_LOCAL_STORAGE, ...localStorage });
 
   // set up legacy feature toggle overrides via init script
   if (hasFeatureToggles || hasUserPreferences) {
