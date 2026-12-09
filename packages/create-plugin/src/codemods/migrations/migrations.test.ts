@@ -33,6 +33,13 @@ describe('migrations json', () => {
     });
   });
 
+  it('should declare whether each migration supports monorepos', () => {
+    // Left implicit, a new migration would silently run, or silently skip, in a monorepo nobody checked it against.
+    defaultMigrations.forEach((migration) => {
+      expect(typeof migration.supportsMonorepo, migration.name).toBe('boolean');
+    });
+  });
+
   it('should only use released versions that exist', () => {
     // An invalid version never satisfies a range, so the migration would silently never run. A version above
     // package.json has not been released yet, so the migration would stay dormant until it is.

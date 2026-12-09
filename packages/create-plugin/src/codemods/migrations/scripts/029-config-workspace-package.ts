@@ -309,6 +309,12 @@ function declareWorkspace(
 }
 
 export default function migrate(context: Context) {
+  // The monorepo scaffold ships .config as the config package already, and the workspaces at the root are the user's.
+  if (context.project.kind === 'monorepo') {
+    migrationsDebug('029-config-workspace-package: monorepo root, skipping');
+    return context;
+  }
+
   if (!context.doesFileExist('.config/.cprc.json') || !context.doesFileExist('package.json')) {
     migrationsDebug('029-config-workspace-package: not a create-plugin project, skipping');
     return context;

@@ -71,8 +71,21 @@ type RunMigrationsOptions = {
   project?: ProjectLayout;
 };
 
-export async function runMigrations(migrations: Migration[], options: RunMigrationsOptions = {}) {
+export async function runMigrations(allMigrations: Migration[], options: RunMigrationsOptions = {}) {
   const project = options.project ?? resolveProject();
+  const migrations =
+    project.kind === 'monorepo' ? allMigrations.filter((migration) => migration.supportsMonorepo) : allMigrations;
+  const skippedMigrations = allMigrations.filter((migration) => !migrations.includes(migration));
+
+  if (skippedMigrations.length > 0) {
+    output.warning({
+      title: 'Some migrations do not support monorepos yet and were skipped.',
+      body: [
+        ...output.bulletList(skippedMigrations.map((migration) => `${migration.name} (${migration.description})`)),
+        'The plugin version is still updated, so these will not run again. Apply them by hand if your plugins need them.',
+      ],
+    });
+  }
   const migrationList = migrations.map((meta) => `${meta.name} (${meta.description})`);
 
   const migrationListBody = migrationList.length > 0 ? output.bulletList(migrationList) : ['No migrations to run.'];

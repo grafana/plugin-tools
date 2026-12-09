@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import { type FeatureFlags, getConfig } from './utils.config.js';
 import { getExportFileName } from '../utils/utils.files.js';
 import { getPluginJson } from './utils.plugin.js';
+import { resolveProject } from './utils.project.js';
 import { glob } from 'glob';
 import path from 'node:path';
 
@@ -146,6 +147,18 @@ function supportsWorkspaceProtocol(packageManagerName: string, packageManagerVer
   return packageManagerName === 'pnpm' || (packageManagerName === 'yarn' && !isYarnClassic(packageManagerVersion));
 }
 
+// A monorepo root has no plugin.json of its own, so there is nothing to read. Anywhere else a missing or
+// unparseable plugin.json is an error: scaffolding from empty data would quietly produce wrong files.
+function readPluginJsonOrEmpty(rootPath: string) {
+  const srcDir = path.join(rootPath, 'src');
+
+  if (!fs.existsSync(path.join(srcDir, 'plugin.json')) && resolveProject(rootPath).kind === 'monorepo') {
+    return {};
+  }
+
+  return getPluginJson(srcDir);
+}
+
 export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cwd()): TemplateData {
   const { features } = getConfig(rootPath);
   const currentVersion = CURRENT_APP_VERSION;
@@ -181,8 +194,9 @@ export function getTemplateData(cliArgs?: GenerateCliArgs, rootPath = process.cw
     // Updating or migrating a plugin
     // (plugin.json and package.json files are only present if it's an existing plugin)
   } else {
+    // A monorepo root has no src/plugin.json, so templates rendered there only get project-wide data.
     templateData = buildTemplateData({
-      pluginJson: getPluginJson(path.join(rootPath, 'src')),
+      pluginJson: readPluginJsonOrEmpty(rootPath),
       packageManager: getPackageManagerWithFallback(rootPath),
       features,
     });
