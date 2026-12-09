@@ -171,6 +171,12 @@
       "commitMessagePrefix": "chore(ci):"
     },
     { "matchPackageNames": ["typescript"], "allowedVersions": "<6.1.0" },
+    // ci.yml pins the earliest create-plugin version on purpose, to test that `update` can migrate from it.
+    {
+      "matchFileNames": [".github/workflows/ci.yml"],
+      "matchPackageNames": ["@grafana/create-plugin"],
+      "enabled": false
+    },
     // Automerge tiers for the renovate-approve gate (see grafana-catalog-team docs/renovate-automerge).
     // Keep these last so they set automerge for everything above. The workflow approves on the label alone,
     // so the two human-only groups above (create-plugin template actions, plugin-docs-cli) are excluded here.
