@@ -35,6 +35,7 @@ import { grafanaVersion } from './fixtures/grafanaVersion';
 import { namespace } from './fixtures/namespace';
 import { isFeatureToggleEnabled, isLegacyFeatureToggleEnabled } from './fixtures/isFeatureToggleEnabled';
 import { getBooleanOpenFeatureFlag } from './fixtures/getOpenFeatureFlag';
+import { context } from './fixtures/context';
 import { page } from './fixtures/page';
 import { panelEditPage } from './fixtures/panelEditPage';
 import { selectors as e2eSelectors } from './fixtures/selectors';
@@ -109,6 +110,7 @@ export const test = testWithInternal.extend<PluginFixture, PluginOptions>({
   login,
   grafanaAPIClient,
   createDataSourceConfigPage,
+  context,
   page,
   dashboardPage,
   panelEditPage,

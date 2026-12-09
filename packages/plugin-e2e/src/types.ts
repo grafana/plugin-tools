@@ -116,6 +116,27 @@ export type PluginOptions = {
   };
 
   /**
+   * Optionally, you can add localStorage values that each test starts with, or override the defaults.
+   *
+   * By default, plugin-e2e sets the keys that mark the Grafana Assistant onboarding guides as dismissed, so the
+   * guides don't cover page controls. Your values are merged over these defaults, and yours win when a key is in both.
+   *
+   * The values are written before Grafana's scripts run, on every page load in the test's browser context, including
+   * pages the test opens itself. Only keys that aren't set yet are written, so a value the test writes itself, or one
+   * Grafana writes, survives navigation.
+   *
+   * @example
+   * ```typescript
+   * test.use({
+   *   localStorage: {
+   *     'myorg-myapp-onboarding-done': 'true',
+   *   },
+   * });
+   * ```
+   */
+  localStorage: Record<string, string>;
+
+  /**
    * Optionally, you can add or override user preferences for the Grafana user.
    * The user preferences you specify here will be applied to window.grafanaBootData.user.preferences object.
    * Since all tests receive a new, isolated browser context, the user preferences will be reset for each test.

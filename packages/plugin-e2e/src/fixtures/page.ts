@@ -23,6 +23,8 @@ type PageFixture = TestFixture<Page, PlaywrightArgs>;
  * The `featureToggles` option uses the legacy approach, apart from the migrated toggles above.
  * The `openFeature` option uses OFREP API interception and requires Grafana >= 12.1.0.
  *
+ * localStorage is seeded by the context fixture, so that it also reaches pages that this fixture doesn't create.
+ *
  * page.addInitScript adds a script which would be evaluated in one of the following scenarios:
  * - Whenever the page is navigated.
  * - Whenever the child frame is attached or navigated. In this case, the script is evaluated in the context of the
