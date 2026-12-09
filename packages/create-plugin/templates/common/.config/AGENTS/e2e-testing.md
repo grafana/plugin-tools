@@ -5,7 +5,11 @@ description: Guides how to write e2e tests using @grafana/plugin-e2e
 
 # E2E testing a Grafana plugin
 
+{{#if isMonorepo}}
+Each plugin in this monorepo uses `@grafana/plugin-e2e` and Playwright for end-to-end testing. Run a plugin's tests from its directory (`plugins/<plugin-id>`).
+{{else}}
 This plugin uses `@grafana/plugin-e2e` and Playwright for end-to-end testing.
+{{/if}}
 
 - Import `test` and `expect` from `@grafana/plugin-e2e`, or from your project's fixtures entrypoint (for example `./fixtures`) if it re-exports them. Do not import them from `@playwright/test` directly.
 - Always use `@grafana/plugin-e2e` fixtures and page models instead of raw Playwright navigation. They handle Grafana version differences automatically.
@@ -163,19 +167,32 @@ Tests often need pre-configured datasources, dashboards or alert rules. Use [Gra
 - Each test should be independent. Provision the resources you need rather than relying on state from previous tests.
 - Use [environment variable interpolation](https://grafana.com/docs/grafana/latest/administration/provisioning/#using-environment-variables) for secrets - never commit credentials to the repository.
 - If CI requires provisioning, make sure `provisioning/` is not in `.gitignore`.
+{{#if isMonorepo}}
+- Provisioning is shared. One Grafana loads every plugin's files from the `provisioning/` folder at the repository root, so prefix a plugin's files with its plugin ID to keep them apart: `provisioning/datasources/<plugin-id>-datasources.yml`, `provisioning/dashboards/<plugin-id>/dashboard.json`, and for dashboards a provider file `provisioning/dashboards/<plugin-id>.yaml` whose `path` is `/etc/grafana/provisioning/dashboards/<plugin-id>`. The shared Playwright config sets `provisioningRootDir` to that folder, so pass the prefixed names to the fixtures, for example `readProvisionedDataSource({ fileName: '<plugin-id>-datasources.yml' })` and `readProvisionedDashboard({ fileName: '<plugin-id>/dashboard.json' })`.
+{{/if}}
 
 ## Running tests
 
+{{#if isMonorepo}}
+Tests should be run against multiple Grafana versions. Check `grafanaDependency` in the plugin's own `src/plugin.json` for the minimum supported version. Each plugin has its own.
+{{else}}
 Tests should be run against multiple Grafana versions. Check `grafanaDependency` in `src/plugin.json` for the minimum supported version.
+{{/if}}
 
 **Min supported version**:
 Use the version from `grafanaDependency` in `plugin.json`.
 
 ```bash
 # terminal 1 - replace <min-supported-version> with the grafanaDependency version
+{{#if isMonorepo}}
+# run from the repository root after building the plugins: it starts one Grafana that loads every plugin
+{{/if}}
 GRAFANA_VERSION=<min-supported-version> {{packageManagerName}} run server
 
 # terminal 2
+{{#if isMonorepo}}
+# run from the plugin directory
+{{/if}}
 {{packageManagerName}} run e2e
 ```
 
@@ -183,8 +200,14 @@ GRAFANA_VERSION=<min-supported-version> {{packageManagerName}} run server
 
 ```bash
 # terminal 1 - use the latest dev image tag from https://hub.docker.com/r/grafana/grafana-dev/tags
+{{#if isMonorepo}}
+# run from the repository root after building the plugins
+{{/if}}
 GRAFANA_IMAGE=grafana-dev GRAFANA_VERSION=<latest-dev-tag> {{packageManagerName}} run server
 
 # terminal 2
+{{#if isMonorepo}}
+# run from the plugin directory
+{{/if}}
 {{packageManagerName}} run e2e
 ```

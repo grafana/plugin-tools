@@ -6,7 +6,11 @@
 /build-plugin
 ```
 
+{{#if isMonorepo}}
+Run this from the directory of one plugin (`plugins/<plugin-id>`), not from the repository root.
+{{else}}
 Run this from the root of your plugin directory.
+{{/if}}
 
 ## Steps
 
