@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.1.1...@grafana/plugin-e2e@4.2.0) (2026-12-09)
+
+
+### Features
+
+* **plugin-e2e:** add a localStorage option and dismiss Grafana Assistant guides by default ([#3203](https://github.com/grafana/plugin-tools/issues/3203)) ([1fc13a2](https://github.com/grafana/plugin-tools/commit/1fc13a21f62d6922ac2d54c698bb8a8f271c761d))
+
 ## [4.1.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.1.0...@grafana/plugin-e2e@4.1.1) (2026-11-19)
 
 
