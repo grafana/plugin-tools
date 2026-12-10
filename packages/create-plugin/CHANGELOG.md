@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.2.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.1...@grafana/create-plugin@10.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* stop pnpm scaffolds failing installs for build scripts ([#3189](https://github.com/grafana/plugin-tools/issues/3189)) ([3492b75](https://github.com/grafana/plugin-tools/commit/3492b75a568ef4f0be283df40c8d524af8dc490b))
+
 ## [10.2.1](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.0...@grafana/create-plugin@10.2.1) (2026-12-08)
 
 
