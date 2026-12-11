@@ -1,5 +1,15 @@
 # Changelog
 
+## [10.2.3](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.2...@grafana/create-plugin@10.2.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **templates:** Update create-plugin template github actions ([#3155](https://github.com/grafana/plugin-tools/issues/3155)) ([2edc6f1](https://github.com/grafana/plugin-tools/commit/2edc6f1d2796b2f1c2fa5639975abac3f49d53ff))
+* **templates:** update grafana/plugin-actions/build-plugin action to v2.0.3 ([#3153](https://github.com/grafana/plugin-tools/issues/3153)) ([289b93c](https://github.com/grafana/plugin-tools/commit/289b93cb26395b615e4c8c99a78bbf3b9764826a))
+* **templates:** update grafana/plugin-actions/bundle-size action to v1.1.2 ([#3154](https://github.com/grafana/plugin-tools/issues/3154)) ([0079b17](https://github.com/grafana/plugin-tools/commit/0079b17c310d8ad64a14c71d39a7d6052fa962a7))
+* **templates:** update grafana/plugin-actions/create-plugin-update action to v2.1.1 ([#3176](https://github.com/grafana/plugin-tools/issues/3176)) ([5ed6755](https://github.com/grafana/plugin-tools/commit/5ed67554543a577b7fe7937b6e2f38e9bb3586cb))
+
 ## [10.2.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.1...@grafana/create-plugin@10.2.2) (2026-12-09)
 
 

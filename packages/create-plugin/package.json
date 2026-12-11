@@ -1,6 +1,6 @@
 {
   "name": "@grafana/create-plugin",
-  "version": "10.2.2",
+  "version": "10.2.3",
   "repository": {
     "type": "git",
     "directory": "packages/create-plugin",
