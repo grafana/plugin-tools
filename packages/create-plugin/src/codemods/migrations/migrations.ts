@@ -185,6 +185,13 @@ export default [
       'Fix slow regex in the react-inlinesvg Jest mock that could time out tests rendering large inline SVG strings.',
     scriptPath: import.meta.resolve('./scripts/027-inlinesvg-mock-regex.js'),
   },
+  {
+    name: '028-typescript-6',
+    version: '0.0.0-unreleased', // x-release-please-version
+    description:
+      'Update TypeScript to v6 and add explicit `types` (`jest`, `node`) to `.config/tsconfig.json` in preparation for TypeScript 7.',
+    scriptPath: import.meta.resolve('./scripts/028-typescript-6.js'),
+  },
   // Do not use LEGACY_UPDATE_CUTOFF_VERSION for new migrations. It is only used above to force migrations to run
   // for those written before the switch to updates as migrations.
   //

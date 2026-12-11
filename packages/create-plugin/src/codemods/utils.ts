@@ -302,7 +302,20 @@ const DIST_TAGS = {
  * @param orEqualTo - Whether to check for greater than or equal to (>=) instead of just greater than (>).
  *
  */
-export function isVersionGreater(incomingVersion: string, existingVersion: string, orEqualTo = false) {
+export function isVersionGreater(incomingVersion: string, existingVersion: string, orEqualTo = false): boolean {
+  const incomingAlias = parseNpmAlias(incomingVersion);
+  const existingAlias = parseNpmAlias(existingVersion);
+
+  if (incomingAlias || existingAlias) {
+    if (incomingVersion === existingVersion) {
+      return orEqualTo;
+    }
+    if (!incomingAlias || !existingAlias || incomingAlias.packageName !== existingAlias.packageName) {
+      return true;
+    }
+    return isVersionGreater(incomingAlias.range, existingAlias.range, orEqualTo);
+  }
+
   const incomingIsDistTag = incomingVersion in DIST_TAGS;
   const existingIsDistTag = existingVersion in DIST_TAGS;
 
@@ -331,6 +344,23 @@ export function isVersionGreater(incomingVersion: string, existingVersion: strin
   }
 
   return gt(incomingSemver, existingSemver);
+}
+
+function parseNpmAlias(version: string): { packageName: string; range: string } | null {
+  if (!version.startsWith('npm:')) {
+    return null;
+  }
+
+  const spec = version.slice(4);
+  const atIndex = spec.lastIndexOf('@');
+  if (atIndex <= 0) {
+    return { packageName: spec, range: '' };
+  }
+
+  return {
+    packageName: spec.slice(0, atIndex),
+    range: spec.slice(atIndex + 1),
+  };
 }
 
 /**

@@ -557,5 +557,33 @@ describe('utils', () => {
         expect(isVersionGreater('>=1.0.0', '0.9.0')).toBe(true);
       });
     });
+
+    describe('npm alias comparison', () => {
+      it('should return true when switching between a semver version and an npm alias', () => {
+        expect(isVersionGreater('npm:@typescript/typescript6@^6.0.2', '5.9.2')).toBe(true);
+        expect(isVersionGreater('npm:@typescript/typescript6@^6.0.2', '^6.0.3')).toBe(true);
+        expect(isVersionGreater('^7.1.0', 'npm:@typescript/typescript6@^6.0.2')).toBe(true);
+      });
+
+      it('should return false when both aliases are identical', () => {
+        expect(isVersionGreater('npm:@typescript/typescript6@^6.0.2', 'npm:@typescript/typescript6@^6.0.2')).toBe(
+          false
+        );
+        expect(isVersionGreater('npm:typescript@^7.0.2', 'npm:typescript@^7.0.2')).toBe(false);
+      });
+
+      it('should compare semver ranges when both versions alias the same package', () => {
+        expect(isVersionGreater('npm:typescript@^7.0.2', 'npm:typescript@^7.0.0')).toBe(true);
+        expect(isVersionGreater('npm:typescript@^7.0.2', 'npm:typescript@^7.1.0')).toBe(false);
+        expect(isVersionGreater('npm:@typescript/typescript6@^6.0.5', 'npm:@typescript/typescript6@^6.0.2')).toBe(true);
+        expect(isVersionGreater('npm:@typescript/typescript6@^6.0.2', 'npm:@typescript/typescript6@^6.0.5')).toBe(
+          false
+        );
+      });
+
+      it('should return true when aliases point to different packages', () => {
+        expect(isVersionGreater('npm:typescript@^7.0.2', 'npm:@typescript/typescript6@^6.0.2')).toBe(true);
+      });
+    });
   });
 });
