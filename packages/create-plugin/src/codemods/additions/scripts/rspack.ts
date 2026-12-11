@@ -113,7 +113,7 @@ const resolveTemplatePath = (relativePath: string) =>
 
 // updateFile is a no-op for identical content, so re-rendering on every run keeps the addition idempotent
 function renderTemplateFiles(context: Context, filePaths: string[], includeWarning = true): void {
-  const templateData = { ...getTemplateData(), ...RSPACK_TEMPLATE_DATA_OVERRIDES };
+  const templateData = { ...getTemplateData(undefined, context.basePath), ...RSPACK_TEMPLATE_DATA_OVERRIDES };
   for (const filePath of filePaths) {
     const rendered = renderTemplate(resolveTemplatePath(filePath), includeWarning, templateData);
     if (context.doesFileExist(filePath)) {
