@@ -726,6 +726,28 @@ export type RequestOptions = {
   waitForResponsePredicateCallback?: string | RegExp | ((response: Response) => boolean | Promise<boolean>);
 };
 
+/**
+ * A query as Grafana sends it in the body of a data query request. Pass your own query type to `findDataQuery` to
+ * type the fields of your data source's query.
+ */
+export interface SentDataQuery {
+  refId: string;
+  datasource?: { type?: string; uid?: string };
+  [key: string]: unknown;
+}
+
+export interface FindDataQueryOptions {
+  /**
+   * The `refId` of the query. Leave it out to match a query with any `refId`.
+   */
+  refId?: string;
+
+  /**
+   * The uid of the data source the query is sent to. Leave it out to match a query to any data source.
+   */
+  dataSourceUid?: string;
+}
+
 export type NavigateOptions = {
   /**
    * Referer header value.

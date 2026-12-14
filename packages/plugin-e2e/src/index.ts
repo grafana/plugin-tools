@@ -96,6 +96,14 @@ export { isLegacyFeatureEnabled, isFeatureEnabled } from './fixtures/isFeatureTo
 export { DEFAULT_A11Y_TAGS } from './fixtures/scanForA11yViolations';
 export { resolveGrafanaSelector } from './models/utils';
 export { gte, lt, lte, gt, eq, satisfies } from './utils/version';
+export {
+  isAppPlatformQueryUrl,
+  isDashboardSaveUrl,
+  isDataQueryUrl,
+  isDataSourceSaveUrl,
+  isHealthCheckUrl,
+  findDataQuery,
+} from './utils/requests';
 
 // first extend with internal fixtures (not exposed to tests)
 const testWithInternal = base.extend<InternalFixtures>({
