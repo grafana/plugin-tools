@@ -18,7 +18,7 @@ Each `.md` file in your docs folder is one page. The folder structure becomes th
 ```
 docs/
 ├── index.md            # landing page for your documentation
-├── configuration.md
+├── configure.md
 └── query-editor/
     ├── index.md        # the "Query editor" page and sidebar category
     └── macros.md
@@ -40,6 +40,7 @@ sidebar_position: 2
 | `description`      | Yes      | Used for search engines and link previews.                                                           |
 | `sidebar_position` | No       | Orders pages within a folder, lowest first. Pages without one come last. `index.md` is always first. |
 | `slug`             | No       | Overrides the URL segment generated from the file name. Not allowed on the root `index.md`.          |
+| `keywords`         | No       | A list of search keywords for the page, for example `- data source`.                                 |
 
 ## Headings
 
@@ -128,14 +129,14 @@ never highlighted.
 Link to another page with a relative path to its `.md` file. Add `#anchor` to link to a heading:
 
 ```markdown
-Refer to [Configure the data source](./configuration.md#authentication).
+Refer to [Configure the data source](./configure.md#authentication).
 Refer to [Macros](./query-editor/macros.md).
 ```
 
 - The link works on GitHub and is rewritten to the page's URL on grafana.com, including any custom
   `slug`.
 - To link to a folder's page, link to its `index.md`, such as `./query-editor/index.md`.
-- Don't use absolute paths like `/docs/configuration`, and don't link to your own pages with a full
+- Don't use absolute paths like `/docs/configure`, and don't link to your own pages with a full
   `https://grafana.com/...` URL. Use relative paths, so the link keeps working when your docs move.
 
 Reference-style links work too, and are checked the same way:
@@ -143,7 +144,7 @@ Reference-style links work too, and are checked the same way:
 ```markdown
 Refer to [Configure the data source][configure].
 
-[configure]: ./configuration.md
+[configure]: ./configure.md
 ```
 
 External links use the full URL. A bare URL such as `https://grafana.com` becomes a link
@@ -168,6 +169,20 @@ relative path:
 - Static images can be up to 300KB, GIFs up to 1MB and all images together up to 5MB.
 - Always write alt text that describes the image. Screen readers read it out, and it's shown if
   the image fails to load.
+
+To show a screenshot that `info.screenshots` in `plugin.json` lists without a second copy in your
+docs folder, link to it where it is. Only listed screenshots can be outside the docs folder:
+
+```markdown
+![Ten traffic lights in a grid](../src/img/screenshots/grid-layout.png)
+```
+
+To mark a spot that still needs an image, leave a screenshot marker on its own line. It's an HTML comment,
+so it isn't shown. [Screenshots](./screenshots.md) has the details:
+
+```markdown
+<!-- screenshot: the query editor in builder mode with one filter -->
+```
 
 ## Callouts
 
@@ -249,6 +264,12 @@ Any **markdown** works here, including code blocks.
 - Attributes other than `open` are removed.
 - GitHub shows collapsible sections the same way.
 
+## Snippets
+
+Pages scaffolded by `create-plugin` can contain snippets: shared text between
+`<!-- snippet:<name> -->` and `<!-- /snippet:<name> -->` markers that Grafana keeps up to date. For how
+they work and what you can change, refer to [Snippets](./snippets.md).
+
 ## Footnotes
 
 ```markdown
@@ -264,8 +285,9 @@ Footnotes are collected at the end of the page.
 These are removed when your page is rendered, or shown as plain text:
 
 - **Raw HTML** other than `<details>`, `<summary>`, `<br>` and `<hr>`, for example `<div>`, `<span>` or
-  `<iframe>`. `serve` reports it as a warning and `validate` as an error, and it's removed when the
-  page is rendered. Write it in markdown instead. HTML comments don't show on the page.
+  `<iframe>`. Validation reports it as an error, and it's removed when the page is rendered. Write
+  it in markdown instead. HTML comments don't show on the page.
+  [Snippet](./snippets.md) markers are comments too.
 - **Docs website shortcodes** such as `{{< figure >}}` or `{{< tabs >}}`. To convert them, refer to
   [Migrate from the docs website](./migrate-from-docs-website.md).
 - **MDX and JSX components.**

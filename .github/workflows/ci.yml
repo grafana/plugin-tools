@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-x64
@@ -19,27 +23,40 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      public-packages-affected: ${{ steps.affected.outputs.public-packages-affected }}
+      create-plugin-affected: ${{ steps.affected.outputs.create-plugin-affected }}
     env:
       NX_BRANCH: ${{ github.event.number || github.ref_name }}
     steps:
+      # The read-write Nx Cloud token is only available on main. Everywhere else Nx uses the read-only token in nx.json.
       - id: get-secrets
-        if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@f1614b210386ac420af6807a997ac7f6d96e477a # get-vault-secrets/v1.3.1
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
             NX_CLOUD_ACCESS_TOKEN=nx_token:nx_token
 
+      # get-vault-secrets v2 no longer exports env vars, and Nx reads the token from the environment.
+      - name: Export Nx Cloud token
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          # Step env is evaluated even when the step is skipped, so fall back to '{}' to keep fromJSON from failing.
+          NX_CLOUD_ACCESS_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets || '{}').NX_CLOUD_ACCESS_TOKEN }}
+        run: echo "NX_CLOUD_ACCESS_TOKEN=${NX_CLOUD_ACCESS_TOKEN}" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # We need to fetch all branches and commits so that Nx affected has a base to compare against.
+          filter: tree:0
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: nrwl/nx-set-shas@afb73a62d26e41464e9254689e1fd6122ee683c1 # v5.0.1
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
       - name: Setup nodejs
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
           registry-url: 'https://registry.npmjs.org'
@@ -47,6 +64,27 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit
+
+      # The jobs that scaffold plugins from the packed packages only need to run when a published package
+      # is affected. Files they are configured by (see sharedGlobals in nx.json) count as affecting every package.
+      # The update test only uses create-plugin, so it has its own output.
+      - name: Detect affected packages
+        id: affected
+        run: |
+          # --json is explicit: without it nx only prints JSON when it detects an AI agent.
+          affected_packages="$(npx nx show projects --affected -p 'tag:npm:public' --json)"
+          echo "Affected public packages: $affected_packages"
+          if [ "$affected_packages" != "[]" ]; then
+            echo "public-packages-affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "public-packages-affected=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "$affected_packages" == *'"@grafana/create-plugin"'* ]]; then
+            echo "create-plugin-affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "create-plugin-affected=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check types
         run: npm exec nx affected -- --target typecheck --parallel
       - name: Lint
@@ -64,10 +102,10 @@ jobs:
         run: |
           mkdir ./packed-artifacts
           npm version patch --workspace="@grafana/create-plugin" --commit-hooks=false --git-tag-version=false
-          npm pack --workspace="@grafana/create-plugin" --workspace="@grafana/sign-plugin" --workspace="@grafana/plugin-e2e" --workspace="@grafana/tsconfig" --pack-destination="./packed-artifacts"
+          npm pack --workspace=packages --pack-destination="./packed-artifacts"
           cp ./.github/knip.json ./packed-artifacts
       - name: Upload artifacts for testing
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packed-artifacts
           path: ./packed-artifacts
@@ -75,7 +113,7 @@ jobs:
 
   test-node-versions:
     runs-on: ubuntu-x64
-    if: "!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
+    if: "needs.test.outputs.public-packages-affected == 'true' && !contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
     name: Test node versions
     permissions:
       contents: read
@@ -84,35 +122,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - 20
-          - 22
-          - 24
+        include:
+          - node-version: 22
+            test-signing: false
+          - node-version: 24
+            test-signing: true
+          - node-version: 26
+            test-signing: true
     env:
       WORKING_DIR: 'myorg-nobackend-panel'
     steps:
       - id: get-secrets
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@f1614b210386ac420af6807a997ac7f6d96e477a # get-vault-secrets/v1.3.1
+        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
             GRAFANA_ACCESS_POLICY_TOKEN=gcom_access_policy_token:gcom_access_policy_token
-          export_env: false
 
       - name: Setup nodejs
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node-version }}
 
       - name: Download packed artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packed-artifacts
           path: ./packed-artifacts
 
       - name: Install npm packages globally
-        run: for file in *.tgz; do npm install -g "$file"; done
+        # Install all tarballs in one command so workspace deps resolve to their packed siblings
+        # instead of the registry (release PRs bump versions that aren't published yet).
+        run: npm install -g ./*.tgz
         working-directory: ./packed-artifacts
 
       - name: Generate plugin
@@ -126,6 +168,13 @@ jobs:
         run: |
           TSCONFIG_PACKAGE=$(ls ../packed-artifacts/grafana-tsconfig-*.tgz | xargs basename)
           npm install ../packed-artifacts/${TSCONFIG_PACKAGE}
+        working-directory: ./${{ env.WORKING_DIR }}
+
+      - name: Install packed plugin-e2e, eslint-config, and sign-plugin
+        run: |
+          PLUGIN_E2E_PACKAGE=$(ls ../packed-artifacts/grafana-plugin-e2e-*.tgz | xargs basename)
+          ESLINT_CONFIG_PACKAGE=$(ls ../packed-artifacts/grafana-eslint-config-*.tgz | xargs basename)
+          npm install ../packed-artifacts/${PLUGIN_E2E_PACKAGE} ../packed-artifacts/${ESLINT_CONFIG_PACKAGE} ../packed-artifacts/grafana-sign-plugin-*.tgz
         working-directory: ./${{ env.WORKING_DIR }}
 
       - name: Lint plugin frontend
@@ -144,6 +193,35 @@ jobs:
         run: npm run test:ci
         working-directory: ./${{ env.WORKING_DIR }}
 
+      - name: '@grafana/react-detect - analyse plugin'
+        # --noErrorExitCode: React 19 findings shouldn't fail the job, only crashes should.
+        run: react-detect --json --noErrorExitCode
+        working-directory: ./${{ env.WORKING_DIR }}
+
+      - name: '@grafana/plugin-types-bundler - bundle plugin types'
+        # Write outside dist/ so the bundled types don't end up in the signed plugin.
+        run: plugin-types-bundler --entry-point src/types.ts --out-dir ../types-bundler-out
+        working-directory: ./${{ env.WORKING_DIR }}
+
+      - name: '@grafana/plugin-docs-cli - validate docs'
+        # The scaffold has no docs, so add a stub. Validation findings are expected;
+        # only fail if the CLI didn't produce well-formed JSON (e.g. it crashed).
+        run: |
+          node -e "const f='src/plugin.json';const p=JSON.parse(require('fs').readFileSync(f,'utf8'));p.docsPath='docs';require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          mkdir -p docs
+          printf -- '---\ntitle: Overview\n---\n\nStub page.\n' > docs/index.md
+          plugin-docs-cli validate --json > ../docs-validate.json || true
+          node -e "const r=JSON.parse(require('fs').readFileSync('../docs-validate.json','utf8'));if(typeof r.valid!=='boolean'){process.exit(1)}"
+        working-directory: ./${{ env.WORKING_DIR }}
+
+      - name: '@grafana/plugin-docs-parser - parse markdown'
+        # Install the packed parser so we test this branch's code, not the registry copy plugin-docs-cli depends on.
+        run: |
+          DOCS_PARSER_PACKAGE=$(ls ../packed-artifacts/grafana-plugin-docs-parser-*.tgz | xargs basename)
+          npm install ../packed-artifacts/${DOCS_PARSER_PACKAGE}
+          node --input-type=module -e "import { parseMarkdown } from '@grafana/plugin-docs-parser'; const { frontmatter } = parseMarkdown('---\\ntitle: Overview\\n---\\n\\n# Hello\\n'); if (frontmatter.title !== 'Overview') { process.exit(1); }"
+        working-directory: ./${{ env.WORKING_DIR }}
+
       - name: Install playwright dependencies
         run: npm exec playwright install --with-deps chromium
         working-directory: ./${{ env.WORKING_DIR }}
@@ -157,7 +235,7 @@ jobs:
         working-directory: ./${{ env.WORKING_DIR }}
 
       - name: Wait for grafana server (10.4.0)
-        uses: grafana/plugin-actions/wait-for-grafana@686ff644d420875e6eeb7b4c10d52d634feeacee # wait-for-grafana/v1.0.4
+        uses: grafana/plugin-actions/wait-for-grafana@4205a0824a13b71fdb9b9b49f28f5f72b754f81f # wait-for-grafana/v1.0.5
         with:
           url: http://localhost:3000/login
 
@@ -171,25 +249,73 @@ jobs:
         working-directory: ./${{ env.WORKING_DIR }}
 
       - name: '@grafana/sign-plugin - use GRAFANA_ACCESS_POLICY_TOKEN to sign generate-panel plugin'
-        if: ${{ github.event.pull_request.head.repo.fork != true }}
+        if: ${{ github.event.pull_request.head.repo.fork != true && matrix.test-signing }}
         env:
           # Step env is evaluated even when the step is skipped, so fall back to '{}'
           # to keep fromJSON from failing the job on fork PRs where get-secrets is skipped.
           GRAFANA_ACCESS_POLICY_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets || '{}').GRAFANA_ACCESS_POLICY_TOKEN }}
-        run: sign-plugin --rootUrls http://www.example.com --signatureType private
+        run: npm run sign -- --rootUrls http://www.example.com --signatureType private
         working-directory: ./${{ env.WORKING_DIR }}
+
+  unit-test-node-versions:
+    runs-on: ubuntu-x64
+    if: "!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
+    name: Run unit tests (node ${{ matrix.node-version }})
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # We keep the node version in .nvmrc out of this matrix as it's tested above in jobs.test
+        node-version:
+          - 22
+          - 24
+    env:
+      NX_BRANCH: ${{ github.event.number || github.ref_name }}
+    steps:
+      # The read-write Nx Cloud token is only available on main. Everywhere else Nx uses the read-only token in nx.json.
+      - id: get-secrets
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
+        with:
+          repo_secrets: |
+            NX_CLOUD_ACCESS_TOKEN=nx_token:nx_token
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: tree:0
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+      - name: Setup nodejs
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit
+      - name: Build
+        run: npm exec nx affected -- --target build --parallel --exclude website
+      - name: Unit tests
+        run: npm exec nx affected -- --target test --run --exclude website
+
   test-updates:
     name: Test create-plugin update command
     runs-on: ubuntu-x64
-    if: "!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
+    if: "needs.test.outputs.create-plugin-affected == 'true' && !contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
     needs: [test]
     env:
       WORKING_DIR: 'myorg-nobackend-panel'
     steps:
+      # There is no clone of the repo in this job so cannot use node-version-file.
       - name: Setup nodejs
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Scaffold plugin using the earliest create-plugin version mentioned in migrations
         run: npx -y @grafana/create-plugin@5.27.1 --plugin-name='no-backend' --org-name='myorg' --plugin-type='panel'
@@ -199,13 +325,15 @@ jobs:
         working-directory: ./${{ env.WORKING_DIR }}
 
       - name: Download packed artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packed-artifacts
           path: ./packed-artifacts
 
       - name: Install npm packages globally
-        run: for file in *.tgz; do npm install -g "$file"; done
+        # Install all tarballs in one command so workspace deps resolve to their packed siblings
+        # instead of the registry (release PRs bump versions that aren't published yet).
+        run: npm install -g ./*.tgz
         working-directory: ./packed-artifacts
 
       - name: Test create-plugin update command
@@ -241,7 +369,7 @@ jobs:
         working-directory: ./${{ env.WORKING_DIR }}
 
       - name: Wait for grafana server (10.4.0)
-        uses: grafana/plugin-actions/wait-for-grafana@686ff644d420875e6eeb7b4c10d52d634feeacee # wait-for-grafana/v1.0.4
+        uses: grafana/plugin-actions/wait-for-grafana@4205a0824a13b71fdb9b9b49f28f5f72b754f81f # wait-for-grafana/v1.0.5
         with:
           url: http://localhost:3000/login
 
@@ -256,7 +384,7 @@ jobs:
 
   generate-plugins:
     name: Test plugin scaffolding
-    if: "!contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
+    if: "needs.test.outputs.public-packages-affected == 'true' && !contains(github.event.head_commit.message, 'ci skip') && !contains(github.event.head_commit.message, 'skip ci')"
     needs: [test]
     runs-on: ubuntu-x64
     permissions:
@@ -287,34 +415,28 @@ jobs:
     steps:
       - id: get-secrets
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@f1614b210386ac420af6807a997ac7f6d96e477a # get-vault-secrets/v1.3.1
+        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
             GRAFANA_ACCESS_POLICY_TOKEN=gcom_access_policy_token:gcom_access_policy_token
-          export_env: false
 
-      - name: Get secrets for DockerHub login
-        if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@f1614b210386ac420af6807a997ac7f6d96e477a # get-vault-secrets/v1.3.1
-        with:
-          common_secrets: |
-            DOCKERHUB_USERNAME=dockerhub:username
-            DOCKERHUB_PASSWORD=dockerhub:password
-
+      # There is no clone of the repo in this job so cannot use node-version-file.
       - name: Setup nodejs
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Download packed artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packed-artifacts
           path: ./packed-artifacts
 
       - name: Install npm packages globally
-        run: for file in *.tgz; do npm install -g "$file"; done
+        # Install all tarballs in one command so workspace deps resolve to their packed siblings
+        # instead of the registry (release PRs bump versions that aren't published yet).
+        run: npm install -g ./*.tgz
         working-directory: ./packed-artifacts
 
       - name: Generate plugin
@@ -324,10 +446,11 @@ jobs:
         run: npm install --no-audit
         working-directory: ./${{ matrix.workingDir }}
 
-      - name: Install plugin-e2e
+      - name: Install packed plugin-e2e, eslint-config, and sign-plugin
         run: |
           PLUGIN_E2E_PACKAGE=$(ls ../packed-artifacts/grafana-plugin-e2e-*.tgz | xargs basename)
-          npm install ../packed-artifacts/${PLUGIN_E2E_PACKAGE}
+          ESLINT_CONFIG_PACKAGE=$(ls ../packed-artifacts/grafana-eslint-config-*.tgz | xargs basename)
+          npm install ../packed-artifacts/${PLUGIN_E2E_PACKAGE} ../packed-artifacts/${ESLINT_CONFIG_PACKAGE} ../packed-artifacts/grafana-sign-plugin-*.tgz
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Install tsconfig
@@ -352,7 +475,7 @@ jobs:
         run: npm run test:ci
         working-directory: ./${{ matrix.workingDir }}
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ./${{ matrix.workingDir }}/go.mod
           cache-dependency-path: ./${{ matrix.workingDir }}/go.sum
@@ -388,17 +511,14 @@ jobs:
 
       - name: Log in to Docker Hub
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
-        with:
-          username: ${{ env.DOCKERHUB_USERNAME }}
-          password: ${{ env.DOCKERHUB_PASSWORD }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb # dockerhub-login/v3.0.0
 
       - name: Start grafana server for e2e tests (latest)
         run: ANONYMOUS_AUTH_ENABLED=false GRAFANA_VERSION=latest docker compose up -d
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Wait for grafana server (latest)
-        uses: grafana/plugin-actions/wait-for-grafana@686ff644d420875e6eeb7b4c10d52d634feeacee # wait-for-grafana/v1.0.4
+        uses: grafana/plugin-actions/wait-for-grafana@4205a0824a13b71fdb9b9b49f28f5f72b754f81f # wait-for-grafana/v1.0.5
         with:
           url: http://localhost:3000/login
 
@@ -413,13 +533,13 @@ jobs:
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Upload e2e test summary (latest)
-        uses: grafana/plugin-actions/playwright-gh-pages/upload-report-artifacts@fa3356df288e68f5e900ab466e98b0bf9bad3118 # upload-report-artifacts/v1.0.1
+        uses: grafana/plugin-actions/playwright-gh-pages/upload-report-artifacts@2311d422543154f07aa4a01f966243f4ad4de266 # upload-report-artifacts/v1.0.3
         if: ${{ always() && steps.run-e2e-tests.outcome == 'failure' }}
         with:
           plugin-name: ${{ matrix.workingDir }}
           report-dir: ./${{ matrix.workingDir }}/playwright-report
           grafana-version: latest
-          grafana-image: grafana-enterprise
+          grafana-image: grafana
           test-outcome: ${{ steps.run-e2e-tests.outcome }}
 
       - name: Get plugin min version
@@ -443,7 +563,7 @@ jobs:
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Wait for grafana server (${{ steps.min-version.outputs.MIN_VERSION }})
-        uses: grafana/plugin-actions/wait-for-grafana@686ff644d420875e6eeb7b4c10d52d634feeacee # wait-for-grafana/v1.0.4
+        uses: grafana/plugin-actions/wait-for-grafana@4205a0824a13b71fdb9b9b49f28f5f72b754f81f # wait-for-grafana/v1.0.5
         with:
           url: http://localhost:3000/login
 
@@ -457,13 +577,13 @@ jobs:
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Upload e2e test summary (${{ steps.min-version.outputs.MIN_VERSION }})
-        uses: grafana/plugin-actions/playwright-gh-pages/upload-report-artifacts@fa3356df288e68f5e900ab466e98b0bf9bad3118 # upload-report-artifacts/v1.0.1
+        uses: grafana/plugin-actions/playwright-gh-pages/upload-report-artifacts@2311d422543154f07aa4a01f966243f4ad4de266 # upload-report-artifacts/v1.0.3
         if: ${{ always() && steps.run-e2e-tests-min-version.outcome == 'failure' }}
         with:
           plugin-name: ${{ matrix.workingDir }}
           report-dir: ./${{ matrix.workingDir }}/playwright-report
           grafana-version: ${{ steps.min-version.outputs.MIN_VERSION }}
-          grafana-image: grafana-enterprise
+          grafana-image: grafana
           test-outcome: ${{ steps.run-e2e-tests-min-version.outcome }}
 
       - name: Check plugin.json
@@ -484,7 +604,7 @@ jobs:
           # Step env is evaluated even when the step is skipped, so fall back to '{}'
           # to keep fromJSON from failing the job on fork PRs where get-secrets is skipped.
           GRAFANA_ACCESS_POLICY_TOKEN: ${{ fromJSON(steps.get-secrets.outputs.secrets || '{}').GRAFANA_ACCESS_POLICY_TOKEN }}
-        run: sign-plugin --rootUrls http://www.example.com --signatureType private
+        run: npm run sign -- --rootUrls http://www.example.com --signatureType private
         working-directory: ./${{ matrix.workingDir }}
 
       - name: Frontend Knip Report
@@ -500,23 +620,3 @@ jobs:
       - name: Failing build due to test failures (latest versions)
         if: steps.run-e2e-tests.outcome != 'success' || steps.run-e2e-tests-min-version.outcome != 'success'
         run: exit 1
-
-  # TEMP DISABLED 2026-06-18: deploy-report-pages pushes an unsigned commit to gh-pages,
-  # which will be rejected once unsigned commits are blocked. Re-enable once resolved.
-  # publish-report:
-  #   if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
-  #   needs: [generate-plugins]
-  #   runs-on: ubuntu-x64
-  #   permissions:
-  #     contents: write
-  #     pull-requests: write
-  #   steps:
-  #     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-  #       with:
-  #         persist-credentials: false
-  #
-  #     - name: Publish report
-  #       uses: grafana/plugin-actions/playwright-gh-pages/deploy-report-pages@376226a5245b6b8bbb95127241c430ef8d6aa643 # deploy-report-pages/v1.0.1
-  #       with:
-  #         github-token: ${{ secrets.GITHUB_TOKEN }}
-  #         retention-days: 7

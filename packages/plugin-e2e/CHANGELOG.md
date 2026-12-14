@@ -1,5 +1,78 @@
 # Changelog
 
+## [4.2.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.1.1...@grafana/plugin-e2e@4.2.0) (2026-12-09)
+
+
+### Features
+
+* **plugin-e2e:** add a localStorage option and dismiss Grafana Assistant guides by default ([#3203](https://github.com/grafana/plugin-tools/issues/3203)) ([1fc13a2](https://github.com/grafana/plugin-tools/commit/1fc13a21f62d6922ac2d54c698bb8a8f271c761d))
+
+## [4.1.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.1.0...@grafana/plugin-e2e@4.1.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** support Grafana flags that change the UI and datasource URLs ([#3111](https://github.com/grafana/plugin-tools/issues/3111)) ([293922b](https://github.com/grafana/plugin-tools/commit/293922b7c4f73de1d47b2bedaf9344645f34db5a))
+
+## [4.1.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.0.1...@grafana/plugin-e2e@4.1.0) (2026-11-18)
+
+
+### Features
+
+* **plugin-e2e:** Support the panel actions popover in clickOnMenuItem ([#2988](https://github.com/grafana/plugin-tools/issues/2988)) ([b445745](https://github.com/grafana/plugin-tools/commit/b44574577387679f22f62a7ecf9b4ea74b87cff4))
+
+
+### Bug Fixes
+
+* **plugin-e2e:** support OpenFeature-migrated toggles and reduce flakes ([#3109](https://github.com/grafana/plugin-tools/issues/3109)) ([80c179a](https://github.com/grafana/plugin-tools/commit/80c179a8a0a15a9cd94288b2897e86b453313cf2))
+
+## [4.0.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@4.0.0...@grafana/plugin-e2e@4.0.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** skip viz picker toggle when picker is open ([#3079](https://github.com/grafana/plugin-tools/issues/3079)) ([5648132](https://github.com/grafana/plugin-tools/commit/564813287809774faac112f6e2f8039c3e74e2f3))
+
+## [4.0.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.4...@grafana/plugin-e2e@4.0.0) (2026-11-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048))
+
+### Features
+
+* update minimum supported node version ([#3048](https://github.com/grafana/plugin-tools/issues/3048)) ([0f16572](https://github.com/grafana/plugin-tools/commit/0f16572a15189061581aceb3fc773bba4bca5bdd))
+
+## [3.15.4](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.3...@grafana/plugin-e2e@3.15.4) (2026-10-28)
+
+
+### Bug Fixes
+
+* allow node 26 in plugin-e2e engines ([#3024](https://github.com/grafana/plugin-tools/issues/3024)) ([58b1ff9](https://github.com/grafana/plugin-tools/commit/58b1ff9c03ab009b600ed21957fe06c34bf3a5a0))
+* detect dashboard layout from the page in addPanel ([#3031](https://github.com/grafana/plugin-tools/issues/3031)) ([9adcf12](https://github.com/grafana/plugin-tools/commit/9adcf1236d280df48acf325dbfaacaabfcf42a85))
+
+## [3.15.3](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.2...@grafana/plugin-e2e@3.15.3) (2026-10-22)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** derive AxeBuilder type from the dynamic import ([#3019](https://github.com/grafana/plugin-tools/issues/3019)) ([7779b05](https://github.com/grafana/plugin-tools/commit/7779b05c3c7e25f123f667c03637ea8f48fa53cb))
+
+## [3.15.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.1...@grafana/plugin-e2e@3.15.2) (2026-10-19)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** print one line when an OFREP route fails ([#2991](https://github.com/grafana/plugin-tools/issues/2991)) ([9889388](https://github.com/grafana/plugin-tools/commit/9889388a4387bc838ee0e782ecab7eb966c07a29))
+
+## [3.15.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.15.0...@grafana/plugin-e2e@3.15.1) (2026-10-13)
+
+
+### Bug Fixes
+
+* **plugin-e2e:** type route.fetch response as APIResponse ([#2956](https://github.com/grafana/plugin-tools/issues/2956)) ([209c9ec](https://github.com/grafana/plugin-tools/commit/209c9ec76dde79c07ab01281f4910514b5f40f0e))
+
 ## [3.15.0](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-e2e@3.14.1...@grafana/plugin-e2e@3.15.0) (2026-10-09)
 
 

@@ -25,8 +25,9 @@
     "@libs/output",
     "@libs/version"
   ],
-  "separateMajorMinor": false,
-  "skipInstalls": false,
+  // Lockfile-only installs. Full installs leave node_modules behind between branches, and lock file
+  // maintenance then rebuilds package-lock.json from it instead of resolving fresh versions.
+  "skipInstalls": true,
   // Required for release-please
   "semanticCommits": "enabled",
   // Default prefix: assume an update does not ship.
@@ -37,14 +38,16 @@
   // (This repo's own CI workflows under .github/workflows are matched by a packageRule below.)
   "github-actions": {
     "managerFilePatterns": [
-      "/(^|/)packages/create-plugin/templates/github/workflows/.+\\.ya?ml$/"
+      "/(^|/)packages/create-plugin/templates/github/workflows/.+\\.ya?ml$/",
+      "/(^|/)packages/create-plugin/templates/docs/common/workflows/.+\\.ya?ml$/"
     ]
   },
-  "postUpdateOptions": ["npmDedupe"],
+  "postUpdateOptions": ["npmDedupe", "npmInstallTwice"],
   "labels": ["dependencies", "javascript"],
   // Custom regex managers:
   //  1. @grafana/* versions inside create-plugin's template `_package.json`.
   //  2. The grafana-enterprise image version pinned in docker-compose files.
+  //  3. The @grafana/plugin-docs-cli version that `create-plugin add docs` installs.
   "customManagers": [
     {
       "customType": "regex",
@@ -62,6 +65,17 @@
       ],
       "depNameTemplate": "grafana/grafana-enterprise",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)packages/create-plugin/src/codemods/additions/scripts/docs\\.ts$/"
+      ],
+      "matchStrings": [
+        "const PLUGIN_DOCS_CLI_VERSION = '(?<currentValue>[^']+)';"
+      ],
+      "depNameTemplate": "@grafana/plugin-docs-cli",
+      "datasourceTemplate": "npm"
     }
   ],
   // packageRules apply IN ORDER; for a given update a later matching rule overrides an earlier one.
@@ -70,7 +84,6 @@
     // Grafana libs ship inside our published packages, so their bumps must release. Patch bumps are
     // batched into one PR (groupSlug = branch name). Skips zero major due to !/^0/.
     {
-      "automerge": false,
       "groupName": "grafana patch dependencies",
       "groupSlug": "all-grafana-patch",
       "labels": ["dependencies", "javascript"],
@@ -104,32 +117,7 @@
       "rangeStrategy": "bump",
       "matchPackageNames": ["/@?docusaurus/"]
     },
-    // Dev-only deps never ship and auto-merge. Excludes 0.x due to risk of breaking changes.
-    {
-      "automerge": true,
-      "groupName": "auto-merged devDependencies",
-      "groupSlug": "dev-dependencies-automerge",
-      "matchCurrentVersion": "!/^0/",
-      "matchDepTypes": ["devDependencies", "optionalDependencies"],
-      "matchPackageNames": [
-        "!/^@?docusaurus/",
-        "!/@grafana/*/"
-      ],
-      "matchUpdateTypes": ["patch", "minor"]
-    },
-    // Auto-merge non-0.x production patch bumps. This rule only ADDS automerge — the fix(deps):
-    // prefix comes from the catch-all below, which runs after it and wins.
-    {
-      "automerge": true,
-      "groupName": "auto-merged patch dependencies",
-      "groupSlug": "prod-dependencies-automerge",
-      "matchCurrentVersion": "!/^0/",
-      "matchDepTypes": ["dependencies"],
-      "matchUpdateTypes": ["patch"],
-      "matchPackageNames": ["!/^@?docusaurus/", "!/@grafana/*/"]
-    },
-    // Prod dependencies of published packages should ship to consumers. This group should come after the auto-merge
-    // rule for fix(deps).
+    // Prod dependencies of published packages should ship to consumers.
     {
       "matchFileNames": ["packages/**"],
       "matchDepTypes": ["dependencies"],
@@ -139,7 +127,6 @@
     // Bumps the @grafana/plugin-e2e version inside create-plugin's scaffolding template
     // (_package.json, via the custom.regex manager). Routes to create-plugin by path so use fix(templates):.
     {
-      "automerge": true,
       "groupName": "plugin-e2e template version",
       "labels": ["dependencies", "javascript"],
       "matchManagers": ["custom.regex"],
@@ -149,6 +136,19 @@
       "prConcurrentLimit": 0,
       "commitMessagePrefix": "fix(templates):"
     },
+    // Bumps the @grafana/plugin-docs-cli version `create-plugin add docs` installs (custom.regex manager).
+    // Not automerged: the guides it ships change with each version, so the scaffolded AGENTS.md may need a look.
+    // The match keeps the caret, so only a release outside the range opens a PR.
+    {
+      "automerge": false,
+      "groupName": "plugin-docs-cli docs addition version",
+      "groupSlug": "plugin-docs-cli-docs-addition",
+      "labels": ["dependencies", "create-plugin"],
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["@grafana/plugin-docs-cli"],
+      "minimumReleaseAge": null,
+      "commitMessagePrefix": "fix(create-plugin):"
+    },
     // GitHub Actions inside create-plugin's scaffolded workflow templates - these ship to plugin
     // authors, so warrant a create-plugin release with fix(templates):.
     {
@@ -157,19 +157,57 @@
       "labels": ["create-plugin"],
       "matchManagers": ["github-actions"],
       "matchFileNames": [
-        "packages/create-plugin/templates/github/workflows/**"
+        "packages/create-plugin/templates/github/workflows/**",
+        "packages/create-plugin/templates/docs/common/workflows/**"
       ],
       "pinDigests": false,
       "commitMessagePrefix": "fix(templates):"
     },
     // This repo's own CI workflows (.github/workflows) are not shipped in any package so chore(ci) / no release.
     {
-      "automerge": false,
       "groupName": "auto-merged gitHub actions",
       "labels": ["ci", "github_actions", "dependencies"],
       "matchManagers": ["github-actions"],
       "matchFileNames": [".github/workflows/**"],
       "commitMessagePrefix": "chore(ci):"
+    },
+    { "matchPackageNames": ["typescript"], "allowedVersions": "<6.1.0" },
+    // ci.yml pins the earliest create-plugin version on purpose, to test that `update` can migrate from it.
+    {
+      "matchFileNames": [".github/workflows/ci.yml"],
+      "matchPackageNames": ["@grafana/create-plugin"],
+      "enabled": false
+    },
+    // Automerge tiers for the renovate-approve gate (see grafana-catalog-team docs/renovate-automerge).
+    // Keep these last so they set automerge for everything above. The workflow approves on the label alone,
+    // so the two human-only groups above (create-plugin template actions, plugin-docs-cli) are excluded here.
+    {
+      "description": "Automerge: minor/major updates need an approval from the Claude gate workflow before GitHub auto-merge fires",
+      "matchUpdateTypes": ["minor", "major"],
+      "matchPackageNames": ["!@grafana/plugin-docs-cli"],
+      "matchFileNames": [
+        "!packages/create-plugin/templates/github/workflows/**",
+        "!packages/create-plugin/templates/docs/common/workflows/**"
+      ],
+      "automerge": true,
+      "addLabels": ["claude-gate"]
+    },
+    {
+      "description": "Automerge: clear-cut updates get a direct bot approval, required CI checks still gate the merge",
+      "matchUpdateTypes": ["patch", "pin", "digest"],
+      "matchPackageNames": ["!@grafana/plugin-docs-cli"],
+      "matchFileNames": [
+        "!packages/create-plugin/templates/github/workflows/**",
+        "!packages/create-plugin/templates/docs/common/workflows/**"
+      ],
+      "automerge": true,
+      "addLabels": ["automerge-direct"]
+    },
+    {
+      "description": "Automerge: lock file maintenance gets a direct bot approval. Its own rule because it has no package name for the exclusions above to match.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "automerge": true,
+      "addLabels": ["automerge-direct"]
     }
   ],
   "vulnerabilityAlerts": {

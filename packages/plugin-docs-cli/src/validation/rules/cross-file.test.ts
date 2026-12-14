@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { parseMarkdown } from '@grafana/plugin-docs-parser';
 import { checkCrossFile } from './cross-file.js';
 import { Rule } from '../types.js';
 
-const input = (docsPath: string, strict = true) => ({ docsPath, strict });
+const input = (docsPath: string) => ({ docsPath });
 
 const md = (body = '') => `---\ntitle: Page\ndescription: A page\n---\n${body}`;
 
@@ -135,17 +136,6 @@ describe('checkCrossFile', () => {
       expect(finding!.detail).toContain('missing.md');
     });
 
-    it('should report as warning in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
-      await writeFile(join(tmp, 'index.md'), md('[missing](missing.md)'));
-
-      const findings = await checkCrossFile(input(tmp, false));
-
-      const finding = findings.find((f) => f.rule === Rule.InternalLinksResolve);
-      expect(finding).toBeDefined();
-      expect(finding!.severity).toBe('warning');
-    });
-
     it('should resolve links relative to the source file', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
       await writeFile(join(tmp, 'index.md'), md('## Home'));
@@ -227,7 +217,7 @@ describe('checkCrossFile', () => {
       expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
     });
 
-    it('should report invalid same-file anchor in strict mode', async () => {
+    it('should report invalid same-file anchor', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
       await writeFile(join(tmp, 'index.md'), md('## Hello\n\n[jump](#nonexistent)'));
 
@@ -237,17 +227,6 @@ describe('checkCrossFile', () => {
       expect(finding).toBeDefined();
       expect(finding!.severity).toBe('error');
       expect(finding!.detail).toContain('#nonexistent');
-    });
-
-    it('should report anchor as warning in non-strict mode', async () => {
-      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
-      await writeFile(join(tmp, 'index.md'), md('## Hello\n\n[jump](#nonexistent)'));
-
-      const findings = await checkCrossFile(input(tmp, false));
-
-      const finding = findings.find((f) => f.rule === Rule.AnchorLinksResolve);
-      expect(finding).toBeDefined();
-      expect(finding!.severity).toBe('warning');
     });
 
     it('should not report valid cross-file anchor', async () => {
@@ -306,8 +285,55 @@ describe('checkCrossFile', () => {
 
     it('should resolve duplicate heading slugs with suffix', async () => {
       const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
-      // github-slugger appends -1 for the second occurrence of the same heading
+      // the second occurrence of the same heading gets -1
       await writeFile(join(tmp, 'index.md'), md('## Setup\n\n## Setup\n\n[first](#setup)\n[second](#setup-1)'));
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should use the ids the manifest has for non-ASCII headings', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md('## Über uns\n\n[ok](#ber-uns)\n[not in the manifest](#über-uns)'));
+
+      const findings = (await checkCrossFile(input(tmp))).filter((f) => f.rule === Rule.AnchorLinksResolve);
+      expect(findings).toHaveLength(1);
+      expect(findings[0].detail).toContain('über-uns');
+    });
+
+    it('should use the ids the manifest has for headings with inline html', async () => {
+      const heading = '## Install the <code>plugin</code> package';
+      const [{ id }] = parseMarkdown(heading).headings;
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md(`${heading}\n\n[jump](#${id})`));
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(id).toBe('install-the-plugin-package');
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should use the ids the manifest has for headings with entities', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), md('## Fish &amp; Chips\n\n[ok](#fish-chips)'));
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should resolve anchors to setext and h4 headings', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(
+        join(tmp, 'index.md'),
+        md('Setext title\n------------\n\n#### Deep one\n\n[a](#setext-title)\n[b](#deep-one)')
+      );
+
+      const findings = await checkCrossFile(input(tmp));
+      expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();
+    });
+
+    it('should not check anchors in a page that does not parse', async () => {
+      const tmp = await mkdtemp(join(tmpdir(), 'xfile-test-'));
+      await writeFile(join(tmp, 'index.md'), '---\ntitle: [unclosed\n---\n\n## Setup\n\n[jump](#nonexistent)');
 
       const findings = await checkCrossFile(input(tmp));
       expect(findings.find((f) => f.rule === Rule.AnchorLinksResolve)).toBeUndefined();

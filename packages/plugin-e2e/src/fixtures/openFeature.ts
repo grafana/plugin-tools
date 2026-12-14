@@ -1,6 +1,7 @@
-import { Page, Route } from '@playwright/test';
+import { APIResponse, Page, Route } from '@playwright/test';
 
 import { FeatureFlagValue, PlaywrightArgs } from '../types';
+import { isTeardownError, summarizeError } from '../utils/routeErrors';
 
 /**
  * Represents a single flag in the OFREP response
@@ -26,15 +27,6 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// returns true for errors that occur when the page/context is torn down mid-request
-function isTeardownError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (error.message.includes('Target page, context or browser has been closed') ||
-      error.message.includes('Fetch response has been disposed'))
-  );
-}
-
 /**
  * Handles the OFREP bulk evaluation endpoint by merging flags into the response
  */
@@ -43,7 +35,7 @@ async function handleBulkEvaluationRoute(
   flags: Record<string, FeatureFlagValue>,
   latency: number
 ): Promise<void> {
-  let response: Awaited<ReturnType<Route['fetch']>> | undefined;
+  let response: APIResponse | undefined;
 
   try {
     response = await route.fetch();
@@ -92,7 +84,7 @@ async function handleBulkEvaluationRoute(
     if (isTeardownError(error)) {
       return;
     }
-    console.error('@grafana/plugin-e2e: Failed to intercept OFREP bulk evaluation', error);
+    console.error(`@grafana/plugin-e2e: Failed to intercept OFREP bulk evaluation: ${summarizeError(error)}`);
     // fulfill with original response if available, otherwise return error response
     try {
       if (response) {
@@ -148,7 +140,7 @@ async function handleSingleFlagRoute(
     if (isTeardownError(error)) {
       return;
     }
-    console.error('@grafana/plugin-e2e: Failed to intercept OFREP single flag evaluation', error);
+    console.error(`@grafana/plugin-e2e: Failed to intercept OFREP single flag evaluation: ${summarizeError(error)}`);
     // return error response since we can't continue after route.fetch()
     try {
       await route.fulfill({

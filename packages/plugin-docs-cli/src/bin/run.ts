@@ -2,10 +2,13 @@
 import { stat } from 'node:fs/promises';
 import minimist from 'minimist';
 import createDebug from 'debug';
-import { readmeCandidates, resolvePluginJson } from '../utils/utils.plugin.js';
+import type { SnippetValues } from '@grafana/plugin-docs-parser';
+import { resolve } from 'node:path';
+import type { PluginScreenshots } from '../validation/types.js';
+import { readmeCandidates, resolveBuiltPluginJson, resolvePluginJson } from '../utils/utils.plugin.js';
 import { serve } from '../commands/serve.command.js';
 import { buildDocs } from '../commands/build.command.js';
-import { validateCommand } from '../commands/validate.command.js';
+import { reportUnresolvedBuiltDocs, validateCommand } from '../commands/validate.command.js';
 
 const debug = createDebug('plugin-docs-cli:main');
 
@@ -21,19 +24,41 @@ async function main() {
     console.error('');
     console.error('Commands:');
     console.error('  serve      Start the local docs preview server');
+    console.error('             --port <port> sets the port (default: 3001), --reload reloads the browser on save');
     console.error('  build      Build docs for publishing (generates manifest, copies to dist/)');
-    console.error('  validate   Validate documentation (--json for machine-readable output,');
-    console.error('             --allow-unfilled-stubs while docs are still being written)');
+    console.error('  validate   Validate documentation (--json for machine-readable output)');
+    console.error('             --dist [dir] validates the built docs of the plugin in dir (default: dist)');
     process.exit(1);
   }
 
-  // resolve docs path and plugin type once for all commands.
+  const validateArgv = minimist(process.argv.slice(3), {
+    boolean: ['json'],
+    string: ['dist'],
+    default: {
+      json: false,
+    },
+  });
+  // a bare `--dist` checks `./dist`, and `--dist <dir>` the built plugin in <dir>
+  const distRoot =
+    command === 'validate' && validateArgv.dist !== undefined ? resolve(validateArgv.dist || 'dist') : undefined;
+
+  // resolve docs path, plugin type and snippet values once for all commands.
   let docsPath: string;
+  let docsPathSetting: string;
   let pluginType: string | undefined;
+  let snippetValues: SnippetValues | undefined;
+  let screenshots: PluginScreenshots;
   try {
-    ({ docsPath, pluginType } = await resolvePluginJson());
+    ({ docsPath, docsPathSetting, pluginType, snippetValues, screenshots } = distRoot
+      ? await resolveBuiltPluginJson(distRoot)
+      : await resolvePluginJson());
   } catch (error) {
-    console.error(`Error: ${error instanceof Error ? error.message : error}`);
+    const message = error instanceof Error ? error.message : String(error);
+    if (distRoot && validateArgv.json) {
+      reportUnresolvedBuiltDocs(message);
+      return;
+    }
+    console.error(`Error: ${message}`);
     process.exit(1);
   }
 
@@ -69,27 +94,21 @@ async function main() {
           reload: false,
         },
       });
-      await serve(serveArgv, docsPath, pluginType, readmeCandidates());
+      await serve(serveArgv, docsPath, pluginType, readmeCandidates(), docsPathSetting, snippetValues, screenshots);
       break;
     }
     case 'build': {
-      await buildDocs(process.cwd(), docsPath);
+      await buildDocs(process.cwd(), docsPath, screenshots);
       break;
     }
     case 'validate': {
-      const validateArgv = minimist(process.argv.slice(3), {
-        boolean: ['strict', 'json', 'allow-unfilled-stubs'],
-        default: {
-          strict: true,
-          json: false,
-          'allow-unfilled-stubs': false,
-        },
-      });
       await validateCommand(docsPath, {
-        strict: validateArgv.strict,
         json: validateArgv.json,
-        allowUnfilledStubs: validateArgv['allow-unfilled-stubs'],
         pluginType,
+        mode: distRoot ? 'dist' : 'source',
+        docsPathSetting,
+        snippetValues,
+        screenshots,
       });
       break;
     }

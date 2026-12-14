@@ -1,78 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Context } from '../../context.js';
 import { output } from '../../../utils/utils.console.js';
 import appSdk from './experimental-app-sdk.js';
 
-// renderTemplate resolves hasBackend (and other plugin state) via getPluginJson, which reads real
-// disk rather than the codemod's in-memory Context. Mirror that value here, kept in sync with each
-// test's createAppContext({ hasBackend }) below, so templates render as they would for the plugin
-// actually under test. Declared via vi.hoisted since the vi.mock factories below are hoisted above
-// ordinary top-level declarations.
-const mockedState = vi.hoisted(() => ({ hasBackend: false }));
-
-vi.mock(import('../../../utils/utils.plugin.js'), async (importOriginal) => {
-  const originalModule = await importOriginal();
-  return {
-    ...originalModule,
-    getPluginJson: () => ({
-      id: 'my-plugin-id',
-      name: 'My Plugin',
-      info: { author: { name: 'my-author' } },
-      backend: mockedState.hasBackend,
-    }),
-  };
-});
-
-vi.mock(import('../../utils.js'), async (importOriginal) => {
-  const originalModule = await importOriginal();
-  // Disk I/O is slow so render each template once per includeWarning/hasBackend combination, keyed
-  // off the requested path.
-  const render = (file: string, includeWarning: boolean, hasBackend: boolean) => {
-    mockedState.hasBackend = hasBackend;
-    return originalModule.renderTemplate(
-      new URL(`../../../../templates/app-sdk/${file}`, import.meta.url).pathname,
-      includeWarning
-    );
-  };
-  const files = [
-    '.config/app-sdk/generate-kinds.mjs',
-    '.config/app-sdk/README.md',
-    '.config/AGENTS/app-sdk.md',
-    '.github/workflows/generate-kinds-drift.yml',
-    'kinds/config.cue',
-    'kinds/manifest.cue',
-    'kinds/example.cue',
-    'kinds/cue.mod/module.cue',
-    'kinds/README.md',
-    'pkg/provider/provider.go',
-    'pkg/generated/example/v1alpha1/doc.go',
-    'pkg/generated/manifestdata/doc.go',
-  ];
-  const rendered: Record<string, Record<'true' | 'false', { withoutBackend: string; withBackend: string }>> =
-    Object.fromEntries(
-      files.map((file) => [
-        file,
-        {
-          true: { withoutBackend: render(file, true, false), withBackend: render(file, true, true) },
-          false: { withoutBackend: render(file, false, false), withBackend: render(file, false, true) },
-        },
-      ])
-    );
-  mockedState.hasBackend = false;
-
-  return {
-    ...originalModule,
-    renderTemplate: (templatePath: string, includeWarning = false) => {
-      const match = Object.keys(rendered).find((file) => templatePath.endsWith(file));
-
-      if (!match) {
-        return '';
-      }
-
-      const variant = rendered[match][includeWarning ? 'true' : 'false'];
-      return mockedState.hasBackend ? variant.withBackend : variant.withoutBackend;
-    },
-  };
-});
+vi.mock(import('../../../utils/utils.packageManager.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getPackageManagerWithFallback: () => ({ packageManagerName: 'npm', packageManagerVersion: '10.9.0' }),
+}));
 
 const APP_SDK_FILES = [
   '.config/app-sdk/generate-kinds.mjs',
@@ -104,11 +41,18 @@ function createAppContext({
   instructions?: string | null;
   hasBackend?: boolean;
 } = {}) {
-  mockedState.hasBackend = hasBackend;
-
   const context = new Context('/virtual');
 
-  context.addFile('src/plugin.json', JSON.stringify({ type: pluginType, id: 'my-plugin-id', backend: hasBackend }));
+  context.addFile(
+    'src/plugin.json',
+    JSON.stringify({
+      type: pluginType,
+      id: 'my-plugin-id',
+      name: 'My Plugin',
+      info: { author: { name: 'my-author' } },
+      backend: hasBackend,
+    })
+  );
   context.addFile('package.json', JSON.stringify({ scripts: { build: 'webpack' } }, null, 2));
   context.addFile('.gitignore', 'node_modules/\ndist/\n');
   context.addFile('.config/bundler/copyFiles.ts', `export const copyFilePatterns = ['**/*.json'];`);
@@ -196,6 +140,13 @@ describe('experimental-app-sdk addition', () => {
       expect(result.doesFileExist('kinds/config.cue')).toBe(false);
     });
 
+    it('explains a missing author name instead of failing while rendering', () => {
+      const context = createAppContext();
+      context.updateFile('src/plugin.json', JSON.stringify({ type: 'app', id: 'my-plugin-id', name: 'My Plugin' }));
+
+      expect(() => appSdk(context)).toThrow('src/plugin.json has no info.author.name');
+    });
+
     it('makes no changes when plugin.json is malformed', () => {
       const context = new Context('/virtual');
       context.addFile('src/plugin.json', '{ not json');
@@ -228,7 +179,9 @@ describe('experimental-app-sdk addition', () => {
       expect(result.getFile('kinds/config.cue')).not.toContain('DO NOT EDIT THIS FILE DIRECTLY');
       expect(result.getFile('kinds/manifest.cue')).not.toContain('DO NOT EDIT THIS FILE DIRECTLY');
       expect(result.getFile('kinds/example.cue')).not.toContain('DO NOT EDIT THIS FILE DIRECTLY');
-      expect(result.getFile('.github/workflows/generate-kinds-drift.yml')).not.toContain('DO NOT EDIT THIS FILE DIRECTLY');
+      expect(result.getFile('.github/workflows/generate-kinds-drift.yml')).not.toContain(
+        'DO NOT EDIT THIS FILE DIRECTLY'
+      );
     });
 
     it('adds the generate:kinds npm script', () => {
@@ -296,6 +249,62 @@ describe('experimental-app-sdk addition', () => {
     });
   });
 
+  describe('grafana version override', () => {
+    it('adds the image and version build args', () => {
+      const result = appSdk(createAppContext());
+
+      const compose = result.getFile('docker-compose.yaml') ?? '';
+      expect(compose).toContain('grafana_image: ${GRAFANA_IMAGE:-grafana}');
+      expect(compose).toContain('grafana_version: ${GRAFANA_VERSION:-nightly}');
+    });
+
+    it('adds the build args even when the base compose file already enables the toggles', () => {
+      const context = createAppContext();
+      context.addFile(
+        '.config/docker-compose-base.yaml',
+        `services:
+  grafana:
+    environment:
+      GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer,grafana.useRouterMiddleware
+`
+      );
+
+      const result = appSdk(context);
+
+      expect(result.getFile('docker-compose.yaml')).toContain('grafana_version: ${GRAFANA_VERSION:-nightly}');
+    });
+
+    it('keeps build args the user already set', () => {
+      const context = createAppContext({
+        compose: `services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    build:
+      args:
+        grafana_version: 12.0.0
+`,
+      });
+
+      const result = appSdk(context);
+
+      const compose = result.getFile('docker-compose.yaml') ?? '';
+      expect(compose).toContain('grafana_version: 12.0.0');
+      expect(compose).not.toContain('GRAFANA_VERSION');
+      expect(compose).toContain('grafana_image: ${GRAFANA_IMAGE:-grafana}');
+    });
+
+    it('is idempotent', () => {
+      const once = appSdk(createAppContext());
+      const compose = once.getFile('docker-compose.yaml');
+
+      const twice = appSdk(once);
+
+      expect(twice.getFile('docker-compose.yaml')).toBe(compose);
+    });
+  });
+
   describe('feature toggle', () => {
     it('enables the app-sdk manifest toggle', () => {
       const context = createAppContext();
@@ -303,7 +312,7 @@ describe('experimental-app-sdk addition', () => {
       const result = appSdk(context);
 
       expect(result.getFile('docker-compose.yaml')).toContain(
-        'GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer'
+        'GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer,grafana.useRouterMiddleware'
       );
     });
 
@@ -325,6 +334,7 @@ describe('experimental-app-sdk addition', () => {
       expect(compose).toContain('someOtherToggle');
       expect(compose).toContain('appplugins.loadAppManifest');
       expect(compose).toContain('appplugins.registerAPIServer');
+      expect(compose).toContain('grafana.useRouterMiddleware');
     });
 
     it('does not duplicate the toggles when they are already set', () => {
@@ -335,7 +345,7 @@ describe('experimental-app-sdk addition', () => {
       file: .config/docker-compose-base.yaml
       service: grafana
     environment:
-      GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer
+      GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer,grafana.useRouterMiddleware
 `,
       });
 
@@ -372,13 +382,13 @@ describe('experimental-app-sdk addition', () => {
         `services:
   grafana:
     environment:
-      GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer
+      GF_FEATURE_TOGGLES_ENABLE: appplugins.loadAppManifest,appplugins.registerAPIServer,grafana.useRouterMiddleware
 `
       );
 
       const result = appSdk(context);
 
-      expect(result.getFile('docker-compose.yaml')).toBe(STOCK_COMPOSE);
+      expect(result.getFile('docker-compose.yaml')).not.toContain('GF_FEATURE_TOGGLES_ENABLE');
     });
 
     it('leaves a list-style environment block alone', () => {
@@ -391,13 +401,23 @@ describe('experimental-app-sdk addition', () => {
 
       const result = appSdk(context);
 
-      expect(result.getFile('docker-compose.yaml')).toBe(listCompose);
+      expect(result.getFile('docker-compose.yaml')).toContain('- GF_FEATURE_TOGGLES_ENABLE=someOtherToggle');
+      expect(result.getFile('docker-compose.yaml')).not.toContain('appplugins.loadAppManifest');
       // The rest of the addition still applies.
       expect(result.doesFileExist('kinds/config.cue')).toBe(true);
     });
 
     it('still scaffolds when there is no docker-compose.yaml', () => {
       const context = createAppContext({ compose: null });
+
+      const result = appSdk(context);
+
+      expect(result.doesFileExist('kinds/config.cue')).toBe(true);
+    });
+
+    it('still scaffolds the kinds when there is no package.json', () => {
+      const context = createAppContext();
+      context.deleteFile('package.json');
 
       const result = appSdk(context);
 
@@ -436,7 +456,6 @@ describe('experimental-app-sdk addition', () => {
       // run is untouched rather than replaced or cleared.
       expect(context.getMessage()).toBe(messageAfterFirstRun);
     });
-
   });
 
   it('is idempotent', async () => {
@@ -555,7 +574,9 @@ describe('experimental-app-sdk addition', () => {
       appSdk(context);
 
       expect(context.getFile('pkg/main.go')).toBe(afterFirst);
-      expect((context.getFile('pkg/main.go') ?? '').match(/sdkplugin "github\.com\/grafana\/grafana-app-sdk\/plugin"/g)).toHaveLength(1);
+      expect(
+        (context.getFile('pkg/main.go') ?? '').match(/sdkplugin "github\.com\/grafana\/grafana-app-sdk\/plugin"/g)
+      ).toHaveLength(1);
     });
 
     it('skips main.go safely when it does not match the expected shape', () => {
@@ -591,6 +612,14 @@ func main() {
       expect(goMod).toContain('require github.com/grafana/grafana-app-sdk v');
       // The existing require survives.
       expect(goMod).toContain('require github.com/grafana/grafana-plugin-sdk-go v0.285.0');
+    });
+
+    it('does not add a require for the plugin package, which ships in the root module', () => {
+      const context = createAppContext({ hasBackend: true });
+
+      const result = appSdk(context);
+
+      expect(result.getFile('go.mod') ?? '').not.toContain('github.com/grafana/grafana-app-sdk/plugin');
     });
 
     it('does not duplicate the go.mod dependency on a re-run', () => {
@@ -650,6 +679,59 @@ func main() {
 
       const body = context.getMessage()?.body ?? [];
       expect(body.some((line) => line.includes('docker compose restart grafana'))).toBe(true);
+    });
+  });
+  describe.skipIf(process.platform === 'win32')('generate-kinds.mjs CLI version', () => {
+    let dir: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'generate-kinds-'));
+      const script = appSdk(createAppContext()).getFile('.config/app-sdk/generate-kinds.mjs') ?? '';
+      mkdirSync(join(dir, '.config/app-sdk'), { recursive: true });
+      writeFileSync(join(dir, '.config/app-sdk/generate-kinds.mjs'), script);
+    });
+
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    // Fakes a cached CLI for a version, so the script runs it instead of downloading. It records the
+    // version it was started as.
+    function cacheCli(version: string) {
+      const cacheDir = join(dir, 'node_modules/.cache/grafana-app-sdk', version);
+      mkdirSync(cacheDir, { recursive: true });
+      const bin = join(cacheDir, 'grafana-app-sdk');
+      writeFileSync(bin, `#!/bin/sh\necho ${version} > "${join(dir, 'ran')}"\n`);
+      chmodSync(bin, 0o755);
+    }
+
+    function generate() {
+      const result = spawnSync(process.execPath, ['.config/app-sdk/generate-kinds.mjs'], {
+        cwd: dir,
+        env: { ...process.env, GRAFANA_APP_SDK_BIN: '' },
+        encoding: 'utf8',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      return readFileSync(join(dir, 'ran'), 'utf8').trim();
+    }
+
+    it('runs the version go.mod requires', () => {
+      writeFileSync(
+        join(dir, 'go.mod'),
+        'module x\n\nrequire (\n\tgithub.com/grafana/grafana-app-sdk v0.99.1\n\tgithub.com/grafana/grafana-app-sdk/logging v0.99.1\n)\n'
+      );
+      cacheCli('v0.99.1');
+
+      expect(generate()).toBe('v0.99.1');
+    });
+
+    it('falls back to the pinned version without a go.mod requirement', () => {
+      const pinned = readFileSync(join(dir, '.config/app-sdk/generate-kinds.mjs'), 'utf8').match(
+        /FALLBACK_VERSION = '(.+)'/
+      )?.[1];
+      cacheCli(pinned!);
+
+      expect(generate()).toBe(pinned);
     });
   });
 });

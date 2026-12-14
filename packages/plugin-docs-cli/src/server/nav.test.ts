@@ -70,6 +70,13 @@ describe('page lookups', () => {
     expect(docsLandingPage([page('Overview', 'index', '')])).toBeNull();
   });
 
+  it('ignores a nested page that has the index slug', () => {
+    const pages = [
+      page('Guides', 'guides', 'guides/index.md', { children: [page('Other', 'index', 'guides/other.md')] }),
+    ];
+    expect(docsLandingPage(pages)).toBeNull();
+  });
+
   it('finds the first page with a file under a category', () => {
     const options = findDocPage(manifestPages(), 'options')!;
     expect(firstRenderablePage(options)?.slug).toBe('options/legend');

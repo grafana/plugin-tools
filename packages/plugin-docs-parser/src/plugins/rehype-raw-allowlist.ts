@@ -87,7 +87,7 @@ export function rehypeRawAllowlist() {
     const ranges: Range[] = [];
     takeRawRanges(tree, ranges);
 
-    const marker = globalThis.crypto.randomUUID();
+    const marker = randomMarker();
     visit(tree, 'element', (node: Element) => {
       node.properties[MARKDOWN_MARKER] = marker;
     });
@@ -96,4 +96,10 @@ export function rehypeRawAllowlist() {
     parsed.children = filterNodes(parsed.children, 'markdown', marker, ranges);
     return parsed;
   };
+}
+
+// getRandomValues rather than randomUUID, which browsers only expose in secure contexts
+function randomMarker(): string {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }

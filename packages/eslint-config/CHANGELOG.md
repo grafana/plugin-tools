@@ -1,5 +1,35 @@
 # Changelog
 
+## [10.0.3](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-config@10.0.2...@grafana/eslint-config@10.0.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** Update eslint config ([#3169](https://github.com/grafana/plugin-tools/issues/3169)) ([5c48efa](https://github.com/grafana/plugin-tools/commit/5c48efa8de23115a0c01e969d59d994d6f426d60))
+
+## [10.0.2](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-config@10.0.1...@grafana/eslint-config@10.0.2) (2026-11-26)
+
+
+### Bug Fixes
+
+* support ESLint Stylistic v6 ([#3141](https://github.com/grafana/plugin-tools/issues/3141)) ([95bee84](https://github.com/grafana/plugin-tools/commit/95bee844cd5df0fa15a408e365ba45fba5836ab4))
+
+## [10.0.1](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-config@10.0.0...@grafana/eslint-config@10.0.1) (2026-11-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* upgrade to typescript 6 ([#3070](https://github.com/grafana/plugin-tools/issues/3070))
+
+### Features
+
+* upgrade to typescript 6 ([#3070](https://github.com/grafana/plugin-tools/issues/3070)) ([c197bd0](https://github.com/grafana/plugin-tools/commit/c197bd0b726f54fc2dc6d6c62fe73da3ba99a1fb))
+
+
+### Bug Fixes
+
+* document supported typescript versions in eslint-config ([#3073](https://github.com/grafana/plugin-tools/issues/3073)) ([1708622](https://github.com/grafana/plugin-tools/commit/17086222fc7ccb9441ad5bd8369e7fc03d3d7e2e))
+
 ## 10.0.0
 
 - Support Eslint 10

@@ -1,9 +1,10 @@
 # Migrate from the docs website
 
 This guide explains how to move plugin docs from the [docs website](https://grafana.com/docs/) to
-plugin docs, which ship with your plugin and show in the plugin catalog. Plugin docs are plain
-markdown, so most of the work is replacing the docs website's shortcodes, frontmatter and links.
-For everything plugin docs support, refer to [Supported markdown](./supported-markdown.md).
+plugin docs, which ship with your plugin and show in the plugin catalog. Plugin docs are a set of
+markdown pages, so most of the work is moving each page over and replacing the docs website's
+shortcodes, frontmatter and links. For everything plugin docs support, refer to
+[Supported markdown](./supported-markdown.md).
 
 ## 1. Set up the docs folder
 
@@ -13,27 +14,27 @@ For everything plugin docs support, refer to [Supported markdown](./supported-ma
    npx @grafana/create-plugin@latest add docs --docsPath catalogDocs
    ```
 
-   This creates the `catalogDocs/` folder with stub pages, sets `docsPath` in `src/plugin.json` and
-   adds `docs:serve` and `docs:validate` scripts. Use a new folder, because `docs/` usually still
-   holds the docs website sources.
+   Use a new folder, because `docs/` usually still holds the docs website sources. For what the codemod
+   adds, refer to [Get started](https://grafana.com/developers/plugin-tools/how-to-guides/plugin-docs#get-started).
 
 2. Copy the pages from the docs website source folder, usually `docs/sources/`, into
    `catalogDocs/`, replacing the stubs. Copy only pages, not build files such as `Makefile`. Fill in
    or delete any stub you don't replace.
 3. Rename every `_index.md` to `index.md`.
 4. Keep the required pages for your plugin type at the root, and rename existing pages to match:
-   `configuration` and `query-editor` for a data source, `options` and `data-formats` for a panel.
-   For example, `configure.md` becomes `configuration.md`.
+   `configure` and `query-editor` for a data source, `options`, `data-formats` and `examples` for a panel,
+   and `troubleshooting` for every plugin type. For example, `configuration.md` becomes `configure.md`.
 
 ## 2. Convert frontmatter
 
-| Docs website field                                      | Plugin docs                                                                                    |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `title` and `description`                               | Keep. Both are required. Keep `title` to 60 characters and `description` to 20-160 characters. |
-| `weight`                                                | Becomes `sidebar_position`. Every page in a folder needs a different value.                    |
-| `slug`                                                  | Keep, except on the root `index.md`.                                                           |
-| `refs`                                                  | Use it to rewrite `ref:` links, then remove it.                                                |
-| `menuTitle`, `aliases`, `keywords`, `labels` and others | Remove. The sidebar uses `title`, and there are no redirects.                                  |
+| Docs website field                          | Plugin docs                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `title` and `description`                   | Keep. Both are required. Keep `title` to 60 characters and `description` to 20-160 characters. |
+| `weight`                                    | Becomes `sidebar_position`. Every page in a folder needs a different value.                    |
+| `slug`                                      | Keep, except on the root `index.md`.                                                           |
+| `refs`                                      | Use it to rewrite `ref:` links, then remove it.                                                |
+| `keywords`                                  | Keep. It must be a list of strings.                                                            |
+| `menuTitle`, `aliases`, `labels` and others | Remove. The sidebar uses `title`, and there are no redirects.                                  |
 
 ## 3. Replace shortcodes
 
@@ -68,7 +69,7 @@ Private data source connect (PDC) is only available in Grafana Cloud.
 
 | Docs website link                                                         | Plugin docs                                                                                      |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| To this plugin's pages, such as `/docs/plugins/<id>/<VERSION>/configure/` | A relative link to the `.md` file, such as `./configuration.md#anchor`.                          |
+| To this plugin's pages, such as `/docs/plugins/<id>/<VERSION>/configure/` | A relative link to the `.md` file, such as `./configure.md#anchor`.                              |
 | To other docs website pages, such as `/docs/grafana/latest/alerting/`     | A full URL: `https://grafana.com/docs/grafana/latest/alerting/`.                                 |
 | `ref:` links, such as `[Explore](ref:explore)`                            | The `destination` for that name in `refs`, for the `/docs/grafana/` pattern, converted as above. |
 | Placeholders in URLs, such as `<GRAFANA_VERSION>`                         | A real value, such as `latest`.                                                                  |
@@ -90,6 +91,6 @@ images to 5MB in total and videos to 3MB each. Convert SVG images to PNG or WebP
 
 ## 7. Check the result
 
-Run `npm run docs:validate`, or the yarn or pnpm equivalent, and fix every error. Most warnings mean something renders differently
-than you expect, so check those too. Then run `npm run docs:serve`, compare the pages with the docs
-website and check that images, videos, callouts and links work.
+Run `docs:validate` and fix every error. Most warnings mean something renders differently than you expect,
+so check those too. Then run `docs:serve`, compare the pages with the docs website and check that images,
+videos, callouts and links work. For the commands, refer to [Scripts](https://grafana.com/developers/plugin-tools/how-to-guides/plugin-docs#scripts).

@@ -1,18 +1,26 @@
 import express, { type Express, type Request, type Response } from 'express';
-import { join, dirname } from 'node:path';
+import { join, dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { watch } from 'chokidar';
 import createDebug from 'debug';
 import { marked } from 'marked';
 import xss, { type IWhiteList } from 'xss';
-import Slugger from 'github-slugger';
-import { parseMarkdown, type Manifest, type Page } from '@grafana/plugin-docs-parser';
+import {
+  createHeadingSlugger,
+  parseMarkdown,
+  type Manifest,
+  type Page,
+  type SnippetValues,
+} from '@grafana/plugin-docs-parser';
 import { toHtml } from 'hast-util-to-html';
 import { scanDocsFolder } from '../scanner.js';
 import { validate } from '../validation/engine.js';
 import { formatResult } from '../validation/format.js';
 import { allRules } from '../validation/rules/index.js';
 import { readFirstReadme } from '../utils/utils.plugin.js';
+import { encodeRefPath, isInside } from '../utils/utils.screenshots.js';
+import { ALLOWED_IMAGE_EXTENSIONS } from '../validation/rules/filesystem.js';
+import type { PluginScreenshots } from '../validation/types.js';
 import {
   docPageHref,
   DOCS_BASE,
@@ -40,6 +48,11 @@ export interface ServerOptions {
   port: number;
   liveReload?: boolean;
   pluginType?: string;
+  /** The `docsPath` as written in plugin.json, for the `docs-path-valid` rule. */
+  docsPathSetting?: string;
+  snippetValues?: SnippetValues;
+  /** The plugin's screenshots. A page may show one from the plugin's `src` folder, which is served for those files only. */
+  screenshots?: PluginScreenshots;
 }
 
 export interface Server {
@@ -71,7 +84,16 @@ interface RenderNavItem extends NavItem {
  * the active page's h2/h3 nested underneath.
  */
 export async function startServer(options: ServerOptions): Promise<Server> {
-  const { docsPath, readmePaths = [], port = 3001, liveReload = false, pluginType } = options;
+  const {
+    docsPath,
+    readmePaths = [],
+    port = 3001,
+    liveReload = false,
+    pluginType,
+    docsPathSetting,
+    snippetValues,
+    screenshots,
+  } = options;
 
   debug('Starting server with options: docsPath=%s, port=%d, liveReload=%s', docsPath, port, liveReload);
 
@@ -82,12 +104,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   app.set('view engine', 'ejs');
   app.set('views', join(__dirname, 'views'));
 
-  // run validation in non-strict mode and log results without blocking. this reruns on every
-  // save, so writing-style findings are collapsed to a single line - printing all of them would
-  // bury the structural problems the author actually has to fix.
+  // log validation results without blocking. this reruns on every save, so writing-style findings
+  // are collapsed to a single line - printing all of them would bury the structural problems the
+  // author actually has to fix.
   const runValidation = async () => {
     try {
-      const result = await validate({ docsPath, strict: false, pluginType }, allRules);
+      const result = await validate({ docsPath, pluginType, docsPathSetting, snippetValues, screenshots }, allRules);
       const styleFindings = result.diagnostics.filter((d) => d.rule.startsWith('style-'));
       const rest = { ...result, diagnostics: result.diagnostics.filter((d) => !d.rule.startsWith('style-')) };
 
@@ -155,6 +177,28 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       return next();
     }
     docsStatic(req, res, next);
+  });
+  // each plugin screenshot is served at the url the parser gives it, and nothing else outside the docs folder
+  const screenshotUrls = new Map(
+    (screenshots?.paths ?? [])
+      .filter((path) => isInside(screenshots!.root, path) && ALLOWED_IMAGE_EXTENSIONS.has(extname(path).toLowerCase()))
+      .map((path) => {
+        const file = resolve(screenshots!.root, path);
+        const fromDocs = relative(docsPath, file).split(sep).join('/');
+        return [new URL(encodeRefPath(fromDocs), `https://preview.local${DOCS_BASE}/`).pathname, file];
+      })
+  );
+  app.use((req, res, next) => {
+    const file = screenshotUrls.get(req.path);
+    if (!file) {
+      return next();
+    }
+    // sendFile refuses any path with a dot folder in it by default, and the plugin itself may sit under one
+    res.sendFile(file, { dotfiles: 'allow' }, (error) => {
+      if (error) {
+        next();
+      }
+    });
   });
   app.use('/styles', express.static(join(__dirname, 'styles')));
 
@@ -237,6 +281,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       const parsed = parseMarkdown(page.content, {
         assetBaseUrl: `${DOCS_BASE}/`,
         file: page.file,
+        snippetValues,
       });
       rewriteHast(parsed.hast, page.file, manifest.pages, DOCS_BASE);
 
@@ -313,7 +358,7 @@ interface ReadmeResult {
 // renderer that slugs h2/h3 ids like the docs parser does and collects them for the "on this
 // page" rail. we skip h1 since the readme's title heading isn't a real on-page section.
 function renderReadme(source: string): ReadmeResult {
-  const slugger = new Slugger();
+  const slug = createHeadingSlugger();
   const headings: NavHeading[] = [];
 
   const renderer = new marked.Renderer();
@@ -323,9 +368,12 @@ function renderReadme(source: string): ReadmeResult {
     // plain text from the tokens, so `code` or **bold** in a heading doesn't leak markdown into the rail
     const label = textParser.parseInline(tokens, textParser.textRenderer);
     if (depth === 2 || depth === 3) {
-      const id = slugger.slug(label);
-      headings.push({ id, text: label, level: depth });
-      return `<h${depth} id="${escapeAttr(id)}">${inner}</h${depth}>\n`;
+      const id = slug(label);
+      if (id) {
+        headings.push({ id, text: label, level: depth });
+        return `<h${depth} id="${escapeAttr(id)}">${inner}</h${depth}>\n`;
+      }
+      return `<h${depth}>${inner}</h${depth}>\n`;
     }
     return `<h${depth}>${inner}</h${depth}>\n`;
   };

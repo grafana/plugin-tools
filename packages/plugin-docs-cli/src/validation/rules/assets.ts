@@ -1,9 +1,10 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import { join, extname, dirname, relative, normalize } from 'node:path';
+import { resolveScreenshotRef } from '../../utils/utils.screenshots.js';
 import { type Diagnostic, type ValidationInput, Rule } from '../types.js';
 import { ALLOWED_IMAGE_EXTENSIONS, ALLOWED_VIDEO_EXTENSIONS } from './filesystem.js';
-import { decodeRefPath, formatBytes, getReferenceDefinitions, isMetaFile } from './utils.js';
+import { decodeRefPath, formatBytes, getReferenceDefinitions, IMAGE_REF_RE, isMetaFile } from './utils.js';
 
 const IMAGE_FILE_NAME_RE = /^[a-zA-Z0-9\-_.]+$/;
 const MAX_STATIC_SIZE = 300 * 1024; // 300KB
@@ -61,7 +62,7 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     if (!IMAGE_FILE_NAME_RE.test(img.name)) {
       diagnostics.push({
         rule: Rule.ImageFileNaming,
-        severity: input.strict ? 'error' : 'info',
+        severity: 'error',
         file: rel(img),
         title: `${ALLOWED_VIDEO_EXTENSIONS.has(extname(img.name).toLowerCase()) ? 'Video' : 'Image'} filename contains invalid characters`,
         detail: `"${img.name}" should use only letters, digits, hyphens, underscores and dots.`,
@@ -89,7 +90,7 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     if (size > maxSize) {
       diagnostics.push({
         rule: Rule.MaxImageSize,
-        severity: input.strict ? 'error' : 'info',
+        severity: 'error',
         file: rel(img),
         title: `Image exceeds ${maxLabel} limit`,
         detail: `"${img.name}" is ${formatBytes(size)} which exceeds the ${maxLabel} limit for ${isGif ? 'GIF' : 'static'} images. Compress or resize the image.`,
@@ -108,7 +109,7 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     if (size > MAX_VIDEO_SIZE) {
       diagnostics.push({
         rule: Rule.MaxVideoSize,
-        severity: input.strict ? 'error' : 'info',
+        severity: 'error',
         file: rel(video),
         title: 'Video exceeds 3MB limit',
         detail: `"${video.name}" is ${formatBytes(size)} which exceeds the 3MB limit for videos. Shorten or compress the video, or upload it to YouTube and link to it.`,
@@ -116,8 +117,8 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     }
   }
 
-  // max-total-images-size: only checked under `validate` (not `serve`)
-  if (input.strict && totalSize > MAX_TOTAL_SIZE) {
+  // max-total-images-size
+  if (totalSize > MAX_TOTAL_SIZE) {
     diagnostics.push({
       rule: Rule.MaxTotalImagesSize,
       severity: 'warning',
@@ -140,9 +141,8 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
       continue;
     }
 
-    const imageRefRe = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
     const imageRefs = [
-      ...Array.from(content.matchAll(imageRefRe), (match) => match[2]),
+      ...Array.from(content.matchAll(IMAGE_REF_RE), (match) => match[2]),
       ...getReferenceDefinitions(content, new Set())
         .filter((definition) => definition.isImage)
         .map((definition) => definition.ref),
@@ -150,6 +150,26 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     for (const ref of imageRefs) {
       // skip refs that aren't local file paths; data URIs are rejected by no-base64-images and no-dangerous-urls
       if (/^https?:\/\//i.test(ref) || /^\/\//.test(ref) || /^blob:/i.test(ref) || /^data:/i.test(ref)) {
+        continue;
+      }
+
+      // a plugin screenshot lives outside the docs folder, so it is checked where the plugin keeps it
+      const screenshot = resolveScreenshotRef(ref, mdRelPath, input.docsPath, input.screenshots);
+      if (screenshot) {
+        const exists = await stat(screenshot).then(
+          (st) => st.isFile(),
+          () => false
+        );
+        if (!exists) {
+          diagnostics.push({
+            rule: Rule.ReferencedImagesExist,
+            severity: 'error',
+            file: mdRelPath,
+            line: findRefLine(content, ref),
+            title: 'Referenced image does not exist',
+            detail: `Image "${ref}" referenced in markdown does not exist on disk.`,
+          });
+        }
         continue;
       }
 
@@ -176,20 +196,18 @@ export async function checkAssets(input: ValidationInput): Promise<Diagnostic[]>
     }
   }
 
-  // no-orphaned-images: only checked under `validate` (not `serve`)
-  if (input.strict) {
-    for (const img of [...imageFiles, ...videoFiles]) {
-      const relPath = rel(img);
-      if (!referencedPaths.has(relPath)) {
-        const kind = ALLOWED_VIDEO_EXTENSIONS.has(extname(img.name).toLowerCase()) ? 'video' : 'image';
-        diagnostics.push({
-          rule: Rule.NoOrphanedImages,
-          severity: 'info',
-          file: relPath,
-          title: `Unreferenced ${kind}`,
-          detail: `"${img.name}" is not referenced by any markdown file. Remove it if it is no longer needed.`,
-        });
-      }
+  // no-orphaned-images
+  for (const img of [...imageFiles, ...videoFiles]) {
+    const relPath = rel(img);
+    if (!referencedPaths.has(relPath)) {
+      const kind = ALLOWED_VIDEO_EXTENSIONS.has(extname(img.name).toLowerCase()) ? 'video' : 'image';
+      diagnostics.push({
+        rule: Rule.NoOrphanedImages,
+        severity: 'info',
+        file: relPath,
+        title: `Unreferenced ${kind}`,
+        detail: `"${img.name}" is not referenced by any markdown file. Remove it if it is no longer needed.`,
+      });
     }
   }
 

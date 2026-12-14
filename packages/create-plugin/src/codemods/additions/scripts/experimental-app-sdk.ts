@@ -2,15 +2,20 @@ import { fileURLToPath } from 'node:url';
 import { styleText } from 'node:util';
 import { parseDocument, stringify, YAMLMap, Scalar } from 'yaml';
 import type { Context, ContextMessage } from '../../context.js';
+import type { TemplateData } from '../../../types.js';
 import { getBackendCmd } from '../../../commands/generate/print-success-message.js';
 import { output } from '../../../utils/utils.console.js';
-import { additionsDebug, renderTemplate } from '../../utils.js';
+import { additionsDebug, getTemplateDataFromContext, renderTemplate } from '../../utils.js';
+import { AGENT_INSTRUCTIONS_PATH, appendToAgentInstructions } from '../../utils.agents.js';
 import { addRequireToGoMod } from '../../utils.goMod.js';
-import { getTemplateData } from '../../../utils/utils.templates.js';
 
 // Grafana reads an app-sdk manifest from the plugin bundle, and registers its API server, only when
-// these toggles are enabled.
-const APP_SDK_FEATURE_TOGGLES = ['appplugins.loadAppManifest', 'appplugins.registerAPIServer'];
+// these toggles are enabled. The router middleware lets the app's requests through the router.
+const APP_SDK_FEATURE_TOGGLES = [
+  'appplugins.loadAppManifest',
+  'appplugins.registerAPIServer',
+  'grafana.useRouterMiddleware',
+];
 
 // Files copied verbatim from templates/app-sdk, and whether they get the "scaffolded by create-plugin,
 // don't edit" header. Paths are relative to both the template folder and the plugin root.
@@ -45,15 +50,21 @@ export default function appSdk(context: Context): Context {
 
   const changesBefore = Object.keys(context.listChanges()).length;
 
-  addTemplateFiles(context);
-  referenceAgentInstructions(context);
+  const data = getTemplateDataFromContext(context);
+  if (!data.orgName) {
+    throw new Error('src/plugin.json has no info.author.name, which the app-sdk uses to name the Go and CUE modules.');
+  }
+
+  addTemplateFiles(context, data);
+  referenceAgentInstructions(context, data);
   addGenerateScript(context);
   addFeatureToggle(context);
-  wireGoBackend(context);
+  addGrafanaVersionOverride(context);
+  wireGoBackend(context, data);
 
   // Only guide the user when we actually scaffolded something; a re-run should stay quiet.
   if (Object.keys(context.listChanges()).length > changesBefore) {
-    context.setMessage(buildNextStepsMessage(hasGoBackend(context)));
+    context.setMessage(buildNextStepsMessage(hasGoBackend(context), data.packageManagerName));
   }
 
   return context;
@@ -98,19 +109,23 @@ function skip(title: string, body: string[] = []) {
   output.warning({ title: `Skipping app-sdk: ${title}`, body });
 }
 
-function addTemplateFiles(context: Context) {
+function addTemplateFiles(context: Context, data: TemplateData) {
   for (const [file, includeWarning] of TEMPLATE_FILES) {
     if (context.doesFileExist(file)) {
       additionsDebug(`${file} already exists. Skipping.`);
       continue;
     }
 
-    context.addFile(file, renderTemplate(templatePath(file), includeWarning));
+    context.addFile(file, renderAppSdkTemplate(file, data, includeWarning));
   }
 }
 
 function templatePath(file: string): string {
   return fileURLToPath(new URL(`../../../../templates/app-sdk/${file}`, import.meta.url));
+}
+
+function renderAppSdkTemplate(file: string, data: TemplateData, includeWarning = false): string {
+  return renderTemplate(templatePath(file), includeWarning, data);
 }
 
 /**
@@ -120,26 +135,21 @@ function templatePath(file: string): string {
  * have an instructions.md that predates the flag, so add it here — without it, an agent reading the
  * plugin's instructions has no idea kinds or generated code exist.
  */
-function referenceAgentInstructions(context: Context) {
-  const path = '.config/AGENTS/instructions.md';
-  const instructions = context.getFile(path);
-
-  if (!instructions) {
-    additionsDebug(`Could not find ${path}. Skipping the app-sdk reference.`);
+function referenceAgentInstructions(context: Context, data: TemplateData) {
+  if (!context.doesFileExist(AGENT_INSTRUCTIONS_PATH)) {
+    additionsDebug(`Could not find ${AGENT_INSTRUCTIONS_PATH}. Skipping the app-sdk reference.`);
     return;
   }
 
   if (!context.doesFileExist(APP_SDK_MD)) {
-    context.addFile(APP_SDK_MD, renderTemplate(templatePath(APP_SDK_MD), false));
+    context.addFile(APP_SDK_MD, renderAppSdkTemplate(APP_SDK_MD, data));
   }
 
-  if (instructions.includes(APP_SDK_MD)) {
-    return;
-  }
-
-  context.updateFile(
-    path,
-    `${instructions.trimEnd()}\n- This plugin defines its API resources as **CUE kinds** under \`kinds/\`, with TypeScript and Go types generated from them. Read @./${APP_SDK_MD} before changing anything under \`kinds/\` or any generated directory. **Never hand-edit generated code.**\n`
+  appendToAgentInstructions(
+    context,
+    APP_SDK_MD,
+    `- This plugin defines its API resources as **CUE kinds** under \`kinds/\`, with TypeScript and Go types generated from them. Read @./${APP_SDK_MD} before changing anything under \`kinds/\` or any generated directory. **Never hand-edit generated code.**\n`,
+    '\n'
   );
 }
 
@@ -231,29 +241,83 @@ function addFeatureToggle(context: Context) {
   context.updateFile(composePath, stringify(composeData, { lineWidth: 120, singleQuote: true }));
 }
 
+// The app-sdk needs a newer Grafana than the default the plugin was scaffolded with, so the root
+// compose file overrides the build args, while still letting GRAFANA_IMAGE/GRAFANA_VERSION win.
+const GRAFANA_BUILD_ARGS: Record<string, string> = {
+  grafana_image: '${GRAFANA_IMAGE:-grafana}',
+  grafana_version: '${GRAFANA_VERSION:-nightly}',
+};
+
+/**
+ * Overrides the default Grafana image and version in the root docker-compose.yaml. Build args the
+ * user has already set are left alone.
+ */
+function addGrafanaVersionOverride(context: Context) {
+  const composePath = 'docker-compose.yaml';
+  const composeContent = context.getFile(composePath);
+
+  if (!composeContent) {
+    additionsDebug(`Could not find ${composePath}. Skipping the Grafana version override.`);
+    return;
+  }
+
+  const composeData = parseDocument(composeContent);
+
+  if (!(composeData.getIn(['services', 'grafana']) instanceof YAMLMap)) {
+    additionsDebug(`Could not find the grafana service in ${composePath}. Skipping the Grafana version override.`);
+    return;
+  }
+
+  const build = composeData.getIn(['services', 'grafana', 'build']);
+  if (build !== undefined && !(build instanceof YAMLMap)) {
+    additionsDebug(`services.grafana.build in ${composePath} is not a mapping. Skipping the Grafana version override.`);
+    return;
+  }
+
+  const args = composeData.getIn(['services', 'grafana', 'build', 'args']);
+  if (args !== undefined && !(args instanceof YAMLMap)) {
+    additionsDebug(
+      `services.grafana.build.args in ${composePath} is not a mapping. Skipping the Grafana version override.`
+    );
+    return;
+  }
+
+  let changed = false;
+  for (const [name, value] of Object.entries(GRAFANA_BUILD_ARGS)) {
+    if (!composeData.hasIn(['services', 'grafana', 'build', 'args', name])) {
+      composeData.setIn(['services', 'grafana', 'build', 'args', name], value);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    context.updateFile(composePath, stringify(composeData, { lineWidth: 120, singleQuote: true }));
+  }
+}
+
 /**
  * Wires the generated kinds into the Go backend, for app plugins that have one. Go code generation
  * itself is enabled when kinds/config.cue is first scaffolded, in addTemplateFiles.
  */
-function wireGoBackend(context: Context) {
+function wireGoBackend(context: Context, data: TemplateData) {
   if (!hasGoBackend(context)) {
     additionsDebug('No Go backend found. Skipping main.go wiring.');
     return;
   }
 
-  addAppProvider(context);
-  addGeneratedStubs(context);
+  addAppProvider(context, data);
+  addGeneratedStubs(context, data);
   wireMainGo(context);
   addGoModDependency(context);
 }
 
-// The go.mod version for grafana-app-sdk and its plugin/ submodule.
-const GRAFANA_APP_SDK_VERSION = 'v0.60.3';
+// The go.mod version for grafana-app-sdk.
+const GRAFANA_APP_SDK_VERSION = 'v0.63.5';
 
 /**
- * Adds github.com/grafana/grafana-app-sdk and its plugin/ submodule to go.mod. The generated Go kind
- * types, provider.go, and main.go all import them, but the scaffolded backend's go.mod has no reason
- * to know about either until app-sdk is added.
+ * Adds github.com/grafana/grafana-app-sdk to go.mod. The generated Go kind types, provider.go, and
+ * main.go all import it, but the scaffolded backend's go.mod has no reason to know about it until
+ * app-sdk is added.
  *
  * Only adds the require lines — go.sum entries and any transitive requirements (k8s.io/apimachinery,
  * k8s.io/kube-openapi, ...) still need `go mod tidy`. This doesn't run it itself; the codemod runner
@@ -261,7 +325,6 @@ const GRAFANA_APP_SDK_VERSION = 'v0.60.3';
  */
 function addGoModDependency(context: Context) {
   addRequireToGoMod(context, 'github.com/grafana/grafana-app-sdk', GRAFANA_APP_SDK_VERSION);
-  addRequireToGoMod(context, 'github.com/grafana/grafana-app-sdk/plugin', GRAFANA_APP_SDK_VERSION);
 }
 
 /**
@@ -272,7 +335,7 @@ function addGoModDependency(context: Context) {
  * Not overwritten on a re-run — like kinds/*.cue, it's meant to be edited as the plugin adds
  * validators, mutators, or more kinds.
  */
-function addAppProvider(context: Context) {
+function addAppProvider(context: Context, data: TemplateData) {
   const path = 'pkg/provider/provider.go';
 
   if (context.doesFileExist(path)) {
@@ -280,7 +343,7 @@ function addAppProvider(context: Context) {
     return;
   }
 
-  context.addFile(path, renderTemplate(templatePath(path), false));
+  context.addFile(path, renderAppSdkTemplate(path, data));
 }
 
 // Stub doc.go files under pkg/generated/. Both are real packages `generate:kinds` fills in; they
@@ -295,14 +358,14 @@ const GENERATED_STUB_PATHS = ['pkg/generated/example/v1alpha1/doc.go', 'pkg/gene
  * Scaffolds stub packages under pkg/generated/, so provider.go's imports resolve for `go mod tidy`
  * before `generate:kinds` has run for the first time.
  */
-function addGeneratedStubs(context: Context) {
+function addGeneratedStubs(context: Context, data: TemplateData) {
   for (const path of GENERATED_STUB_PATHS) {
     if (context.doesFileExist(path)) {
       additionsDebug(`${path} already exists. Skipping.`);
       continue;
     }
 
-    context.addFile(path, renderTemplate(templatePath(path), false));
+    context.addFile(path, renderAppSdkTemplate(path, data));
   }
 }
 
@@ -398,8 +461,7 @@ ${errorBody}\t}`
 }
 
 /** Builds the message telling the user what to run next. */
-function buildNextStepsMessage(hasGoBackend: boolean): ContextMessage {
-  const { packageManagerName } = getTemplateData();
+function buildNextStepsMessage(hasGoBackend: boolean, packageManagerName: string): ContextMessage {
   const versionBadge = styleText(['reset', 'inverse', 'bold', 'cyan'], ` grafana-app-sdk@${GRAFANA_APP_SDK_VERSION} `);
 
   const commands = output.bulletList([

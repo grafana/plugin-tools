@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Root, Element, Text, Properties } from 'hast';
-import { rehypeSlug } from './rehype-slug.js';
+import { createHeadingSlugger, rehypeSlug } from './rehype-slug.js';
 
 function el(tag: string, text: string, properties: Properties = {}): Element {
   const child: Text = { type: 'text', value: text };
@@ -117,5 +117,34 @@ describe('rehypeSlug', () => {
     transform(root);
 
     expect(root.children).toHaveLength(0);
+  });
+});
+
+describe('createHeadingSlugger', () => {
+  it('slugs heading text', () => {
+    const slug = createHeadingSlugger();
+
+    expect(slug('Verify the connection')).toBe('verify-the-connection');
+    expect(slug('What is `x`?')).toBe('what-is-x');
+  });
+
+  it('suffixes a repeated heading', () => {
+    const slug = createHeadingSlugger();
+
+    expect([slug('Setup'), slug('Setup'), slug('Setup')]).toEqual(['setup', 'setup-1', 'setup-2']);
+  });
+
+  it('drops non-ASCII letters like the manifest does', () => {
+    const slug = createHeadingSlugger();
+
+    expect(slug('Über uns')).toBe('ber-uns');
+  });
+
+  it('returns undefined when nothing is left, without counting it as a repeat', () => {
+    const slug = createHeadingSlugger();
+
+    expect(slug('🚀')).toBeUndefined();
+    expect(slug('!!!')).toBeUndefined();
+    expect(slug('Setup')).toBe('setup');
   });
 });

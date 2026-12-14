@@ -1,16 +1,17 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, parse, sep } from 'node:path';
 import GithubSlugger from 'github-slugger';
-import matter from 'gray-matter';
 import createDebug from 'debug';
 import {
+  MANIFEST_SCHEMA_VERSION,
   parseMarkdown,
+  readFrontmatter,
   type Manifest,
   type Page,
   type MarkdownFiles,
   type Frontmatter,
 } from '@grafana/plugin-docs-parser';
-import { isMetaFile } from './validation/rules/utils.js';
+import { isInExcludedFolder, isMetaFile } from './validation/rules/utils.js';
 
 const debug = createDebug('plugin-docs-cli:scanner');
 
@@ -126,7 +127,7 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
       if (isMetaFile(entry)) {
         return false;
       }
-      return !entry.includes('node_modules') && !entry.includes('dist');
+      return !isInExcludedFolder(entry);
     })
     .map((entry) => join(docsPath, entry));
 
@@ -140,11 +141,11 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
 
     // read and parse the file
     const fileContent = await readFile(absolutePath, 'utf-8');
-    const parsed = matter(fileContent);
+    const { data, body, problem } = readFrontmatter(fileContent);
 
-    // skip files without required frontmatter (validation rules report these)
-    const frontmatter = parsed.data as Partial<Frontmatter>;
-    if (typeof frontmatter.title !== 'string' || typeof frontmatter.description !== 'string') {
+    // skip files without readable, complete frontmatter (validation rules report these)
+    const frontmatter = data as Partial<Frontmatter>;
+    if (problem || typeof frontmatter.title !== 'string' || typeof frontmatter.description !== 'string') {
       continue;
     }
 
@@ -152,7 +153,7 @@ async function scanMarkdownFiles(docsPath: string): Promise<ScannedFile[]> {
       absolutePath,
       relativePath,
       frontmatter: frontmatter as Frontmatter,
-      content: parsed.content, // markdown body without frontmatter
+      content: body, // markdown body without frontmatter
     });
   }
 
@@ -223,9 +224,13 @@ function treeToPages(node: TreeNode): Page[] {
     if (b[0] === 'index.md') {
       return 1;
     }
-    return (
-      (a[1].file?.frontmatter.sidebar_position ?? Infinity) - (b[1].file?.frontmatter.sidebar_position ?? Infinity)
-    );
+    const positionA = a[1].file?.frontmatter.sidebar_position ?? Infinity;
+    const positionB = b[1].file?.frontmatter.sidebar_position ?? Infinity;
+    if (positionA !== positionB) {
+      return positionA < positionB ? -1 : 1;
+    }
+    // readdir order differs between operating systems, so break ties by name
+    return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
   });
 
   for (const [name, child] of sortedEntries) {
@@ -290,7 +295,7 @@ function buildManifest(scannedFiles: ScannedFile[]): Manifest {
   const pages = treeToPages(tree);
 
   const manifest: Manifest = {
-    version: '1',
+    version: MANIFEST_SCHEMA_VERSION,
     title: 'Plugin Documentation',
     pages,
   };

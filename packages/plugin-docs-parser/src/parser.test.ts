@@ -52,6 +52,21 @@ Body text here.`;
     expect(html).toContain('<p>Body text here.</p>');
   });
 
+  it('should extract keywords from frontmatter', () => {
+    const markdown = `---
+title: Test Page
+description: A test page
+keywords:
+  - data source
+  - configuration
+---
+## Content`;
+
+    const result = parseMarkdown(markdown);
+
+    expect(result.frontmatter.keywords).toEqual(['data source', 'configuration']);
+  });
+
   it('should handle GitHub Flavored Markdown tables', () => {
     const markdown = `| Header 1 | Header 2 |
 |----------|----------|
@@ -72,6 +87,12 @@ Body text here.`;
 
     expect(html).toContain('<code class="hljs language-typescript">');
     expect(html).toContain('<span class="hljs-number">42</span>');
+  });
+
+  it('should name the line of invalid frontmatter in the error', () => {
+    expect(() => parseMarkdown('---\ntitle: A\ntitle: B\n---\nbody')).toThrow(
+      'Failed to extract frontmatter (line 3): duplicated mapping key'
+    );
   });
 
   it('should handle empty frontmatter', () => {

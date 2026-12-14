@@ -16,6 +16,7 @@ const META_FILE_BASENAMES_UPPER: ReadonlySet<string> = new Set([
   'SECURITY.MD',
   'CHANGELOG.MD',
   'AGENTS.MD',
+  'CLAUDE.MD',
 ]);
 
 /**
@@ -26,6 +27,17 @@ export function isMetaFile(filenameOrPath: string): boolean {
   const slash = Math.max(filenameOrPath.lastIndexOf('/'), filenameOrPath.lastIndexOf('\\'));
   const base = slash === -1 ? filenameOrPath : filenameOrPath.slice(slash + 1);
   return META_FILE_BASENAMES_UPPER.has(base.toUpperCase());
+}
+
+const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', 'dist']);
+
+/**
+ * Returns true when a path relative to the docs folder sits inside a folder that
+ * scanning and validation skip. Matches whole path segments, so a page such as
+ * `distributed-tracing.md` is still included.
+ */
+export function isInExcludedFolder(relativePath: string): boolean {
+  return relativePath.split(/[\\/]/).some((segment) => EXCLUDED_FOLDERS.has(segment));
 }
 
 /**
@@ -226,6 +238,9 @@ export function getNonProseLines(content: string): Set<number> {
 }
 
 // matches a reference definition, [label]: url "title", but not a footnote definition [^1]: text
+/** Matches an inline markdown image, `![alt](url)`, with the url in group 2. */
+export const IMAGE_REF_RE = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
+
 const REFERENCE_DEFINITION_RE = /^ {0,3}\[([^\]^][^\]]*)\]:\s*(?:<([^>]*)>|(\S+))/;
 
 // matches an image that uses a reference: ![alt][label], ![label][] or ![label]

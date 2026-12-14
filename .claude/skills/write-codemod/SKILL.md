@@ -10,7 +10,7 @@ Codemods automate changes to plugin projects scaffolded by `@grafana/create-plug
 |                | Migration                                                                  | Addition                                                        |
 | -------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Purpose        | Bring existing plugins in line with newer create-plugin output             | Opt-in feature an author asks for                               |
-| Runs via       | `npx create-plugin update` — automatic, version-gated                      | `npx create-plugin add <name>` — on demand                      |
+| Runs via       | `npx @grafana/create-plugin update` — automatic, version-gated             | `npx @grafana/create-plugin add <name>` — on demand             |
 | Registry entry | `{ name, version, description, scriptPath }` in `migrations/migrations.ts` | `{ name, description, scriptPath }` in `additions/additions.ts` |
 | Naming         | `NNN-migration-title` — next number in sequence, ≤3-word kebab-case title  | Descriptive kebab-case — the name becomes the CLI subcommand    |
 
@@ -123,16 +123,35 @@ Don't call `output.*` directly from a codemod to tell the author what to do next
 // package.json manipulation
 addDependenciesToPackageJson(context, dependencies, devDependencies?, packageJsonPath?)
 removeDependenciesFromPackageJson(context, dependencies, devDependencies?, packageJsonPath?)
-readJsonFile<T>(context, path): T  // throws if missing or unparseable
+readJsonFile<T>(context, path): T  // throws if missing, unparseable or not an object
 
 // Semver — handles dist-tags ("latest", "next", "*") and standard ranges
 isVersionGreater(incomingVersion, existingVersion, orEqualTo?): boolean
 
 // Render a file from the scaffold templates (see "Rendering scaffold templates")
-renderTemplate(templatePath, includeWarning?): string
+renderTemplate(templatePath, includeWarning?, data?): string
+addTemplateFolder(context, { folderPath, targetPath, data, include? }): string[]  // renders a whole folder, skips existing files
+getTemplateDataFromContext(context): TemplateData  // the data `generate` uses, with plugin.json read from the context
 
-// Debug loggers (namespace create-plugin:*)
-migrationsDebug, additionsDebug
+// Debug loggers (namespace create-plugin:*), codemodsDebug for helpers both kinds share
+migrationsDebug, additionsDebug, codemodsDebug
+```
+
+From `../../utils.agents.js`:
+
+```ts
+// AGENT_INSTRUCTIONS_PATH is `.config/AGENTS/instructions.md`
+appendToAgentInstructions(context, marker, text, separator?)  // skips if missing or `marker` is present
+ensureRootAgentFiles(context, templateDir): string[]  // creates AGENTS.md, CLAUDE.md and GEMINI.md, returns the ones it linked
+ensureConfigAgentFiles(context, templateDir, files, data): string[]  // creates `.config/AGENTS/` files if there are no instructions
+```
+
+From `../../utils.workflows.js`:
+
+```ts
+// Raises `uses: <action>@<ref>` to at least each minimum tag and never lowers one. A floating tag such
+// as `v1` stays floating. Returns the actions it found and those pinned to a branch or SHA
+bumpActionRefs(context, workflowPath, { 'grafana/plugin-actions/build-plugin': 'build-plugin/v1.2.0' });
 ```
 
 ## Writing a migration
@@ -203,7 +222,7 @@ Additions live in `additions/scripts/` as `addition-name.ts` + `addition-name.te
 
 ```ts
 {
-  name: 'externalize-jsx-runtime',  // the CLI subcommand: npx create-plugin add externalize-jsx-runtime
+  name: 'externalize-jsx-runtime',  // the CLI subcommand: npx @grafana/create-plugin add externalize-jsx-runtime
   description: 'Externalizes the react JSX runtime to help migrate plugins to React 19',
   scriptPath: import.meta.resolve('./scripts/externalize-jsx-runtime.js'),
 },
@@ -246,6 +265,23 @@ const templatePath = fileURLToPath(
 context.addFile('.config/bundler/externals.ts', renderTemplate(templatePath, true));
 ```
 
+Templates are Handlebars, so a codemod's own templates can use everything `generate` templates use: variables
+such as `{{ pluginId }}` and `{{ packageManagerName }}`, helpers such as `{{#if_eq packageManagerName "pnpm"}}`
+and the partials in `templates/_partials/`.
+
+Without `data`, `renderTemplate` reads the template data from disk, so it misses changes the codemod has made
+but not written yet, and tests have to mock the filesystem. Prefer passing `getTemplateDataFromContext(context)`,
+extended with any variables of the codemod's own:
+
+```ts
+const data = { ...getTemplateDataFromContext(context), docsPath };
+context.addFile('.github/workflows/validate-docs.yml', renderTemplate(workflowTemplatePath, false, data));
+// a whole folder, the way generate scaffolds one: `.hbs` stripped, config file names mapped, existing files skipped
+addTemplateFolder(context, { folderPath: docsTemplateDir, targetPath: docsPath, data });
+```
+
+`{{ }}` HTML-escapes its value, so use `{{{ }}}` for free text such as `pluginName` that may contain `'` or `&`.
+
 ## Working from a template change
 
 A common trigger for a migration: the scaffold templates in `packages/create-plugin/templates/` have already been updated, and existing plugins need a codemod that applies the same change. The `update` command only runs migrations — a template change on its own never reaches already-scaffolded plugins.
@@ -255,7 +291,7 @@ A common trigger for a migration: the scaffold templates in `packages/create-plu
 3. **Map template paths to scaffolded paths.** The type directory prefix is not part of the scaffolded output path, the `.hbs` extension is stripped, and some filenames are rewritten at scaffold time (see `configFileNamesMap` in `src/utils/utils.files.ts`): `_package.json` → `package.json`, `gitignore` → `.gitignore`, `npmrc` → `.npmrc`, `_eslintrc` → `.eslintrc`, `playwright.config` → `playwright.config.ts`. Templates under `common/` are scaffolded for every plugin type; those under `app/`, `panel/`, `datasource/`, `scenes-app/`, `backend/`, and `backend-app/` only for that type — a change under a type-specific directory needs a matching applicability guard.
 4. **Work with rendered output, not template source.** Templates are Handlebars — `{{ pluginId }}` expressions, `{{#if}}` blocks, and partials from `templates/_partials/` never appear in a scaffolded plugin. The codemod must read and write the rendered form, and a change inside a Handlebars conditional needs the equivalent guard in the codemod. When the change adds a whole new file, prefer `renderTemplate` (above) over inlining the content.
 5. **Target the intent, not the template text.** An existing plugin's file has usually diverged from the pristine scaffold (renamed variables, extra config, reformatting). Anchor the codemod on the structure the change touches — the AST node, JSON key, or YAML path — with guards for when it's missing, rather than string-replacing the template's old text.
-6. **Derive test fixtures from the templates.** Use the old template's rendered output as the happy-path input and assert the result matches what the new template renders. Add cases for divergent user files: the structure moved, the value customized, the file absent.
+6. **Freeze test fixtures as inline strings.** Copy the old rendered output (the lines the codemod touches plus a little context) into the test as a literal and write the expected result as a literal too. Don't call `renderTemplate` in migration tests. A migration targets files as they were when it shipped, so later template changes would break its tests even though the migration is still correct. Add cases for divergent user files: the structure moved, the value customized, the file absent.
 
 ## Editing files by type
 
@@ -324,4 +360,4 @@ describe('NNN-migration-title', () => {
   ```bash
   npm run test -w @grafana/create-plugin -- --run src/codemods/migrations/scripts/NNN-migration-title.test.ts
   ```
-- For anything non-trivial, run the codemod against a real plugin: follow "How to test a migration locally" in `packages/create-plugin/CONTRIBUTING.md` (link the local build, check `.config/.cprc.json` is no higher than the create-plugin version, run `npx create-plugin update` in a test plugin) and inspect the resulting diff.
+- For anything non-trivial, run the codemod against a real plugin: follow "How to test a migration locally" in `packages/create-plugin/CONTRIBUTING.md` (link the local build, check `.config/.cprc.json` is no higher than the create-plugin version, run `npx --no --offline create-plugin update` in a test plugin) and inspect the resulting diff.

@@ -1,3 +1,5 @@
+import type { SnippetValues } from '@grafana/plugin-docs-parser';
+
 export type Severity = 'error' | 'warning' | 'info';
 
 export const Rule = {
@@ -12,10 +14,12 @@ export const Rule = {
   AllowedFileTypes: 'allowed-file-types',
   MaxNestingDepth: 'max-nesting-depth',
   DocsPathExists: 'docs-path-exists',
+  ValidDocsPath: 'docs-path-valid',
   MaxTotalDocsSize: 'max-total-docs-size',
   MaxTotalPages: 'max-total-pages',
   // plugin-type rules
   RequiredPages: 'required-pages',
+  RequiredSections: 'required-sections',
   // frontmatter rules
   BlockExists: 'frontmatter-block-exists',
   ValidYaml: 'frontmatter-valid-yaml',
@@ -28,9 +32,13 @@ export const Rule = {
   DuplicateSlug: 'no-duplicate-slugs',
   TitleLength: 'frontmatter-title-length',
   DescriptionLength: 'frontmatter-description-length',
+  DuplicateDescription: 'no-duplicate-descriptions',
   MinContentLength: 'min-content-length',
+  MaxContentLength: 'max-content-length',
   // content-completeness rules
   UnfilledSectionBrief: 'unfilled-section-brief',
+  EmptySection: 'empty-section',
+  MissingScreenshot: 'missing-screenshot',
   // asset rules
   NoSvg: 'no-svg-files',
   ReferencedImagesExist: 'referenced-images-exist',
@@ -53,12 +61,22 @@ export const Rule = {
   ValidCalloutMarker: 'valid-callout-marker',
   ValidYoutubeLink: 'valid-youtube-link',
   ValidDetailsBlock: 'valid-details-block',
+  // snippet rules
+  KnownSnippet: 'known-snippet',
+  ValidSnippetBlock: 'valid-snippet-block',
+  SnippetTextCurrent: 'snippet-text-current',
   // cross-file rules
   InternalLinksResolve: 'internal-links-resolve',
   AnchorLinksResolve: 'anchor-links-resolve',
   // manifest rules
   ManifestValid: 'manifest-valid',
   ManifestRefsExist: 'manifest-refs-exist',
+  MaxManifestSize: 'max-manifest-size',
+  // built-docs rules, only run with `validate --dist`
+  DistManifestExists: 'dist-manifest-exists',
+  DistManifestValid: 'dist-manifest-valid',
+  DistManifestMatchesDocs: 'dist-manifest-matches-docs',
+  DistManifestStale: 'dist-manifest-stale',
 } as const;
 
 export type Rule = (typeof Rule)[keyof typeof Rule];
@@ -89,25 +107,47 @@ export interface Diagnostic {
 }
 
 /**
+ * The screenshots that `info.screenshots` in `plugin.json` lists. A docs page may show one from where the
+ * plugin keeps it, instead of from the docs folder.
+ */
+export interface PluginScreenshots {
+  /** The absolute path of the folder the screenshot paths resolve against: `src` in the repository, the plugin root in built docs. */
+  root: string;
+  /** The `path` of each screenshot, as written in `plugin.json`. */
+  paths: string[];
+}
+
+/**
  * Data available to rule runners. Grows as slices add more rule categories.
  */
 export interface ValidationInput {
   docsPath: string;
-  strict: boolean;
+  /**
+   * `source` checks the docs folder in the plugin repository. `dist` checks the built docs that ship
+   * in the plugin archive, where `docsPath` is the folder `build` wrote the pages and `manifest.json`
+   * to. Defaults to `source`.
+   */
+  mode?: 'source' | 'dist';
+  /**
+   * The `docsPath` exactly as written in `plugin.json`. Drives the `docs-path-valid` rule, which reports
+   * nothing when this is unset.
+   */
+  docsPathSetting?: string;
   /**
    * The plugin's `type` from `plugin.json`, such as `panel` or `datasource`. Drives the
    * `required-pages` rule, which reports nothing when this is unset.
    */
   pluginType?: string;
   /**
-   * Treat leftover `section-brief` scaffolding as progress rather than a defect.
-   *
-   * Docs scaffolded by `create-plugin add docs` are all stub, by design - reporting that back as
-   * errors turns "you ran the command successfully" into a red build. Authoring tools pass this so
-   * the count is informational while the pages are being written. The publishing check never passes
-   * it, so half-written docs still cannot reach the catalog.
+   * Values from `plugin.json` that snippets show. When this is unset, `snippet-text-current` skips
+   * the snippets that need a value.
    */
-  allowUnfilledStubs?: boolean;
+  snippetValues?: SnippetValues;
+  /**
+   * The plugin's screenshots. Image references to them may leave the docs folder. When this is unset,
+   * every reference outside the docs folder is reported.
+   */
+  screenshots?: PluginScreenshots;
 }
 
 /**
