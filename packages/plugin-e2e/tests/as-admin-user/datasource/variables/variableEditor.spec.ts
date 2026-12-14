@@ -72,3 +72,32 @@ test('open existing variable and execute successful query', async ({
   await queryDataRequest;
   await expect(variableEditPage).toDisplayPreviews(['A', 'B']);
 });
+
+test('add a new variable to a saved dashboard that has variables', async ({
+  gotoVariablePage,
+  readProvisionedDashboard,
+  readProvisionedDataSource,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'testdatasource.json' });
+  const variablePage = await gotoVariablePage(dashboard);
+  const variableEditPage = await variablePage.clickAddNew();
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  await variableEditPage.datasource.set(ds.name);
+  await expect(page.getByRole('textbox', { name: 'Query Text' })).toBeVisible();
+});
+
+test('add a new variable to a saved dashboard that has no variables', async ({
+  gotoVariablePage,
+  readProvisionedDashboard,
+  readProvisionedDataSource,
+  page,
+}) => {
+  // a dashboard without variables shows a call to action instead of the new variable button
+  const dashboard = await readProvisionedDashboard({ fileName: 'testdatasource-annotations.json' });
+  const variablePage = await gotoVariablePage(dashboard);
+  const variableEditPage = await variablePage.clickAddNew();
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  await variableEditPage.datasource.set(ds.name);
+  await expect(page.getByRole('textbox', { name: 'Query Text' })).toBeVisible();
+});
