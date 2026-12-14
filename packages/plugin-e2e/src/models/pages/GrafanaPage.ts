@@ -1,5 +1,11 @@
 import { Locator, Request, Response } from '@playwright/test';
-import { getByGrafanaSelectorOptions, GrafanaPageArgs, NavigateOptions, PluginTestCtx } from '../../types';
+import {
+  getByGrafanaSelectorOptions,
+  GrafanaPageArgs,
+  NavigateOptions,
+  PluginTestCtx,
+  WaitForQueryDataOptions,
+} from '../../types';
 import { resolveGrafanaSelector } from '../utils';
 import { isAppPlatformQueryUrl, isDataQueryUrl } from '../../utils/dataSourceRequests';
 
@@ -82,28 +88,36 @@ export abstract class GrafanaPage {
    * Waits for a data source query data request to be made.
    *
    * @param cb optional callback to filter the request. Use this to filter by request body or other request properties
+   * @param options optional. Use `timeout` to bound the wait, for example inside an `expect(...).toPass()` block
    */
-  async waitForQueryDataRequest(cb?: (request: Request) => boolean | Promise<boolean>) {
+  async waitForQueryDataRequest(
+    cb?: (request: Request) => boolean | Promise<boolean>,
+    options?: WaitForQueryDataOptions
+  ) {
     return this.ctx.page.waitForRequest((request) => {
       if (isDataQueryUrl(request.url(), this.ctx.selectors.apis.DataSource) && request.method() === 'POST') {
         return cb ? cb(request) : true;
       }
       return false;
-    });
+    }, options);
   }
 
   /**
    * Waits for a data source query data response
    *
    * @param cb optional callback to filter the response. Use this to filter by response body or other response properties
+   * @param options optional. Use `timeout` to bound the wait, for example inside an `expect(...).toPass()` block
    */
-  async waitForQueryDataResponse(cb?: (request: Response) => boolean | Promise<boolean>) {
+  async waitForQueryDataResponse(
+    cb?: (request: Response) => boolean | Promise<boolean>,
+    options?: WaitForQueryDataOptions
+  ) {
     return this.ctx.page.waitForResponse((response) => {
       if (isDataQueryUrl(response.url(), this.ctx.selectors.apis.DataSource)) {
         return cb ? cb(response) : true;
       }
       return false;
-    });
+    }, options);
   }
 
   /**
@@ -115,11 +129,13 @@ export abstract class GrafanaPage {
    * @param cb optional callback to filter the response. Receives the response together with its parsed
    * body (`null` if the body could not be parsed as JSON) so you can filter by response contents, e.g. a
    * specific refId's frames, rather than only status or url.
+   * @param options optional. Use `timeout` to bound the wait, for example inside an `expect(...).toPass()` block
    *
    * @alpha - the API is not yet stable and may change without a major version bump. Use with caution.
    */
   async waitForQueryDataResponseWithBody<T = any>(
-    cb?: (response: Response, body: T | null) => boolean | Promise<boolean>
+    cb?: (response: Response, body: T | null) => boolean | Promise<boolean>,
+    options?: WaitForQueryDataOptions
   ): Promise<{ response: Response; body: T | null }> {
     let body: T | null = null;
     const response = await this.ctx.page.waitForResponse(async (response) => {
@@ -132,7 +148,7 @@ export abstract class GrafanaPage {
       }
       body = parsedBody;
       return true;
-    });
+    }, options);
     return { response, body };
   }
 }
