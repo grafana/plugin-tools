@@ -1,4 +1,6 @@
+import { afterEach, beforeEach, vi } from 'vitest';
 import { Context } from '../../context.js';
+import { output } from '../../../utils/utils.console.js';
 import migrate from './028-typescript-6.js';
 
 const INITIAL_TSCONFIG = `/*
@@ -21,6 +23,14 @@ const INITIAL_TSCONFIG = `/*
 `;
 
 describe('028-typescript-6', () => {
+  beforeEach(() => {
+    vi.spyOn(output, 'warning').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should be idempotent', async () => {
     const context = new Context('/virtual');
     context.addFile(
@@ -126,5 +136,64 @@ describe('028-typescript-6', () => {
 
     const result = migrate(context);
     expect(result.listChanges()).toEqual({});
+    expect(output.warning).not.toHaveBeenCalled();
+  });
+
+  it('should warn about both TypeScript and tsconfig when both are updated', () => {
+    const context = new Context('/virtual');
+    context.addFile('package.json', JSON.stringify({ devDependencies: { typescript: '5.9.2' } }, null, 2));
+    context.addFile('.config/tsconfig.json', INITIAL_TSCONFIG);
+
+    migrate(context);
+
+    expect(output.warning).toHaveBeenCalledWith({
+      title: 'TypeScript was updated to v6',
+      body: [
+        'TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest", "node"]` was added to `.config/tsconfig.json`.',
+        'If your plugin relies on other global `@types/*` packages, add them to `compilerOptions.types` in your root `tsconfig.json` and run `typecheck`.',
+      ],
+    });
+  });
+
+  it('should not claim tsconfig was updated when only package.json changes', () => {
+    const context = new Context('/virtual');
+    context.addFile('package.json', JSON.stringify({ devDependencies: { typescript: '5.9.2' } }, null, 2));
+    context.addFile('.config/tsconfig.json', JSON.stringify({ compilerOptions: { types: ['jest', 'node'] } }, null, 2));
+
+    migrate(context);
+
+    expect(output.warning).toHaveBeenCalledWith({
+      title: 'TypeScript was updated to v6',
+      body: [
+        'TypeScript 6 defaults `compilerOptions.types` to `[]`.',
+        'If your plugin relies on global `@types/*` packages, make sure they are listed in `compilerOptions.types` in your `tsconfig.json` and run `typecheck`.',
+      ],
+    });
+  });
+
+  it('should warn when only .config/tsconfig.json is updated', () => {
+    const context = new Context('/virtual');
+    context.addFile('package.json', JSON.stringify({ devDependencies: { typescript: '^6.0.3' } }, null, 2));
+    context.addFile('.config/tsconfig.json', INITIAL_TSCONFIG);
+
+    migrate(context);
+
+    expect(output.warning).toHaveBeenCalledWith({
+      title: 'Updated .config/tsconfig.json for TypeScript 6',
+      body: [
+        'TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest", "node"]` was added to `.config/tsconfig.json`.',
+        'If your plugin relies on other global `@types/*` packages, add them to `compilerOptions.types` in your root `tsconfig.json` and run `typecheck`.',
+      ],
+    });
+  });
+
+  it('should not warn when neither package.json nor tsconfig changes', () => {
+    const context = new Context('/virtual');
+    context.addFile('package.json', JSON.stringify({ devDependencies: { typescript: '^6.0.3' } }, null, 2));
+    context.addFile('.config/tsconfig.json', JSON.stringify({ compilerOptions: { types: ['jest', 'node'] } }, null, 2));
+
+    migrate(context);
+
+    expect(output.warning).not.toHaveBeenCalled();
   });
 });

@@ -14,15 +14,20 @@ const DEFAULT_TYPES = ['jest', 'node'];
 
 export default function migrate(context: Context): Context {
   const didUpdatePackageJson = updatePackageJson(context);
-  updateTsConfig(context);
+  const didUpdateTsConfig = updateTsConfig(context);
 
-  if (didUpdatePackageJson) {
+  if (didUpdatePackageJson || didUpdateTsConfig) {
     output.warning({
-      title: 'TypeScript was updated to v6',
-      body: [
-        'TypeScript 6 defaults `compilerOptions.types` to `[]`, so `"types": ["jest", "node"]` was added to `.config/tsconfig.json`.',
-        'If your plugin relies on other global `@types/*` packages, add them to `compilerOptions.types` in your root `tsconfig.json` and run `typecheck`.',
-      ],
+      title: didUpdatePackageJson ? 'TypeScript was updated to v6' : `Updated ${TSCONFIG_PATH} for TypeScript 6`,
+      body: didUpdateTsConfig
+        ? [
+            `TypeScript 6 defaults \`compilerOptions.types\` to \`[]\`, so \`"types": ["jest", "node"]\` was added to \`${TSCONFIG_PATH}\`.`,
+            'If your plugin relies on other global `@types/*` packages, add them to `compilerOptions.types` in your root `tsconfig.json` and run `typecheck`.',
+          ]
+        : [
+            'TypeScript 6 defaults `compilerOptions.types` to `[]`.',
+            'If your plugin relies on global `@types/*` packages, make sure they are listed in `compilerOptions.types` in your `tsconfig.json` and run `typecheck`.',
+          ],
     });
   }
 
@@ -51,19 +56,19 @@ function updatePackageJson(context: Context): boolean {
   return context.getFile('package.json') !== before;
 }
 
-function updateTsConfig(context: Context): void {
+function updateTsConfig(context: Context): boolean {
   if (!context.doesFileExist(TSCONFIG_PATH)) {
-    return;
+    return false;
   }
 
   const original = context.getFile(TSCONFIG_PATH) || '';
   const tree = parseTree(original);
   if (!tree) {
-    return;
+    return false;
   }
 
   if (findNodeAtLocation(tree, ['compilerOptions', 'types'])) {
-    return;
+    return false;
   }
 
   const updated = applyEdits(
@@ -73,5 +78,8 @@ function updateTsConfig(context: Context): void {
 
   if (updated !== original) {
     context.updateFile(TSCONFIG_PATH, updated);
+    return true;
   }
+
+  return false;
 }
