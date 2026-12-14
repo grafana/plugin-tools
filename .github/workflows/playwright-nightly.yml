@@ -117,9 +117,8 @@ jobs:
     steps:
       - name: Get Slack webhook from Vault
         id: get-secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@9f37f656e063f0ad0b0bfc38d49894b57d363936 # v1.2.1
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
-          export_env: false
           # secret is stored in the ci/repo/grafana/plugin-tools path in Vault
           repo_secrets: |
             SLACK_WEBHOOK_URL=slack_webhook_url:slack_webhook_url
