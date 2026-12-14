@@ -3,7 +3,7 @@
     "nx-mcp": {
       "type": "stdio",
       "command": "npx",
-      "args": ["nx", "mcp", "--no-minimal"]
+      "args": ["--no", "--", "nx-mcp", "--no-minimal"]
     }
   }
 }
