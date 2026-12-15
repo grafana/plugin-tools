@@ -990,6 +990,36 @@ describe('docs codemod', () => {
     const datasource = { type: 'datasource', id: 'acme-test-datasource', name: 'My Data Source' };
     const conditionalPages = ['annotations.md', 'alerting.md', 'dashboards.md'];
 
+    it('asks configure.md for provisioning keys with their UI setting and leaves the settings tables alone', () => {
+      const context = makeContext({ ...datasource, backend: true });
+      docs(context, { docsPath: 'docs' });
+      const content = context.getFile('docs/configure.md') ?? '';
+      expect(content).toContain('| Key | Setting | Description |');
+      expect(content).toContain('| Setting | Description | Required |');
+      expect(content).toContain('`secureJsonData.apiKey`');
+      expect(content).toContain('Say "Secure" for each `secureJsonData` key.');
+    });
+
+    it('asks query-editor.md for field keys, stored values and a collapsible block for long JSON', () => {
+      const context = makeContext(datasource);
+      docs(context, { docsPath: 'docs' });
+      const content = context.getFile('docs/query-editor.md') ?? '';
+      expect(content).toContain('| Field | Key | Description |');
+      expect(content).not.toContain('| Field | Description |');
+      expect(content).toContain('Make the first line under each H3 read Stored as `"<prop>": "<value>"`');
+      expect(content).toContain('Follow every example with the query as dashboard JSON stores it');
+      expect(content).toContain('<details>\n<summary>Stored query JSON</summary>\n\n');
+      expect(content).toContain('</details>');
+    });
+
+    it('asks annotations.md for the stored JSON of every example, collapsed when long', () => {
+      const context = makeContext({ ...datasource, annotations: true });
+      docs(context, { docsPath: 'docs' });
+      const content = context.getFile('docs/annotations.md') ?? '';
+      expect(content).toContain('Follow every example with the annotation as dashboard JSON stores it');
+      expect(content).toContain('<details>\n<summary>Stored annotation JSON</summary>\n\n');
+    });
+
     it('scaffolds the pages every data source needs, and no feature pages when plugin.json declares none', () => {
       const context = makeContext(datasource);
       docs(context, { docsPath: 'docs' });
@@ -1302,6 +1332,15 @@ describe('docs codemod', () => {
       expect(context.getFile('docs/index.md')).not.toContain('](./permissions.md)');
       const body = stripVTControlCharacters((context.getMessage()?.body ?? []).join('\n'));
       expect(body).toContain('Permissions (/a/%PLUGIN_ID%/permissions, its file name is used by another page)');
+    });
+
+    it('asks configure.md for provisioning keys with their UI setting and leaves the settings tables alone', () => {
+      const context = scaffold(app, { 'src/module.ts': 'new AppPlugin()\n  .addConfigPage({ title: "Config" })' });
+      const content = context.getFile('docs/configure.md') ?? '';
+      expect(content).toContain('| Key | Setting | Description |');
+      expect(content).toContain('| Setting | Description | Required |');
+      expect(content).toContain('`secureJsonData.apiKey`');
+      expect(content).toContain('Say "Secure" for each `secureJsonData` key.');
     });
 
     it.each(['Configuration', 'Configure'])('uses an app page named %s as the root configure page', (name) => {

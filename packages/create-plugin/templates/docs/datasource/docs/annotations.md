@@ -65,4 +65,15 @@ If the editor has several query types, add a table of which ones suit annotation
 Fill this in: Give realistic annotation queries for the events people mark with {{{pluginName}}}, such as deployments, incidents or errors, with an H3 for each. Say what each one marks and show the query the way a reader enters it, as a code block for a query language, or as steps with field labels in bold for a builder. Use the field names and syntax the editor really accepts.
 
 Include a region example with `timeEnd` if the plugin can return one, and an example that filters events with a dashboard variable if annotation queries interpolate variables.
+
+Follow every example with the annotation as dashboard JSON stores it, an `annotations.list` entry in a `json` code block. Take the shape from the annotation support and query model in source and from any dashboard JSON under `provisioning/dashboards/`, and replace real UIDs and credentials with placeholders. Put a stored JSON block longer than about 10 lines in a collapsible section, with a blank line after the summary and no headings inside it:
+
+<details>
+<summary>Stored annotation JSON</summary>
+
+```json
+{ "name": "Deployments" }
+```
+
+</details>
 -->

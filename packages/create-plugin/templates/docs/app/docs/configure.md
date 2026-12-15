@@ -65,5 +65,12 @@ apps:
     secureJsonData: {}
 ```
 
-Follow it with a table of the keys it uses and what each one sets, and list each placeholder with what to replace it with. If `provisioning/plugins/` has a file for the app, base the example on it.
+Follow it with a table of the keys it uses, with this format:
+
+| Key | Setting | Description |
+| --- | ------- | ----------- |
+
+Write each key as the example sets it, such as `jsonData.apiUrl` or `secureJsonData.apiKey`, in code format. Setting is the field label from the config page, in bold, so a reader knows which field to fill in. Use `-` when a key has no field on the page. In Description, say what the key sets, its default and the values it accepts, written as stored and not as the page labels them. Say "Secure" for each `secureJsonData` key.
+
+Then list each placeholder with what to replace it with. If `provisioning/plugins/` has a file for the app, base the example on it.
 -->
