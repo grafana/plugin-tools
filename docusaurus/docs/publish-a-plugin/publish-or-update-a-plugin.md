@@ -13,6 +13,7 @@ keywords:
 ---
 
 import submissionForm from '@site/static/img/plugins-submission-create.png';
+import submissionTesting from '@site/static/img/plugins-submission-testing.png';
 
 # Publish or update a plugin
 
@@ -46,7 +47,7 @@ Follow these steps to publish your plugin for the first time.
 1. In the left menu, under Org Settings, click **My Plugins**.
 1. Click **Submit New Plugin**. The Create Plugin Submission form opens.
 
-   <img src={submissionForm} alt="Create Plugin Submission form." width="450" />
+   <img src={submissionForm} alt="Create Plugin Submission form showing the listing options and the Plugin package and source section." width="600" />
 
 1. Under **How do you want to list your plugin?**, select one of the following:
    - **Public (free):** List your plugin in the public Grafana plugin catalog.
@@ -58,7 +59,10 @@ Follow these steps to publish your plugin for the first time.
    - **MD5 or SHA1:** Only required if you paste a URL. Enter the MD5 or SHA1 checksum of the plugin ZIP archive, or a URL that points to a file containing the checksum, for example `https://example.com/plugin.zip.sha1`. If you upload the archive, the SHA1 checksum is calculated for you.
    - **Source code:** Select **Paste a URL** and enter the URL of a public Git repository at the exact tag, branch, or commit for this submission. GitHub Releases pages aren't accepted. Alternatively, select **Upload file** and upload a ZIP archive of your source code, up to 200 MB, without the `dist` and `node_modules` directories. Marketplace submissions only accept uploads. Grafana Labs uses the source code to verify your plugin.
 
-1. Under **Testing and review details**, enter:
+1. Optionally, you can provide **Testing and review details**.
+
+   <img src={submissionTesting} alt="Testing and review details section of the Create Plugin Submission form." width="600" />
+
    - **Testing guidance:** How to install, configure, and test your plugin. Include setup steps, how to use the main features, and any test credentials or sandbox links.
    - **Provisioning provided for test environment:** Select **Yes** if you have [configured provisioning](./provide-test-environment.md). If you've done this, rest assured it will be identified during the review, and no additional action is needed on your part.
    - **Are you affiliated with the project/product the plugin integrates with?** Select **Yes** if you work for a company who provides or supports the project or service related to the plugin.
