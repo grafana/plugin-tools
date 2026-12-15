@@ -1006,10 +1006,18 @@ describe('docs codemod', () => {
       const content = context.getFile('docs/query-editor.md') ?? '';
       expect(content).toContain('| Field | Key | Description |');
       expect(content).not.toContain('| Field | Description |');
-      expect(content).toContain('Start each H3 with the line Stored as `"<prop>": "<value>"`');
-      expect(content).toContain('One stored example per query type is optional');
+      expect(content).toContain('Make the first line under each H3 read Stored as `"<prop>": "<value>"`');
+      expect(content).toContain('Follow every example with the query as dashboard JSON stores it');
       expect(content).toContain('<details>\n<summary>Stored query JSON</summary>\n\n');
       expect(content).toContain('</details>');
+    });
+
+    it('asks annotations.md for the stored JSON of every example, collapsed when long', () => {
+      const context = makeContext({ ...datasource, annotations: true });
+      docs(context, { docsPath: 'docs' });
+      const content = context.getFile('docs/annotations.md') ?? '';
+      expect(content).toContain('Follow every example with the annotation as dashboard JSON stores it');
+      expect(content).toContain('<details>\n<summary>Stored annotation JSON</summary>\n\n');
     });
 
     it('scaffolds the pages every data source needs, and no feature pages when plugin.json declares none', () => {

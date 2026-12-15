@@ -111,7 +111,7 @@ Follow it with a table of the keys it uses, with this shape:
 | Key | Setting | Description |
 | --- | ------- | ----------- |
 
-Write each key as the example sets it, such as `jsonData.authType` or `secureJsonData.apiKey`, in code format. Setting is the bold field label from the config editor, so a reader knows which field to fill in. Use `-` when a key has no field in the editor. In Description, say what the key sets, its default and the values it accepts, written as stored and not as the editor labels them. Say "Secure" for each `secureJsonData` key. Include `url`, `user` or other top-level fields only if the plugin reads them.
+Write each key as the example sets it, such as `jsonData.authType` or `secureJsonData.apiKey`, in code format. Setting is the field label from the config editor, in bold, so a reader knows which field to fill in. Use `-` when a key has no field in the editor. In Description, say what the key sets, its default and the values it accepts, written as stored and not as the editor labels them. Say "Secure" for each `secureJsonData` key. Include `url`, `user` or other top-level fields only if the plugin reads them.
 -->
 
 ### Provision with Terraform

@@ -70,7 +70,7 @@ Follow it with a table of the keys it uses, with this shape:
 | Key | Setting | Description |
 | --- | ------- | ----------- |
 
-Write each key as the example sets it, such as `jsonData.apiUrl` or `secureJsonData.apiKey`, in code format. Setting is the bold field label from the config page, so a reader knows which field to fill in. Use `-` when a key has no field on the page. In Description, say what the key sets, its default and the values it accepts, written as stored and not as the page labels them. Say "Secure" for each `secureJsonData` key.
+Write each key as the example sets it, such as `jsonData.apiUrl` or `secureJsonData.apiKey`, in code format. Setting is the field label from the config page, in bold, so a reader knows which field to fill in. Use `-` when a key has no field on the page. In Description, say what the key sets, its default and the values it accepts, written as stored and not as the page labels them. Say "Secure" for each `secureJsonData` key.
 
 Then list each placeholder with what to replace it with. If `provisioning/plugins/` has a file for the app, base the example on it.
 -->

@@ -35,7 +35,7 @@ Fill this in: Document the fields the editor shows, in tables with this shape:
 | Field | Key | Description |
 | ----- | --- | ----------- |
 
-Use the field labels from the editor, in bold. Key is the property of the query model that stores the field, in code format, such as `queryText` or `filters.field`. Use `-` for a field the editor doesn't store. In Description, say which fields are required and their defaults and limits, and write values as stored and not as the editor labels them. If the editor has several query types or APIs, put the fields every type shares in a table first, then an H3 for each type that says when to use it and lists its own fields. Start each H3 with the line Stored as `"<prop>": "<value>"`, using the property and value that select the type, such as `"type": "candle"`. Mention any shortcut that runs the query, such as **Shift+Enter**. Take the fields and keys from the query editor component and the query type in source.
+Use the field labels from the editor, in bold. Key is the property of the query model that stores the field, in code format, such as `queryText` or `filters.field`. Use `-` for a field the editor doesn't store. In Description, say which fields are required and their defaults and limits, and write values as stored and not as the editor labels them. If the editor has several query types or APIs, put the fields every type shares in a table first, then an H3 for each type that says when to use it and lists its own fields. Make the first line under each H3 read Stored as `"<prop>": "<value>"`, with the property and value that select the type written as the query JSON stores them, such as Stored as `"type": "candle"`. Mention any shortcut that runs the query, such as **Shift+Enter**. Take the fields and keys from the query editor component and the query type in source.
 
 If the editor has one query type, skip the H3s, give one table of its fields and rename the heading to "Query fields".
 -->
@@ -68,9 +68,9 @@ If the plugin has no macros, remove this section entirely.
 <!-- section-brief
 Fill this in: Give realistic examples of the common query types from Query types, with an H3 for each type. If there is only one type, give examples for the jobs people use {{{pluginName}}} for instead. For each example, say what it does and show the query the way a reader enters it in the editor, using the field names and syntax the editor really accepts.
 
-Follow each example with the query as dashboard JSON stores it, a `targets` entry in a `json` code block. Take the shape from the query model in source and from any dashboard JSON under `provisioning/dashboards/`, and replace real UIDs and credentials with placeholders. One stored example per query type is optional, so an editor with many query types doesn't get a very long page. Always give one for the most common type.
+Follow every example with the query as dashboard JSON stores it, a `targets` entry in a `json` code block. Take the shape from the query model in source and from any dashboard JSON under `provisioning/dashboards/`, and replace real UIDs and credentials with placeholders.
 
-Put a stored JSON block longer than about 10 lines in a collapsible section, with a blank line after the summary and no headings inside it:
+Put a stored JSON block longer than about 10 lines in a collapsible section, so long examples don't make the page hard to scan. Leave a blank line after the summary and put no headings inside it:
 
 <details>
 <summary>Stored query JSON</summary>
