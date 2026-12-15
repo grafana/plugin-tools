@@ -1,3 +1,4 @@
+import * as semver from 'semver';
 import { expect, test } from '../../../../src';
 
 test('should render variable editor', async ({ variableEditPage, page, readProvisionedDataSource }) => {
@@ -92,11 +93,16 @@ test('add a new variable to a saved dashboard that has no variables', async ({
   readProvisionedDashboard,
   readProvisionedDataSource,
   page,
+  grafanaVersion,
 }) => {
   // a dashboard without variables shows a call to action instead of the new variable button
   const dashboard = await readProvisionedDashboard({ fileName: 'testdatasource-annotations.json' });
   const variablePage = await gotoVariablePage(dashboard);
   const variableEditPage = await variablePage.clickAddNew();
+  // the new variable is the dashboard's first. Before 9.2.0, the variable index isn't part of the URL
+  if (semver.gte(grafanaVersion, '9.2.0')) {
+    expect(variableEditPage.args.id).toBe('0');
+  }
   const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
   await variableEditPage.datasource.set(ds.name);
   await expect(page.getByRole('textbox', { name: 'Query Text' })).toBeVisible();

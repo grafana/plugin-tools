@@ -1,4 +1,3 @@
-import { expect } from '@playwright/test';
 import { DashboardPageArgs, NavigateOptions, PluginTestCtx } from '../../types';
 import { GrafanaPage } from './GrafanaPage';
 import { VariableEditPage } from './VariableEditPage';
@@ -37,23 +36,9 @@ export class VariablePage extends GrafanaPage {
     // "data-testid" from Grafana 13.1.0. Before that, getByGrafanaSelector looks for the aria-label of the legacy list
     const scenesNewVariableButton = this.ctx.page.getByTestId(newButton);
 
-    // `.or().first()` can resolve to a hidden element, so poll each one
-    await expect(async () => {
-      expect(
-        (await addVariableCTA.isVisible()) ||
-          (await newVariableButton.isVisible()) ||
-          (await scenesNewVariableButton.isVisible()),
-        'expected the add variable call to action or the new variable button to be visible'
-      ).toBe(true);
-    }).toPass();
-
-    if (await addVariableCTA.isVisible()) {
-      await addVariableCTA.click();
-    } else if (await newVariableButton.isVisible()) {
-      await newVariableButton.click();
-    } else {
-      await scenesNewVariableButton.click();
-    }
+    // a single click waits for whichever control the page shows, within the action timeout. filter() skips hidden
+    // matches, and first() avoids a strict mode error if more than one control matches
+    await addVariableCTA.or(newVariableButton).or(scenesNewVariableButton).filter({ visible: true }).first().click();
 
     const editIndex = await this.ctx.page.evaluate(() => {
       const urlParams = new URLSearchParams(window.location.search);
