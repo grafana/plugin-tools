@@ -65,7 +65,7 @@ apps:
     secureJsonData: {}
 ```
 
-Follow it with a table of the keys it uses, with this shape:
+Follow it with a table of the keys it uses, with this format:
 
 | Key | Setting | Description |
 | --- | ------- | ----------- |
