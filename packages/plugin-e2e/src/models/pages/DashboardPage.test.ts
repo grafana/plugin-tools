@@ -171,6 +171,20 @@ describe('DashboardPage.goto', () => {
     ]);
   });
 
+  it('replaces a from and to already in the query params with the time range', async () => {
+    const { ctx, gotoUrls } = createCtx();
+    const page = new DashboardPage(ctx, {
+      uid: 'abc',
+      queryParams: new URLSearchParams({ from: 'now-1d', to: 'now-2h', 'var-job': 'node' }),
+      timeRange,
+    });
+
+    await page.goto();
+    await page.goto({ queryParams: new URLSearchParams({ from: 'now-1d', 'var-job': 'api' }) });
+
+    expect(gotoUrls).toEqual(['/d/abc?from=now-1h&to=now&var-job=node', '/d/abc?from=now-1h&var-job=api&to=now']);
+  });
+
   it('adds the time range to a new dashboard without query params', async () => {
     const { ctx, gotoUrls } = createCtx();
 

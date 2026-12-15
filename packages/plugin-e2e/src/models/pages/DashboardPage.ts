@@ -51,8 +51,9 @@ export class DashboardPage extends GrafanaPage {
       // navigate prefers the options' query params over the page's, so start from the ones navigate would use.
       // copy them, so the caller's URLSearchParams doesn't change
       const queryParams = new URLSearchParams(options.queryParams ?? this.pageArgs.queryParams);
-      queryParams.append('from', this.dashboard.timeRange.from);
-      queryParams.append('to', this.dashboard.timeRange.to);
+      // set, not append, so the time range replaces a from or to already in the params instead of repeating it
+      queryParams.set('from', this.dashboard.timeRange.from);
+      queryParams.set('to', this.dashboard.timeRange.to);
       options = { ...options, queryParams };
     }
 
