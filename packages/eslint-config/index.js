@@ -23,6 +23,7 @@ export default [
       '@stylistic': stylistic,
     },
     languageOptions: {
+      globals: { window: 'readonly', setTimeout: 'readonly', setInterval: 'readonly' },
       parser: typescriptParser,
       ecmaVersion: 2019,
       sourceType: 'module',
@@ -49,6 +50,8 @@ export default [
       'no-empty': 'off',
       'no-eval': 'error',
       'no-fallthrough': 'off',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
       'no-new-wrappers': 'error',
       'no-redeclare': 'error',
       'no-restricted-imports': ['error', 'moment'],
