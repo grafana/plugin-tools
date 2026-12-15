@@ -79,10 +79,16 @@ test('add a new variable to a saved dashboard that has variables', async ({
   readProvisionedDashboard,
   readProvisionedDataSource,
   page,
+  selectors,
 }) => {
   const dashboard = await readProvisionedDashboard({ fileName: 'testdatasource.json' });
   const variablePage = await gotoVariablePage(dashboard);
   const variableEditPage = await variablePage.clickAddNew();
+  // the dashboard's only variable is var1, so the editor must belong to a new variable at index 1
+  await expect(
+    variableEditPage.getByGrafanaSelector(selectors.pages.Dashboard.Settings.Variables.Edit.General.generalNameInputV2)
+  ).not.toHaveValue('var1');
+  expect(variableEditPage.args).toEqual({ dashboard, id: '1' });
   const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
   await variableEditPage.datasource.set(ds.name);
   await expect(page.getByRole('textbox', { name: 'Query Text' })).toBeVisible();
