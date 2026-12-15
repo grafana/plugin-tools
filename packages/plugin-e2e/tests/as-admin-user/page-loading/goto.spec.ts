@@ -20,4 +20,11 @@ test.describe('gotoPanelEditPage', () => {
     const panelEditPage = await gotoPanelEditPage({ dashboard, id: '3' });
     await expect(panelEditPage.panel.locator).toBeVisible();
   });
+
+  test('should keep the query params', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
+    const dashboard = await readProvisionedDashboard({ fileName: 'testdatasource.json' });
+    await gotoPanelEditPage({ dashboard, id: '3', queryParams: new URLSearchParams({ 'var-var1': 'B' }) });
+    await expect(page).toHaveURL(/[?&]var-var1=B(&|$)/);
+    await expect(page).toHaveURL(/[?&]editPanel=3(&|$)/);
+  });
 });

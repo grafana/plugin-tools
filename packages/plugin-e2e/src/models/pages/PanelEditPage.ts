@@ -45,11 +45,13 @@ export class PanelEditPage extends GrafanaPage {
       ? this.ctx.selectors.pages.Dashboard.url(this.args.dashboard.uid)
       : this.ctx.selectors.pages.AddDashboard.url;
 
-    options ??= {};
-    options.queryParams ??= new URLSearchParams();
-    options.queryParams.append('editPanel', this.args.id);
+    // navigate prefers the options' query params over the page's, so start from the ones navigate would use.
+    // copy them, so the caller's URLSearchParams doesn't change
+    const queryParams = new URLSearchParams(options?.queryParams ?? this.args.queryParams);
+    // set, not append, so the panel id replaces an editPanel already in the params instead of repeating it
+    queryParams.set('editPanel', this.args.id);
 
-    await super.navigate(url, options);
+    await super.navigate(url, { ...options, queryParams });
     // an unknown panel id makes Grafana redirect to the dashboard, so the editor never shows up
     await Promise.race([
       this.getByGrafanaSelector(this.ctx.selectors.components.PanelEditor.General.content).waitFor({
