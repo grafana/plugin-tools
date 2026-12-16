@@ -1,12 +1,38 @@
 import { join } from 'path';
-import { existsSync, mkdirSync, readFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { execSync } from 'child_process';
-import { lt, gte } from 'semver';
+import { lt, gte, minVersion, validRange } from 'semver';
 import { getExportInfo } from './tscUtils';
-import { ExportInfo } from './types';
+import { PackageExportInfo } from './types';
 
 const packages = ['@grafana/data', '@grafana/ui', '@grafana/runtime'];
+const DOWNLOAD_COMPLETE_MARKER = '.download-complete';
+
+export function getUIVersionFromRuntimeDependencies(dependencies: unknown): string | undefined {
+  if (typeof dependencies !== 'object' || dependencies === null) {
+    return undefined;
+  }
+
+  const range = (dependencies as Record<string, unknown>)['@grafana/ui'];
+  if (typeof range !== 'string' || !validRange(range)) {
+    return undefined;
+  }
+
+  return minVersion(range)?.version;
+}
+
+function getUIVersion(grafanaVersion: string): string {
+  try {
+    const output = execSync(`npm view @grafana/runtime@${grafanaVersion} dependencies --json`, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return getUIVersionFromRuntimeDependencies(JSON.parse(output)) ?? grafanaVersion;
+  } catch {
+    return grafanaVersion;
+  }
+}
 
 // This function needs to be async to block eslint until the types files for the Grafana packages are downloaded.
 // Before Grafana 9.2 bundles didn't have a dist directory and types files were scattered across the package. For
@@ -18,9 +44,12 @@ export function downloadPackages(tempDir: string, version: string) {
   mkdirSync(tempDir, { recursive: true });
 
   if (lt(version, '9.2.0') || gte(version, '12.1.0')) {
+    const uiVersion = gte(version, '12.1.0') ? getUIVersion(version) : version;
+    const packageSpecs = packages.map((pkgName) => `${pkgName}@${pkgName === '@grafana/ui' ? uiVersion : version}`);
+
     execSync(
-      `npm install ${packages.join(
-        `@${version} `
+      `npm install ${packageSpecs.join(
+        ' '
       )} --legacy-peer-deps --ignore-scripts --no-save --omit=optional --omit=dev --omit=peer --loglevel=error`,
       {
         cwd: tempDir,
@@ -95,11 +124,25 @@ function getPackageExportPaths(tempDir: string, minGrafanaVersion: string): Reco
   );
 }
 
-export function getPackageExports(minGrafanaVersion: string): Record<string, ExportInfo> {
+function getInstalledVersion(tempDir: string, pkg: string, fallbackVersion: string): string {
+  try {
+    const packageJson = JSON.parse(readFileSync(join(tempDir, 'node_modules', pkg, 'package.json'), 'utf8'));
+    return typeof packageJson.version === 'string' ? packageJson.version : fallbackVersion;
+  } catch {
+    return fallbackVersion;
+  }
+}
+
+export function getPackageExports(minGrafanaVersion: string): Record<string, PackageExportInfo> {
   const tempDir = join(tmpdir(), `gf-eslint-plugin-compatible-${minGrafanaVersion}`);
 
-  if (!existsSync(tempDir)) {
+  // The marker separates a finished download from a directory left by a failed or interrupted one, or by an earlier
+  // version of this rule that installed the wrong package versions.
+  const downloadCompleteMarker = join(tempDir, DOWNLOAD_COMPLETE_MARKER);
+  if (!existsSync(downloadCompleteMarker)) {
+    rmSync(tempDir, { recursive: true, force: true });
     downloadPackages(tempDir, minGrafanaVersion);
+    writeFileSync(downloadCompleteMarker, '');
   }
 
   const packagePaths = getPackageExportPaths(tempDir, minGrafanaVersion);
@@ -107,7 +150,7 @@ export function getPackageExports(minGrafanaVersion: string): Record<string, Exp
   return Object.entries(packagePaths).reduce(
     (acc, [pkg, path]) => ({
       ...acc,
-      [pkg]: getExportInfo(path),
+      [pkg]: { ...getExportInfo(path), version: getInstalledVersion(tempDir, pkg, minGrafanaVersion) },
     }),
     {}
   );

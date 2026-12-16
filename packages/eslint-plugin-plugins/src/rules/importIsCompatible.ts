@@ -2,11 +2,11 @@ import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { getRuntimeExports, getTypeAndInterfacesExports } from './tscUtils';
 import { getMinSupportedGrafanaVersion } from './minGrafanaVersion';
 import { getPackageExports } from './getPackageExports';
-import type { ExportInfo, MessageIds, Options } from './types';
+import type { MessageIds, Options, PackageExportInfo } from './types';
 
 const createRule = ESLintUtils.RuleCreator((name) => `https://my-website.io/eslint/${name}`);
 
-let packageExports: Record<string, ExportInfo>;
+let packageExports: Record<string, PackageExportInfo>;
 
 export const importIsCompatible = createRule<Options, MessageIds>({
   name: 'import-is-compatible',
@@ -69,7 +69,7 @@ export const importIsCompatible = createRule<Options, MessageIds>({
           node,
           data: {
             member: node.imported.name,
-            package: `${identifier}@${minSupportedVersion}`,
+            package: `${identifier}@${packageExports[identifier].version}`,
           },
           messageId: 'issue:import',
         });
