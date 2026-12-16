@@ -10,15 +10,22 @@ const FORMATTING_OPTIONS = {
 };
 
 const TYPESCRIPT_6_VERSION = '^6.0.3';
+// TypeScript 6 errors on deprecated options removed in @grafana/tsconfig@2.1.0 (downlevelIteration, moduleResolution: "node")
+// and requires @typescript-eslint/* >= 8.58.0 for TS 6 peer-dependency support.
+const TS_6_COMPATIBLE_DEPENDENCIES: Record<string, string> = {
+  '@grafana/tsconfig': '^2.2.0',
+  '@typescript-eslint/eslint-plugin': '^8.58.0',
+  '@typescript-eslint/parser': '^8.58.0',
+};
 const DEFAULT_TYPES = ['jest', 'node'];
 
 export default function migrate(context: Context): Context {
-  const didUpdatePackageJson = updatePackageJson(context);
+  const didUpdateTypeScript = updatePackageJson(context);
   const didUpdateTsConfig = updateTsConfig(context);
 
-  if (didUpdatePackageJson || didUpdateTsConfig) {
+  if (didUpdateTypeScript || didUpdateTsConfig) {
     output.warning({
-      title: didUpdatePackageJson ? 'TypeScript was updated to v6' : `Updated ${TSCONFIG_PATH} for TypeScript 6`,
+      title: didUpdateTypeScript ? 'TypeScript was updated to v6' : `Updated ${TSCONFIG_PATH} for TypeScript 6`,
       body: didUpdateTsConfig
         ? [
             `TypeScript 6 defaults \`compilerOptions.types\` to \`[]\`, so \`"types": ["jest", "node"]\` was added to \`${TSCONFIG_PATH}\`.`,
@@ -43,17 +50,34 @@ function updatePackageJson(context: Context): boolean {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   }>(context, 'package.json');
-  const existingTypeScript = packageJson.devDependencies?.typescript ?? packageJson.dependencies?.typescript;
+  const installed = { ...packageJson.dependencies, ...packageJson.devDependencies };
+  const existingTypeScript = installed.typescript;
 
   // Leave plugins without typescript or already using an npm: alias (e.g. @typescript/typescript6) untouched.
   if (!existingTypeScript || existingTypeScript.startsWith('npm:')) {
     return false;
   }
 
-  const before = context.getFile('package.json');
-  addDependenciesToPackageJson(context, {}, { typescript: TYPESCRIPT_6_VERSION });
+  const devDependencies: Record<string, string> = {
+    typescript: TYPESCRIPT_6_VERSION,
+  };
 
-  return context.getFile('package.json') !== before;
+  for (const [name, version] of Object.entries(TS_6_COMPATIBLE_DEPENDENCIES)) {
+    if (installed[name] && !installed[name].startsWith('npm:')) {
+      devDependencies[name] = version;
+    }
+  }
+
+  addDependenciesToPackageJson(context, {}, devDependencies);
+
+  const updatedPackageJson = readJsonFile<{
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  }>(context, 'package.json');
+  const updatedTypeScript =
+    updatedPackageJson.devDependencies?.typescript ?? updatedPackageJson.dependencies?.typescript;
+
+  return updatedTypeScript !== existingTypeScript;
 }
 
 function updateTsConfig(context: Context): boolean {

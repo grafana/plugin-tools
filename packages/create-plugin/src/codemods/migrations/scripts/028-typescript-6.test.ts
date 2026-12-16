@@ -38,6 +38,9 @@ describe('028-typescript-6', () => {
       JSON.stringify(
         {
           devDependencies: {
+            '@grafana/tsconfig': '^2.0.1',
+            '@typescript-eslint/eslint-plugin': '^8.38.0',
+            '@typescript-eslint/parser': '^8.38.0',
             typescript: '5.9.2',
           },
         },
@@ -50,14 +53,16 @@ describe('028-typescript-6', () => {
     await expect(migrate).toBeIdempotent(context);
   });
 
-  it('should update typescript from 5.x to ^6.0.3 in package.json', () => {
+  it('should update typescript, @grafana/tsconfig, and @typescript-eslint packages to TS 6 compatible versions', () => {
     const context = new Context('/virtual');
     context.addFile(
       'package.json',
       JSON.stringify(
         {
           devDependencies: {
-            '@grafana/tsconfig': '^2.2.0',
+            '@grafana/tsconfig': '^2.0.1',
+            '@typescript-eslint/eslint-plugin': '^8.38.0',
+            '@typescript-eslint/parser': '^8.38.0',
             typescript: '5.9.2',
           },
         },
@@ -71,8 +76,53 @@ describe('028-typescript-6', () => {
 
     expect(updated.devDependencies).toEqual({
       '@grafana/tsconfig': '^2.2.0',
+      '@typescript-eslint/eslint-plugin': '^8.58.0',
+      '@typescript-eslint/parser': '^8.58.0',
       typescript: '^6.0.3',
     });
+  });
+
+  it('should only bump @grafana/tsconfig and @typescript-eslint packages when already present', () => {
+    const context = new Context('/virtual');
+    context.addFile(
+      'package.json',
+      JSON.stringify(
+        {
+          devDependencies: {
+            typescript: '5.9.2',
+          },
+        },
+        null,
+        2
+      )
+    );
+
+    const result = migrate(context);
+    const updated = JSON.parse(result.getFile('package.json') || '{}');
+
+    expect(updated.devDependencies).toEqual({
+      typescript: '^6.0.3',
+    });
+  });
+
+  it('should not downgrade newer @grafana/tsconfig or @typescript-eslint versions', () => {
+    const context = new Context('/virtual');
+    const original = JSON.stringify(
+      {
+        devDependencies: {
+          '@grafana/tsconfig': '^2.2.0',
+          '@typescript-eslint/eslint-plugin': '^8.74.0',
+          '@typescript-eslint/parser': '^8.74.0',
+          typescript: '^6.0.3',
+        },
+      },
+      null,
+      2
+    );
+    context.addFile('package.json', original);
+
+    const result = migrate(context);
+    expect(result.getFile('package.json')).toBe(original);
   });
 
   it('should not downgrade plugins already on TypeScript 6.0.3+ or 7+', () => {
@@ -187,13 +237,18 @@ describe('028-typescript-6', () => {
     });
   });
 
-  it('should not warn when neither package.json nor tsconfig changes', () => {
+  it('should not warn when neither typescript nor tsconfig changes', () => {
     const context = new Context('/virtual');
-    context.addFile('package.json', JSON.stringify({ devDependencies: { typescript: '^6.0.3' } }, null, 2));
+    context.addFile(
+      'package.json',
+      JSON.stringify({ devDependencies: { '@grafana/tsconfig': '^2.0.1', typescript: '^6.0.3' } }, null, 2)
+    );
     context.addFile('.config/tsconfig.json', JSON.stringify({ compilerOptions: { types: ['jest', 'node'] } }, null, 2));
 
     migrate(context);
 
+    const updated = JSON.parse(context.getFile('package.json') || '{}');
+    expect(updated.devDependencies['@grafana/tsconfig']).toBe('^2.2.0');
     expect(output.warning).not.toHaveBeenCalled();
   });
 });
