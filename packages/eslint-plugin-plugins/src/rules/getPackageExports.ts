@@ -1,5 +1,5 @@
 import { join } from 'path';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { execSync } from 'child_process';
 import { lt, gte, minVersion, validRange } from 'semver';
@@ -133,16 +133,29 @@ function getInstalledVersion(tempDir: string, pkg: string, fallbackVersion: stri
   }
 }
 
-export function getPackageExports(minGrafanaVersion: string): Record<string, PackageExportInfo> {
-  const tempDir = join(tmpdir(), `gf-eslint-plugin-compatible-${minGrafanaVersion}`);
+export function getPackageExports(
+  minGrafanaVersion: string,
+  cacheRoot: string = tmpdir()
+): Record<string, PackageExportInfo> {
+  const tempDir = join(cacheRoot, `gf-eslint-plugin-compatible-${minGrafanaVersion}`);
 
   // The marker separates a finished download from a directory left by a failed or interrupted one, or by an earlier
   // version of this rule that installed the wrong package versions.
-  const downloadCompleteMarker = join(tempDir, DOWNLOAD_COMPLETE_MARKER);
-  if (!existsSync(downloadCompleteMarker)) {
-    rmSync(tempDir, { recursive: true, force: true });
-    downloadPackages(tempDir, minGrafanaVersion);
-    writeFileSync(downloadCompleteMarker, '');
+  if (!existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
+    // Download into a private directory and move it into place, so other processes never see a partial download.
+    const downloadDir = mkdtempSync(`${tempDir}-download-`);
+    try {
+      downloadPackages(downloadDir, minGrafanaVersion);
+      writeFileSync(join(downloadDir, DOWNLOAD_COMPLETE_MARKER), '');
+      rmSync(tempDir, { recursive: true, force: true });
+      renameSync(downloadDir, tempDir);
+    } catch (error) {
+      rmSync(downloadDir, { recursive: true, force: true });
+      // Another process finished the same download first.
+      if (!existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
+        throw error;
+      }
+    }
   }
 
   const packagePaths = getPackageExportPaths(tempDir, minGrafanaVersion);

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { execSync } from 'child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { downloadPackages, getPackageExports, getUIVersionFromRuntimeDependencies } from './getPackageExports';
@@ -114,24 +114,26 @@ describe('downloadPackages', () => {
 
 describe('getPackageExports', () => {
   const version = '99.0.0-import-is-compatible-test';
-  const cacheDir = join(tmpdir(), `gf-eslint-plugin-compatible-${version}`);
+  let cacheRoot: string;
+  let cacheDir: string;
 
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     mockedExecSync.mockReset();
-    rmSync(cacheDir, { recursive: true, force: true });
+    cacheRoot = mkdtempSync(join(tmpdir(), 'gf-eslint-plugin-test-'));
+    cacheDir = join(cacheRoot, `gf-eslint-plugin-compatible-${version}`);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    rmSync(cacheDir, { recursive: true, force: true });
+    rmSync(cacheRoot, { recursive: true, force: true });
   });
 
   function getInstallCount() {
     return mockedExecSync.mock.calls.filter(([command]) => String(command).startsWith('npm install')).length;
   }
 
-  it('should not mark a failed download as complete', () => {
+  it('should not leave a download behind when it fails', () => {
     mockedExecSync.mockImplementation((command: string) => {
       if (command.startsWith('npm install')) {
         throw new Error('ETARGET');
@@ -139,18 +141,34 @@ describe('getPackageExports', () => {
       return '{}';
     });
 
-    expect(() => getPackageExports(version)).toThrow('ETARGET');
+    expect(() => getPackageExports(version, cacheRoot)).toThrow('ETARGET');
+    expect(readdirSync(cacheRoot)).toEqual([]);
+  });
+
+  it('should keep the previous directory when a download fails', () => {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(join(cacheDir, 'stale-file'), '');
+    mockedExecSync.mockImplementation((command: string) => {
+      if (command.startsWith('npm install')) {
+        throw new Error('ETARGET');
+      }
+      return '{}';
+    });
+
+    expect(() => getPackageExports(version, cacheRoot)).toThrow('ETARGET');
+    expect(readdirSync(cacheRoot)).toEqual([`gf-eslint-plugin-compatible-${version}`]);
     expect(existsSync(join(cacheDir, '.download-complete'))).toBe(false);
   });
 
-  it('should download again when the directory has no completion marker', () => {
+  it('should replace a directory that has no completion marker', () => {
     mkdirSync(join(cacheDir, 'node_modules'), { recursive: true });
     writeFileSync(join(cacheDir, 'stale-file'), '');
     mockNpm({ view: '{}' });
 
     // The mocked install writes no packages, so reading the exports fails after the download.
-    expect(() => getPackageExports(version)).toThrow('Failed to get package export paths');
+    expect(() => getPackageExports(version, cacheRoot)).toThrow('Failed to get package export paths');
     expect(getInstallCount()).toBe(1);
+    expect(readdirSync(cacheRoot)).toEqual([`gf-eslint-plugin-compatible-${version}`]);
     expect(existsSync(join(cacheDir, 'stale-file'))).toBe(false);
     expect(existsSync(join(cacheDir, '.download-complete'))).toBe(true);
   });
@@ -160,7 +178,7 @@ describe('getPackageExports', () => {
     writeFileSync(join(cacheDir, '.download-complete'), '');
     mockNpm({ view: '{}' });
 
-    expect(() => getPackageExports(version)).toThrow('Failed to get package export paths');
+    expect(() => getPackageExports(version, cacheRoot)).toThrow('Failed to get package export paths');
     expect(mockedExecSync).not.toHaveBeenCalled();
   });
 });
