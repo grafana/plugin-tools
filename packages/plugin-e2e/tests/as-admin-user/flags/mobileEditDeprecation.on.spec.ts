@@ -7,4 +7,4 @@ test.use({
   hasTouch: true,
 });
 
-mobileEditDeprecationScenarios(true);
+mobileEditDeprecationScenarios();
