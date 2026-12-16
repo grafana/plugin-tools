@@ -32,7 +32,7 @@ jobs:
       # The read-write Nx Cloud token is only available on main. Everywhere else Nx uses the read-only token in nx.json.
       - id: get-secrets
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
@@ -134,7 +134,7 @@ jobs:
     steps:
       - id: get-secrets
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
@@ -277,7 +277,7 @@ jobs:
       # The read-write Nx Cloud token is only available on main. Everywhere else Nx uses the read-only token in nx.json.
       - id: get-secrets
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           repo_secrets: |
             NX_CLOUD_ACCESS_TOKEN=nx_token:nx_token
@@ -415,7 +415,7 @@ jobs:
     steps:
       - id: get-secrets
         if: ${{ github.event.pull_request.head.repo.fork != true }}
-        uses: grafana/shared-workflows/actions/get-vault-secrets@7f79cfb9ffb287b9b311a6f36d9deb45bfd088fc # get-vault-secrets/v2.2
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           # Secrets placed in the ci/repo/grafana/plugin-tools in vault
           repo_secrets: |
