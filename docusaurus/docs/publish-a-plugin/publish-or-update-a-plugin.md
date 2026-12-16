@@ -14,6 +14,7 @@ keywords:
 
 import submissionForm from '@site/static/img/plugins-submission-create.png';
 import submissionTesting from '@site/static/img/plugins-submission-testing.png';
+import submissionPrivate from '@site/static/img/plugins-submission-private.png';
 
 # Publish or update a plugin
 
@@ -52,14 +53,14 @@ Follow these steps to publish your plugin for the first time.
 1. Under **How do you want to list your plugin?**, select one of the following:
    - **Public (free):** List your plugin in the public Grafana plugin catalog.
    - **Marketplace (paid):** Sell your plugin to Grafana Cloud customers through the Grafana Marketplace. Your organization needs to be approved as a vendor first. If it isn't, the form asks you for your plugin name and some information about your plugin and company, and the Grafana team gets in touch. Refer to [Monetize your plugin](#monetize-your-plugin).
-   - **Private Cloud:** Sign your plugin for your organization only. It's not listed in the catalog, and only your own Grafana Cloud instances can install it. Each plugin ID needs approval. Enter the plugin ID from your `plugin.json` file, for example `acme-sales-datasource`, and click **Check approval**. If the plugin ID isn't approved yet, tell us about your plugin and how your organization plans to use it, and click **Submit Interest**. The Grafana team replies by email with next steps.
+   - **Private (Grafana Cloud):** Sign your plugin for your organization only. It's not listed in the catalog, and only your own Grafana Cloud instances can install it. Private plugins on Grafana Cloud are in [private preview](https://grafana.com/docs/release-life-cycle/), and each new private plugin needs approval from Grafana Labs. The form changes when you select this option. Refer to [Submit a private plugin](#submit-a-private-plugin).
 
 1. Under **Plugin package and source**, enter:
-   - **Plugin (zip file):** Select **Paste a URL** and enter an `https://` URL that points to the ZIP archive of your packaged plugin, or select **Upload file** to upload the ZIP archive, up to 200 MB. Marketplace submissions only accept uploads.
+   - **Plugin (zip file):** Select **Paste a URL** and enter an `https://` URL that points to the ZIP archive of your packaged plugin, or select **Upload file** to upload the ZIP archive, up to 200 MB. Marketplace and private submissions only accept uploads.
    - **MD5 or SHA1:** Only required if you paste a URL. Enter the MD5 or SHA1 checksum of the plugin ZIP archive, or a URL that points to a file containing the checksum, for example `https://example.com/plugin.zip.sha1`. If you upload the archive, the SHA1 checksum is calculated for you.
-   - **Source code:** Select **Paste a URL** and enter the URL of a public Git repository at the exact tag, branch, or commit for this submission. GitHub Releases pages aren't accepted. Alternatively, select **Upload file** and upload a ZIP archive of your source code, up to 200 MB, without the `dist` and `node_modules` directories. Marketplace submissions only accept uploads. Grafana Labs uses the source code to verify your plugin.
+   - **Source code:** Select **Paste a URL** and enter the URL of a public Git repository at the exact tag, branch, or commit for this submission. GitHub Releases pages aren't accepted. Alternatively, select **Upload file** and upload a ZIP archive of your source code, up to 200 MB, without the `dist` and `node_modules` directories. Marketplace and private submissions only accept uploads. Grafana Labs uses the source code to verify your plugin.
 
-1. Optionally, you can provide **Testing and review details**.
+1. Under **Testing and review details**, enter:
 
    <img src={submissionTesting} alt="Testing and review details section of the Create Plugin Submission form." width="600" />
 
@@ -74,6 +75,22 @@ Follow these steps to publish your plugin for the first time.
 1. Click **Submit**.
 
 If you need help with your submission, contact [integrations+submission-support@grafana.com](mailto:integrations+submission-support@grafana.com).
+
+### Submit a private plugin
+
+When you select **Private (Grafana Cloud)**, the form asks for different information:
+
+<img src={submissionPrivate} alt="Create Plugin Submission form with the Private (Grafana Cloud) option selected, showing the upload fields, the Plugin overview field and the four confirmations." width="600" />
+
+1. Before you package the plugin, sign it as a [private plugin](./sign-a-plugin.md#sign-a-private-plugin). Set `rootUrls` to the URLs of your organization's Grafana Cloud instances, for example `https://<your-stack>.grafana.net`.
+1. Under **Plugin package and source**, upload the ZIP archive of your packaged plugin and a ZIP archive of your source code. URLs aren't accepted. The SHA-1 checksum is calculated for you.
+1. Under **Plugin overview and confirmations**, describe what your plugin does in **Plugin overview**.
+1. Select all four confirmations.
+1. Click **Submit**.
+
+Grafana Labs reviews new private plugins for approval before the regular review starts. If the plugin is approved, it goes through the review described in [Plugin submission review](#plugin-submission-review). If it isn't, you receive a message with the reason.
+
+Updates to an approved private plugin don't need approval again, and you don't need to select the confirmations again. If your organization adds another Grafana Cloud instance, sign the plugin again with the updated `rootUrls` and submit an update. Only the instances listed in `rootUrls` can install the plugin.
 
 ### Plugin submission review
 
@@ -104,7 +121,7 @@ To update a published plugin:
 1. Fill in the form as described in [Publish your plugin](#publish-your-plugin). You don't need to choose a listing type or answer the affiliation and commercial product questions again.
 1. Click **Submit**.
 
-If an update for that plugin is already in review, **My Plugins** shows **Edit Pending Update** instead of **Update Plugin**. Edit the pending update rather than creating a new submission.
+If a submission for that plugin is already in review, it's listed under **Submitted Plugins** in **My Plugins**. Click **Update Submission** next to it to upload a revised package or change the testing details, rather than creating a new submission.
 
 All plugin submissions, new or updates, go through the same automated and rigorous manual review process. The Grafana Plugins team may ask you to fix issues present in previous versions.
 

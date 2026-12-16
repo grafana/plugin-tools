@@ -22,7 +22,7 @@ import PublishReviewNote from '@shared/publish-review-note.md';
 ## Do I need to submit a private plugin?
 
 - It depends on where you want to use it:
-  - **Grafana Cloud:** Yes. Submit it with the **Private Cloud** listing type. Each plugin ID needs approval, and the plugin is only available to your organization's Grafana Cloud instances. Refer to [Publish your plugin](./publish-or-update-a-plugin.md#publish-your-plugin).
+  - **Grafana Cloud:** Yes. Submit it with the **Private (Grafana Cloud)** listing type. Each new private plugin needs approval from Grafana Labs, and the plugin is only available to your organization's Grafana Cloud instances. Refer to [Publish your plugin](./publish-or-update-a-plugin.md#submit-a-private-plugin).
   - **Your own Grafana instances:** No. Sign it yourself as a [private plugin](./sign-a-plugin.md#sign-a-private-plugin).
 
 ## How long does it take to review a submission?
