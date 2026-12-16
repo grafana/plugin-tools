@@ -2,6 +2,7 @@ import { join } from 'path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { execSync } from 'child_process';
+import { randomUUID } from 'crypto';
 import { lt, gte, minVersion, validRange } from 'semver';
 import { getExportInfo } from './tscUtils';
 import { PackageExportInfo } from './types';
@@ -22,9 +23,11 @@ export function getUIVersionFromRuntimeDependencies(dependencies: unknown): stri
   return minVersion(range)?.version;
 }
 
-function getUIVersion(grafanaVersion: string): string {
+function getUIVersion(grafanaVersion: string, cwd: string): string {
   try {
+    // Runs from the same directory as the install, so both commands use the same npm registry.
     const output = execSync(`npm view @grafana/runtime@${grafanaVersion} dependencies --json`, {
+      cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
@@ -44,7 +47,7 @@ export function downloadPackages(tempDir: string, version: string) {
   mkdirSync(tempDir, { recursive: true });
 
   if (lt(version, '9.2.0') || gte(version, '12.1.0')) {
-    const uiVersion = gte(version, '12.1.0') ? getUIVersion(version) : version;
+    const uiVersion = gte(version, '12.1.0') ? getUIVersion(version, tempDir) : version;
     const packageSpecs = packages.map((pkgName) => `${pkgName}@${pkgName === '@grafana/ui' ? uiVersion : version}`);
 
     execSync(
@@ -133,6 +136,31 @@ function getInstalledVersion(tempDir: string, pkg: string, fallbackVersion: stri
   }
 }
 
+function moveDownloadIntoPlace(downloadDir: string, tempDir: string) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      renameSync(downloadDir, tempDir);
+      return;
+    } catch {
+      // Never remove a completed directory: another process may be reading it. Only one without the marker is replaced.
+      if (existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
+        rmSync(downloadDir, { recursive: true, force: true });
+        return;
+      }
+      try {
+        const staleDir = `${tempDir}-stale-${randomUUID()}`;
+        renameSync(tempDir, staleDir);
+        rmSync(staleDir, { recursive: true, force: true });
+      } catch {
+        // Another process moved the stale directory first.
+      }
+    }
+  }
+
+  rmSync(downloadDir, { recursive: true, force: true });
+  throw new Error(`Failed to move the downloaded Grafana packages to ${tempDir}`);
+}
+
 export function getPackageExports(
   minGrafanaVersion: string,
   cacheRoot: string = tmpdir()
@@ -147,14 +175,15 @@ export function getPackageExports(
     try {
       downloadPackages(downloadDir, minGrafanaVersion);
       writeFileSync(join(downloadDir, DOWNLOAD_COMPLETE_MARKER), '');
-      rmSync(tempDir, { recursive: true, force: true });
-      renameSync(downloadDir, tempDir);
     } catch (error) {
       rmSync(downloadDir, { recursive: true, force: true });
       // Another process finished the same download first.
       if (!existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
         throw error;
       }
+    }
+    if (existsSync(downloadDir)) {
+      moveDownloadIntoPlace(downloadDir, tempDir);
     }
   }
 

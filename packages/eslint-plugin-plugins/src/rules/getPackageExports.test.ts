@@ -70,7 +70,11 @@ describe('downloadPackages', () => {
 
     expect(mockedExecSync).toHaveBeenCalledWith(
       'npm view @grafana/runtime@14.0.0 dependencies --json',
-      expect.anything()
+      expect.objectContaining({ cwd: tempDir })
+    );
+    expect(mockedExecSync).toHaveBeenCalledWith(
+      expect.stringMatching(/^npm install /),
+      expect.objectContaining({ cwd: tempDir })
     );
     expect(getInstallCommand()).toContain(
       'npm install @grafana/data@14.0.0 @grafana/ui@100.2.0 @grafana/runtime@14.0.0 '
@@ -171,6 +175,21 @@ describe('getPackageExports', () => {
     expect(readdirSync(cacheRoot)).toEqual([`gf-eslint-plugin-compatible-${version}`]);
     expect(existsSync(join(cacheDir, 'stale-file'))).toBe(false);
     expect(existsSync(join(cacheDir, '.download-complete'))).toBe(true);
+  });
+
+  it('should keep a directory that another process completed during the download', () => {
+    mockedExecSync.mockImplementation((command: string) => {
+      if (command.startsWith('npm install')) {
+        mkdirSync(cacheDir, { recursive: true });
+        writeFileSync(join(cacheDir, 'other-process'), '');
+        writeFileSync(join(cacheDir, '.download-complete'), '');
+      }
+      return '{}';
+    });
+
+    expect(() => getPackageExports(version, cacheRoot)).toThrow('Failed to get package export paths');
+    expect(existsSync(join(cacheDir, 'other-process'))).toBe(true);
+    expect(readdirSync(cacheRoot)).toEqual([`gf-eslint-plugin-compatible-${version}`]);
   });
 
   it('should not download again when the directory has a completion marker', () => {
