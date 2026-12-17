@@ -2,13 +2,14 @@ import { join } from 'path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { execSync } from 'child_process';
-import { randomUUID } from 'crypto';
-import { lt, gte, minVersion, validRange } from 'semver';
+import { lt, gt, gte, minVersion, validRange } from 'semver';
 import { getExportInfo } from './tscUtils';
 import { PackageExportInfo } from './types';
 
 const packages = ['@grafana/data', '@grafana/ui', '@grafana/runtime'];
 const DOWNLOAD_COMPLETE_MARKER = '.download-complete';
+// The last Grafana release whose @grafana/ui has the same version. Later releases ship an independently versioned one.
+const LAST_SHARED_UI_VERSION = '13.4.0';
 
 export function getUIVersionFromRuntimeDependencies(dependencies: unknown): string | undefined {
   if (typeof dependencies !== 'object' || dependencies === null) {
@@ -23,7 +24,10 @@ export function getUIVersionFromRuntimeDependencies(dependencies: unknown): stri
   return minVersion(range)?.version;
 }
 
-function getUIVersion(grafanaVersion: string, cwd: string): string {
+function getUIVersion(grafanaVersion: string, cwd: string): string | undefined {
+  if (!gt(grafanaVersion, LAST_SHARED_UI_VERSION)) {
+    return grafanaVersion;
+  }
   try {
     // Runs from the same directory as the install, so both commands use the same npm registry.
     const output = execSync(`npm view @grafana/runtime@${grafanaVersion} dependencies --json`, {
@@ -31,9 +35,9 @@ function getUIVersion(grafanaVersion: string, cwd: string): string {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
-    return getUIVersionFromRuntimeDependencies(JSON.parse(output)) ?? grafanaVersion;
+    return getUIVersionFromRuntimeDependencies(JSON.parse(output));
   } catch {
-    return grafanaVersion;
+    return undefined;
   }
 }
 
@@ -42,13 +46,26 @@ function getUIVersion(grafanaVersion: string, cwd: string): string {
 // this reason we need to install the packages to get all the types files. Starting from Grafana 9.2, types files
 // are bundled in the dist directory as a single file so we can download only the index.d.ts file to speed up the process.
 
-export function downloadPackages(tempDir: string, version: string) {
+export function downloadPackages(tempDir: string, version: string): boolean {
   console.log(`Please wait... downloading Grafana types information for version ${version}.`);
   mkdirSync(tempDir, { recursive: true });
 
   if (lt(version, '9.2.0') || gte(version, '12.1.0')) {
     const uiVersion = gte(version, '12.1.0') ? getUIVersion(version, tempDir) : version;
-    const packageSpecs = packages.map((pkgName) => `${pkgName}@${pkgName === '@grafana/ui' ? uiVersion : version}`);
+    if (!uiVersion) {
+      // Installing @grafana/ui at the Grafana version would fail, because no such release exists after 13.4.0.
+      console.warn(
+        `import-is-compatible: could not find which @grafana/ui version Grafana ${version} includes, because ` +
+          `\`npm view @grafana/runtime@${version}\` failed or lists no @grafana/ui dependency. ` +
+          'Imports from @grafana/ui are not checked in this run.'
+      );
+    }
+    const packageSpecs = packages.flatMap((pkgName) => {
+      if (pkgName !== '@grafana/ui') {
+        return [`${pkgName}@${version}`];
+      }
+      return uiVersion ? [`${pkgName}@${uiVersion}`] : [];
+    });
 
     execSync(
       `npm install ${packageSpecs.join(
@@ -58,6 +75,8 @@ export function downloadPackages(tempDir: string, version: string) {
         cwd: tempDir,
       }
     );
+    // A download without @grafana/ui is not cached, so the next run tries the lookup again.
+    return uiVersion !== undefined;
   } else {
     packages.forEach((pkgName) => {
       let typesFileUrl = getPackageDownloadUrl(pkgName, version);
@@ -89,6 +108,7 @@ export function downloadPackages(tempDir: string, version: string) {
       }
     });
   }
+  return true;
 }
 
 function getPackageDownloadUrl(pkgName: string, version: string) {
@@ -104,6 +124,10 @@ function getPackageExportPaths(tempDir: string, minGrafanaVersion: string): Reco
     try {
       return packages.reduce<Record<string, string>>((acc, pkg) => {
         const packagePath = join(tempDir, 'node_modules', pkg);
+        // @grafana/ui is left out when its version could not be found.
+        if (pkg === '@grafana/ui' && !existsSync(join(packagePath, 'package.json'))) {
+          return acc;
+        }
         const packageJson = JSON.parse(readFileSync(join(packagePath, 'package.json'), 'utf8'));
         const typesPath = packageJson.types;
         if (typeof typesPath !== 'string' || !typesPath) {
@@ -137,44 +161,33 @@ function getInstalledVersion(tempDir: string, pkg: string, fallbackVersion: stri
 }
 
 function moveDownloadIntoPlace(downloadDir: string, tempDir: string) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      renameSync(downloadDir, tempDir);
-      return;
-    } catch {
-      // Never remove a completed directory: another process may be reading it. Only one without the marker is replaced.
-      if (existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
-        rmSync(downloadDir, { recursive: true, force: true });
-        return;
-      }
-      try {
-        const staleDir = `${tempDir}-stale-${randomUUID()}`;
-        renameSync(tempDir, staleDir);
-        rmSync(staleDir, { recursive: true, force: true });
-      } catch {
-        // Another process moved the stale directory first.
-      }
+  try {
+    renameSync(downloadDir, tempDir);
+  } catch {
+    rmSync(downloadDir, { recursive: true, force: true });
+    // Another process finished the same download first. A completed directory is never replaced, because another
+    // process may be reading it.
+    if (!existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
+      throw new Error(`Failed to move the downloaded Grafana packages to ${tempDir}. Remove it and run ESLint again.`);
     }
   }
-
-  rmSync(downloadDir, { recursive: true, force: true });
-  throw new Error(`Failed to move the downloaded Grafana packages to ${tempDir}`);
 }
 
 export function getPackageExports(
   minGrafanaVersion: string,
   cacheRoot: string = tmpdir()
 ): Record<string, PackageExportInfo> {
-  const tempDir = join(cacheRoot, `gf-eslint-plugin-compatible-${minGrafanaVersion}`);
+  // The `v2` keeps caches written by earlier versions of this rule, which may hold the wrong package versions, from
+  // being reused or replaced while another process reads them.
+  const tempDir = join(cacheRoot, `gf-eslint-plugin-compatible-v2-${minGrafanaVersion}`);
+  let packagesDir = tempDir;
 
-  // The marker separates a finished download from a directory left by a failed or interrupted one, or by an earlier
-  // version of this rule that installed the wrong package versions.
   if (!existsSync(join(tempDir, DOWNLOAD_COMPLETE_MARKER))) {
     // Download into a private directory and move it into place, so other processes never see a partial download.
     const downloadDir = mkdtempSync(`${tempDir}-download-`);
+    let isComplete = false;
     try {
-      downloadPackages(downloadDir, minGrafanaVersion);
-      writeFileSync(join(downloadDir, DOWNLOAD_COMPLETE_MARKER), '');
+      isComplete = downloadPackages(downloadDir, minGrafanaVersion);
     } catch (error) {
       rmSync(downloadDir, { recursive: true, force: true });
       // Another process finished the same download first.
@@ -183,16 +196,22 @@ export function getPackageExports(
       }
     }
     if (existsSync(downloadDir)) {
-      moveDownloadIntoPlace(downloadDir, tempDir);
+      if (isComplete) {
+        writeFileSync(join(downloadDir, DOWNLOAD_COMPLETE_MARKER), '');
+        moveDownloadIntoPlace(downloadDir, tempDir);
+      } else {
+        packagesDir = downloadDir;
+        process.once('exit', () => rmSync(downloadDir, { recursive: true, force: true }));
+      }
     }
   }
 
-  const packagePaths = getPackageExportPaths(tempDir, minGrafanaVersion);
+  const packagePaths = getPackageExportPaths(packagesDir, minGrafanaVersion);
 
   return Object.entries(packagePaths).reduce(
     (acc, [pkg, path]) => ({
       ...acc,
-      [pkg]: { ...getExportInfo(path), version: getInstalledVersion(tempDir, pkg, minGrafanaVersion) },
+      [pkg]: { ...getExportInfo(path), version: getInstalledVersion(packagesDir, pkg, minGrafanaVersion) },
     }),
     {}
   );
