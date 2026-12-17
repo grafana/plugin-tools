@@ -4,16 +4,14 @@ import { GrafanaPage } from '../pages/GrafanaPage';
 import { expect, Locator } from '@playwright/test';
 import { lt } from '../../utils/version';
 import { toRelativeTimeLabel } from '../../utils/relativeTime';
+import { toIntervalLabel } from '../../utils/interval';
 
 const QUERY_OPTIONS_MIN_GRAFANA_VERSION = '10.1.0';
+const FUTURE_TIME_MIN_GRAFANA_VERSION = '11.2.0';
 // Before Grafana 13.3, the rule editor remounts the Options popover on every change to the query row, which
-// closes it. Setting an option can then take a few attempts, so each one gets a generous retry window.
+// closes it. Setting an option can then take a few attempts, so each one gets a generous retry window by default.
 const QUERY_OPTION_TIMEOUT = 20_000;
 const QUERY_OPTION_STEP_TIMEOUT = 2_000;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 /**
  * Returns `named` when it matches an element, otherwise `unnamed`. Before Grafana 13.1, the inputs of the query
@@ -44,7 +42,8 @@ export class AlertRuleQuery extends GrafanaPage {
    * Returns a locator for the summary of the query options next to the Options button in the query row header,
    * for example "1h to now, MD = 100, Min. Interval = 5m". Max data points and interval only appear once they're set.
    *
-   * Before Grafana 12.3, the summary shows the time range as a duration, for example "an hour".
+   * The interval appears in the largest unit, up to hours, that divides it, for example "60s" as "1m". Before
+   * Grafana 12.3, the summary shows the time range as a duration, for example "an hour".
    *
    * Only available in Grafana 10.1.0 and later.
    */
@@ -58,7 +57,13 @@ export class AlertRuleQuery extends GrafanaPage {
    * Sets the query options of the alert rule query: max data points, interval and time range. Options that
    * aren't passed keep their current value. Each option is confirmed in the query row before the method returns.
    *
-   * Only available in Grafana 10.1.0 and later. The alert rule editor only accepts a time range relative to now.
+   * Only available in Grafana 10.1.0 and later. The alert rule editor only accepts a time range relative to now. A
+   * time in the future, such as `now+5m`, requires Grafana 11.2.0 or later. Grafana reads an interval without a
+   * unit as seconds and drops the decimal part of the number, so `1.5m` sets an interval of 1 minute.
+   *
+   * @param options - The query options to set.
+   * @param config - Optional. `timeout` is how long to keep trying each option, in milliseconds. It defaults to 20
+   * seconds. Raise it for a slow instance, such as a shared Grafana Cloud stack.
    *
    * @example
    * await queryRow.setQueryOptions({
@@ -67,7 +72,10 @@ export class AlertRuleQuery extends GrafanaPage {
    *   timeRange: { from: 'now-1h', to: 'now' },
    * });
    */
-  async setQueryOptions({ maxDataPoints, interval, timeRange }: AlertRuleQueryOptions): Promise<void> {
+  async setQueryOptions(
+    { maxDataPoints, interval, timeRange }: AlertRuleQueryOptions,
+    { timeout = QUERY_OPTION_TIMEOUT }: { timeout?: number } = {}
+  ): Promise<void> {
     if (lt(this.ctx.grafanaVersion, QUERY_OPTIONS_MIN_GRAFANA_VERSION)) {
       throw new Error(
         `setQueryOptions requires Grafana ${QUERY_OPTIONS_MIN_GRAFANA_VERSION} or later. Earlier versions don't have the query Options popover.`
@@ -76,15 +84,26 @@ export class AlertRuleQuery extends GrafanaPage {
     if (maxDataPoints !== undefined && (!Number.isInteger(maxDataPoints) || maxDataPoints <= 0)) {
       throw new Error(`maxDataPoints must be a positive integer, but it's ${maxDataPoints}.`);
     }
-    if (interval !== undefined && interval.trim() === '') {
-      throw new Error("interval can't be empty.");
-    }
+    const intervalLabel = interval !== undefined ? toIntervalLabel(interval) : undefined;
     const timeRangeLabel = timeRange
       ? `${toRelativeTimeLabel(timeRange.from)} to ${toRelativeTimeLabel(timeRange.to)}`
       : undefined;
+    if (
+      timeRange &&
+      lt(this.ctx.grafanaVersion, FUTURE_TIME_MIN_GRAFANA_VERSION) &&
+      [timeRange.from, timeRange.to].some((value) => value.startsWith('now+'))
+    ) {
+      throw new Error(
+        `A time in the future, such as "now+5m", requires Grafana ${FUTURE_TIME_MIN_GRAFANA_VERSION} or later.`
+      );
+    }
+
+    // The popover lookup is page-wide, so an Options popover that's open in another query row would be used instead.
+    await this.closeQueryOptions();
 
     if (timeRange && timeRangeLabel) {
       await this.setQueryOption(
+        `Set the time range from "${timeRange.from}" to "${timeRange.to}"`,
         (popover) => this.fillTimeRange(popover, timeRange.from, timeRange.to),
         async () => {
           // Before Grafana 12.3, the summary shows the time range as a duration, so check the picker's button.
@@ -92,28 +111,33 @@ export class AlertRuleQuery extends GrafanaPage {
           await expect(popover.getByRole('button', { name: timeRangeLabel, exact: true })).toBeVisible({
             timeout: QUERY_OPTION_STEP_TIMEOUT,
           });
-        }
+        },
+        timeout
       );
     }
 
     if (maxDataPoints !== undefined) {
       await this.setQueryOption(
+        `Set max data points to ${maxDataPoints}`,
         (popover) => this.fillQueryOption(popover, 'maxDataPoints', String(maxDataPoints)),
         () =>
           expect(this.queryOptionsSummary).toContainText(new RegExp(`MD = ${maxDataPoints}(?!\\d)`), {
             timeout: QUERY_OPTION_STEP_TIMEOUT,
-          })
+          }),
+        timeout
       );
     }
 
-    if (interval !== undefined) {
+    if (interval !== undefined && intervalLabel) {
       await this.setQueryOption(
+        `Set the interval to "${interval}"`,
         (popover) => this.fillQueryOption(popover, 'interval', interval),
+        // Grafana shows the interval in its own format, for example "60s" as "1m".
         () =>
-          expect(this.queryOptionsSummary).toContainText(
-            new RegExp(`Min\\. Interval = ${escapeRegExp(interval)}(?![\\w.])`),
-            { timeout: QUERY_OPTION_STEP_TIMEOUT }
-          )
+          expect(this.queryOptionsSummary).toContainText(new RegExp(`Min\\. Interval = ${intervalLabel}(?!\\w)`), {
+            timeout: QUERY_OPTION_STEP_TIMEOUT,
+          }),
+        timeout
       );
     }
   }
@@ -152,13 +176,19 @@ export class AlertRuleQuery extends GrafanaPage {
 
   /**
    * Sets one option, then confirms it. Before Grafana 13.3, the popover can close while an option is set, so
-   * the whole step runs again until the option is confirmed.
+   * the whole step runs again until the option is confirmed. The description becomes the step title and starts the
+   * error message.
    */
-  private async setQueryOption(set: (popover: Locator) => Promise<void>, confirm: () => Promise<void>): Promise<void> {
+  private async setQueryOption(
+    description: string,
+    set: (popover: Locator) => Promise<void>,
+    confirm: () => Promise<void>,
+    timeout: number
+  ): Promise<void> {
     await expect(async () => {
       await set(await this.openQueryOptions());
       await confirm();
-    }).toPass({ timeout: QUERY_OPTION_TIMEOUT });
+    }, description).toPass({ timeout });
     await this.closeQueryOptions();
   }
 

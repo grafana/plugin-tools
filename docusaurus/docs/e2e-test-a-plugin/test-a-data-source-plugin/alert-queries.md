@@ -56,7 +56,7 @@ test('should evaluate to true when loading a provisioned query that is valid', a
 
 Each alert rule query has query options: max data points, interval, and time range. To set them, call `setQueryOptions` on the query row. Options that you don't pass keep their current value. The method confirms each option in the query row before it returns.
 
-The alert rule editor only accepts a time range relative to now, such as `now-1h`.
+The alert rule editor only accepts a time range relative to now, such as `now-1h`. A time in the future, such as `now+5m`, requires Grafana 11.2.0 or later.
 
 ```ts
 test('should evaluate with query options', async ({ alertRuleEditPage }) => {
@@ -73,7 +73,15 @@ test('should evaluate with query options', async ({ alertRuleEditPage }) => {
 });
 ```
 
-`queryOptionsSummary` returns a locator for the summary next to the **Options** button, for example `1h to now, MD = 100, Min. Interval = 5m`. Before Grafana 12.3, the summary shows the time range as a duration, such as `an hour`.
+`setQueryOptions` keeps trying each option for up to 20 seconds. On a slow instance, such as a shared Grafana Cloud stack, pass a longer `timeout` in milliseconds:
+
+```ts
+await queryA.setQueryOptions({ maxDataPoints: 100 }, { timeout: 60_000 });
+```
+
+`queryOptionsSummary` returns a locator for the summary next to the **Options** button, for example `1h to now, MD = 100, Min. Interval = 5m`. Grafana shows the interval in the largest unit, up to hours, that divides it, so an interval of `60s` appears as `1m`. Before Grafana 12.3, the summary shows the time range as a duration, such as `an hour`.
+
+Grafana reads an interval without a unit as seconds and drops the decimal part of the number, so `1.5m` sets an interval of 1 minute.
 
 :::info
 `setQueryOptions` and `queryOptionsSummary` are only compatible with Grafana >=10.1.0.
