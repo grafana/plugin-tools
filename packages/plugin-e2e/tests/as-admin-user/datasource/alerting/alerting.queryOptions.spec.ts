@@ -59,6 +59,24 @@ test.describe('Alert rule query options', () => {
     await expect(queryA.queryOptionsSummary).not.toContainText('Min. Interval');
   });
 
+  test('should find the summary while the Options popover is open', async ({
+    page,
+    alertRuleEditPage,
+    readProvisionedDataSource,
+  }) => {
+    const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+    const queryA = await alertRuleEditPage.getQueryRow();
+    await queryA.datasource.set(ds.name);
+    await page.getByRole('textbox', { name: 'Query Text' }).fill('some query');
+    await queryA.setQueryOptions({ maxDataPoints: 100 });
+
+    // From Grafana 13, the open popover hides the rest of the page from assistive technology.
+    await queryA.locator.getByRole('button', { name: 'Options', exact: true }).first().click();
+    await expect(page.getByTestId('toggletip-content')).toBeVisible();
+
+    await expect(queryA.queryOptionsSummary).toContainText('MD = 100');
+  });
+
   test('should update an option that is already set', async ({
     page,
     alertRuleEditPage,

@@ -120,10 +120,11 @@ export class AlertRuleQuery extends GrafanaPage {
 
   /**
    * The button that opens the Options popover. It's the row's first button named "Options": a data source query
-   * editor can have its own group with the same name further down the row.
+   * editor can have its own group with the same name further down the row. From Grafana 13, the open popover
+   * hides the rest of the page from assistive technology, so the lookup includes hidden elements.
    */
   private get queryOptionsButton(): Locator {
-    return this.locator.getByRole('button', { name: 'Options', exact: true }).first();
+    return this.locator.getByRole('button', { name: 'Options', exact: true, includeHidden: true }).first();
   }
 
   private get queryOptionsPopover(): Locator {
