@@ -51,3 +51,30 @@ test('should evaluate to true when loading a provisioned query that is valid', a
   await expect(alertRuleEditPage.evaluate()).toBeOK();
 });
 ```
+
+### Setting the query options
+
+Each alert rule query has query options: max data points, interval, and time range. To set them, call `setQueryOptions` on the query row. Options that you don't pass keep their current value. The method confirms each option in the query row before it returns.
+
+The alert rule editor only accepts a time range relative to now, such as `now-1h`.
+
+```ts
+test('should evaluate with query options', async ({ alertRuleEditPage }) => {
+  const queryA = await alertRuleEditPage.getQueryRow();
+  await queryA.datasource.set('gdev-prometheus');
+  // fill in the query
+  await queryA.setQueryOptions({
+    maxDataPoints: 100,
+    interval: '5m',
+    timeRange: { from: 'now-1h', to: 'now' },
+  });
+  await expect(queryA.queryOptionsSummary).toContainText('MD = 100');
+  await expect(alertRuleEditPage.evaluate()).toBeOK();
+});
+```
+
+`queryOptionsSummary` returns a locator for the summary next to the **Options** button, for example `1h to now, MD = 100, Min. Interval = 5m`. Before Grafana 12.3, the summary shows the time range as a duration, such as `an hour`.
+
+:::info
+`setQueryOptions` and `queryOptionsSummary` are only compatible with Grafana >=10.1.0.
+:::

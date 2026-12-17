@@ -635,6 +635,37 @@ export interface TimeRangeArgs {
   zone?: string;
 }
 
+export interface RelativeTimeRangeArgs {
+  /**
+   * The from time, relative to now
+   * @example 'now-1h'
+   */
+  from: string;
+  /**
+   * The to time, relative to now
+   * @example 'now'
+   * @example 'now-5m'
+   */
+  to: string;
+}
+
+export interface AlertRuleQueryOptions {
+  /**
+   * The maximum number of data points the query returns. Must be a positive integer.
+   * @example 100
+   */
+  maxDataPoints?: number;
+  /**
+   * The minimum interval between data points
+   * @example '5m'
+   */
+  interval?: string;
+  /**
+   * The time range of the query. The alert rule editor only accepts a range relative to now.
+   */
+  timeRange?: RelativeTimeRangeArgs;
+}
+
 export type GrafanaPageArgs = NavigateOptions;
 
 export type DashboardPageArgs = GrafanaPageArgs & {
