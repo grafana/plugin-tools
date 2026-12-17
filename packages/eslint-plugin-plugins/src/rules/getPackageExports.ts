@@ -51,7 +51,7 @@ export function downloadPackages(tempDir: string, version: string): boolean {
   mkdirSync(tempDir, { recursive: true });
 
   if (lt(version, '9.2.0') || gte(version, '12.1.0')) {
-    const uiVersion = gte(version, '12.1.0') ? getUIVersion(version, tempDir) : version;
+    const uiVersion = getUIVersion(version, tempDir);
     if (!uiVersion) {
       // Installing @grafana/ui at the Grafana version would fail, because no such release exists after 13.4.0.
       console.warn(
