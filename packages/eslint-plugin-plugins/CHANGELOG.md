@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-plugin-plugins@0.8.0...@grafana/eslint-plugin-plugins@0.8.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **eslint-plugin-plugins:** look up the bundled @grafana/ui version ([#3241](https://github.com/grafana/plugin-tools/issues/3241)) ([cc548b0](https://github.com/grafana/plugin-tools/commit/cc548b034d5f578317c41fff6270087fff892d5a))
+
 ## [0.8.0](https://github.com/grafana/plugin-tools/compare/@grafana/eslint-plugin-plugins@0.7.0...@grafana/eslint-plugin-plugins@0.8.0) (2026-11-06)
 
 

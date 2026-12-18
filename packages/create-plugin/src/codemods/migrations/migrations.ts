@@ -187,7 +187,7 @@ export default [
   },
   {
     name: '028-typescript-6',
-    version: '0.0.0-unreleased', // x-release-please-version
+    version: '10.3.0',
     description:
       'Update TypeScript to v6 (along with @grafana/tsconfig and @typescript-eslint packages) and add explicit `types` (`jest`, `node`) to `.config/tsconfig.json`.',
     scriptPath: import.meta.resolve('./scripts/028-typescript-6.js'),
