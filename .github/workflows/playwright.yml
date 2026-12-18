@@ -99,29 +99,23 @@ jobs:
           WIDE_SCREEN_SMOKE_ONLY: 'true'
         run: npm run playwright:test --w @grafana/plugin-e2e -- --workers=75%
 
-      - name: Upload e2e test summary
-        uses: grafana/plugin-actions/playwright-gh-pages/upload-report-artifacts@2311d422543154f07aa4a01f966243f4ad4de266 # upload-report-artifacts/v1.0.3
-        if: ${{ always() && !cancelled() }}
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: ${{ always() && (steps.run-tests.outcome == 'success' || steps.run-tests.outcome == 'failure') }}
         with:
-          test-outcome: ${{ steps.run-tests.outcome }}
-          report-dir: packages/plugin-e2e/playwright-report
+          name: playwright-report-${{ matrix.GRAFANA_IMAGE.NAME }}-v${{ matrix.GRAFANA_IMAGE.VERSION }}-${{ github.run_id }}
+          path: packages/plugin-e2e/playwright-report
+          if-no-files-found: ignore
 
-  # TEMP DISABLED 2026-06-18: deploy-report-pages pushes an unsigned commit to gh-pages,
-  # which will be rejected once unsigned commits are blocked. Re-enable once resolved.
-  # publish-report:
-  #   if: ${{ always() && !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false) }}
-  #   needs: [playwright-tests]
-  #   runs-on: ubuntu-x64
-  #   permissions:
-  #     contents: write
-  #     pull-requests: write
-  #   steps:
-  #     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-  #       with:
-  #         persist-credentials: false
-  #
-  #     - name: Publish report
-  #       uses: grafana/plugin-actions/playwright-gh-pages/deploy-report-pages@5da62466881cdba091672353cf3c72ca348d01b1 # deploy-report-pages/v1.1.0
-  #       with:
-  #         github-token: ${{ secrets.GITHUB_TOKEN }}
-  #         retention-days: 7
+  publish-report:
+    if: ${{ !cancelled() && (needs.playwright-tests.result == 'success' || needs.playwright-tests.result == 'failure') }}
+    needs: [playwright-tests]
+    # A reusable workflow call, not an inlined action: Google auth trusts only the
+    # playwright-publish-reports.yml job_workflow_ref in plugin-ci-workflows, at @main or a release ref.
+    # TEMP: the SHA below is the test/819-publisher-sha-pin branch in plugin-ci-workflows (#819 head plus a
+    # SHA pin for the internal action). It cannot authenticate to GCS. Swap it for @main once #819 merges.
+    uses: grafana/plugin-ci-workflows/.github/workflows/playwright-publish-reports.yml@cacd949ab4cedf7adfeb532c69ffb671c023e284 # PR grafana/plugin-ci-workflows#819 (GCS reports) - TEMP, do not merge
+    permissions:
+      actions: read
+      id-token: write
+      pull-requests: write
