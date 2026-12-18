@@ -726,6 +726,38 @@ export type RequestOptions = {
   waitForResponsePredicateCallback?: string | RegExp | ((response: Response) => boolean | Promise<boolean>);
 };
 
+export interface WaitForQueryDataOptions {
+  /**
+   * Maximum wait time in milliseconds, defaults to 30 seconds, pass `0` to disable the timeout. The default value can
+   * be changed by using the
+   * [browserContext.setDefaultTimeout(timeout)](https://playwright.dev/docs/api/class-browsercontext#browser-context-set-default-timeout)
+   * or [page.setDefaultTimeout(timeout)](https://playwright.dev/docs/api/class-page#page-set-default-timeout) methods.
+   */
+  timeout?: number;
+}
+
+/**
+ * A query as Grafana sends it in the body of a data query request. Pass your own query type to `findDataQuery` to
+ * type the fields of your data source's query.
+ */
+export interface SentDataQuery {
+  refId: string;
+  datasource?: { type?: string; uid?: string };
+  [key: string]: unknown;
+}
+
+export interface FindDataQueryOptions {
+  /**
+   * The `refId` of the query. Leave it out to match a query with any `refId`.
+   */
+  refId?: string;
+
+  /**
+   * The uid of the data source the query is sent to. Leave it out to match a query to any data source.
+   */
+  dataSourceUid?: string;
+}
+
 export type NavigateOptions = {
   /**
    * Referer header value.
