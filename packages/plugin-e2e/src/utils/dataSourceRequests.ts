@@ -47,3 +47,18 @@ export function isDataSourceSaveUrl(
 ): boolean {
   return url.includes(legacyDataSourcePath) || matchesPathPattern(url, appPlatformDataSourcePattern);
 }
+
+/**
+ * Whether the url is the data source's own url, in either the legacy API or the datasource apiserver.
+ *
+ * Unlike {@link isDataSourceSaveUrl}, it doesn't match the data source's sub-resources, such as its health check,
+ * or another data source whose uid starts with the same characters.
+ */
+export function isDataSourceUrl(
+  url: string,
+  legacyDataSourcePath: string,
+  appPlatformDataSourcePattern: string
+): boolean {
+  // compare the end of the path, so that Grafana served from a sub path also matches
+  return getPathname(url).endsWith(legacyDataSourcePath) || matchesPathPattern(url, appPlatformDataSourcePattern);
+}
