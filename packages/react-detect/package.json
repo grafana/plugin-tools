@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@typescript-eslint/parser": "8.76.0",
-    "@typescript-eslint/typescript-estree": "8.75.0",
+    "@typescript-eslint/typescript-estree": "8.76.0",
     "minimist": "1.2.8",
     "pm-detect": "0.6.0",
     "snyk-nodejs-lockfile-parser": "2.10.10",
