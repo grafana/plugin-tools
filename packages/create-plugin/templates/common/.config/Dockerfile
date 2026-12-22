@@ -9,7 +9,7 @@ ARG development=false
 ARG TARGETARCH
 
 {{#if hasBackend}}
-ARG GO_VERSION=1.21.6
+ARG GO_VERSION=1.27.5
 ARG GO_ARCH=${TARGETARCH:-amd64}
 {{/if}}
 
