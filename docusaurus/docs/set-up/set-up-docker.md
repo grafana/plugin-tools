@@ -79,6 +79,29 @@ For example, set `GRAFANA_REPOSITORY` when you start the Docker Compose environm
 GRAFANA_REPOSITORY=registry.example.com/team/grafana GRAFANA_VERSION=13.2.4 docker compose up --build
 ```
 
+## Configure the Go version
+
+If your plugin has a backend, running the environment with `DEVELOPMENT=true` installs Go inside the container. The default version is set in `.config/Dockerfile`. If your plugin needs a different one, set the `GO_VERSION` build argument to a full release number, such as `1.26.3`, in your root `docker-compose.yaml`. Don't edit the files in `.config/`.
+
+```yaml title="docker-compose.yaml"
+services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    build:
+      args:
+        GO_VERSION: '1.26.3'
+```
+
+If your file already has a `build.args` section, add `GO_VERSION` to it. Docker Compose merges it with the build arguments from `.config/docker-compose-base.yaml`. Rebuild the environment to apply the change:
+
+```sh
+DEVELOPMENT=true docker compose up --build
+```
+
+Setting a `GO_VERSION` environment variable on its own has no effect.
+
 ## Debugging a plugin's backend
 
 If you're developing a plugin with a backend part, run `npm run server` with `DEVELOPMENT=true`. The Docker Compose file exposes port `2345` for debugging, from a headless delve instance that runs inside the Docker environment.
