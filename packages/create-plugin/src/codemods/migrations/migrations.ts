@@ -192,6 +192,13 @@ export default [
       'Update TypeScript to v6 (along with @grafana/tsconfig and @typescript-eslint packages) and add explicit `types` (`jest`, `node`) to `.config/tsconfig.json`.',
     scriptPath: import.meta.resolve('./scripts/028-typescript-6.js'),
   },
+  {
+    name: '029-bump-go-version',
+    version: '0.0.0-unreleased', // x-release-please-version
+    description:
+      'Raise the Go version installed in the Docker development environment to 1.27.5. The previous default, 1.21.6, is older than the Go version the scaffolded backend requires.',
+    scriptPath: import.meta.resolve('./scripts/029-bump-go-version.js'),
+  },
   // Do not use LEGACY_UPDATE_CUTOFF_VERSION for new migrations. It is only used above to force migrations to run
   // for those written before the switch to updates as migrations.
   //
