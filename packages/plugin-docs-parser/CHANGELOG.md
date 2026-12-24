@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.3.1...@grafana/plugin-docs-parser@1.3.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** Update dependency hast-util-raw to v9.2.2 ([#3245](https://github.com/grafana/plugin-tools/issues/3245)) ([baf4804](https://github.com/grafana/plugin-tools/commit/baf480436bad9de9b046c5b45210439fa06bc0b6))
+* **deps:** Update dependency js-yaml to v5.6.0 ([#3255](https://github.com/grafana/plugin-tools/issues/3255)) ([fbaa238](https://github.com/grafana/plugin-tools/commit/fbaa238cb3b625736b6d6e25ac706fe940b1e196))
+* **deps:** Update dependency js-yaml to v5.6.1 ([#3271](https://github.com/grafana/plugin-tools/issues/3271)) ([c0f8dbf](https://github.com/grafana/plugin-tools/commit/c0f8dbf8fa4f43019161464b8ff87a9a147863b9))
+* **deps:** Update dependency mdast-util-to-markdown to v2.2.6 ([#3246](https://github.com/grafana/plugin-tools/issues/3246)) ([5c75ba1](https://github.com/grafana/plugin-tools/commit/5c75ba18c2b91fdc19503a485ff2720c6652d9cc))
+
 ## [1.3.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-parser@1.3.0...@grafana/plugin-docs-parser@1.3.1) (2026-12-08)
 
 
