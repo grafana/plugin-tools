@@ -10,6 +10,22 @@ import { DashboardPage } from './DashboardPage';
 import { isDataQueryUrl } from '../../utils/dataSourceRequests';
 import { PanelEditOptionsGroup } from '../components/PanelEditOptionsGroup';
 
+function mergeQueryParams(...sources: Array<URLSearchParams | undefined>): URLSearchParams {
+  const merged = new URLSearchParams();
+  for (const source of sources) {
+    if (!source) {
+      continue;
+    }
+    for (const key of new Set(source.keys())) {
+      merged.delete(key);
+      for (const value of source.getAll(key)) {
+        merged.append(key, value);
+      }
+    }
+  }
+  return merged;
+}
+
 export class PanelEditPage extends GrafanaPage {
   datasource: DataSourcePicker;
   timeRange: TimeRange;
@@ -45,11 +61,20 @@ export class PanelEditPage extends GrafanaPage {
       ? this.ctx.selectors.pages.Dashboard.url(this.args.dashboard.uid)
       : this.ctx.selectors.pages.AddDashboard.url;
 
-    options ??= {};
-    options.queryParams ??= new URLSearchParams();
-    options.queryParams.append('editPanel', this.args.id);
+    const timeRangeParams = this.args.dashboard?.timeRange
+      ? new URLSearchParams({ from: this.args.dashboard.timeRange.from, to: this.args.dashboard.timeRange.to })
+      : undefined;
 
-    await super.navigate(url, options);
+    // Merge from lowest to highest precedence: dashboard params -> dashboard timeRange -> page args -> call options.
+    const queryParams = mergeQueryParams(
+      this.args.dashboard?.queryParams,
+      timeRangeParams,
+      this.pageArgs.queryParams,
+      options?.queryParams
+    );
+    queryParams.set('editPanel', this.args.id);
+
+    await super.navigate(url, { ...options, queryParams });
     // an unknown panel id makes Grafana redirect to the dashboard, so the editor never shows up
     await Promise.race([
       this.getByGrafanaSelector(this.ctx.selectors.components.PanelEditor.General.content).waitFor({
