@@ -52,7 +52,7 @@
     "pkg-pr-new": "^0.0.96",
     "prettier": "3.10.3",
     "publint": "^0.3.12",
-    "rollup": "^4.57.1",
+    "rollup": "^5.0.0",
     "rollup-plugin-delete": "^3.0.2",
     "rollup-plugin-dts": "^6.3.0",
     "rollup-plugin-esbuild": "^6.2.1",
