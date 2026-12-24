@@ -89,10 +89,24 @@ Write `new URL('...', import.meta.url)` directly inside `new PluginWorker(...)`.
 
 A plain `new Worker()` fails when the plugin is served from a CDN, as in Grafana Cloud, because browsers don't start workers from another origin. `PluginWorker` starts a small local script that loads your file from the CDN.
 
+## Send typed arrays
+
+Send a copy of the data as a buffer, and create the typed array again in the worker:
+
+```ts
+const copy = Float64Array.from(values);
+worker.postMessage(copy.buffer, [copy.buffer]);
+```
+
+`Float64Array.from` also accepts plain arrays, which data frames often contain. If `values` is always a typed array, `values.slice()` works too.
+
+The second argument transfers the buffer to the worker, which empties the original array. Without the copy, you could remove data that other parts of Grafana still use. You can skip the copy if your code created the array, doesn't use it again, and the array covers its whole buffer.
+
+Don't send the typed array itself. On Grafana versions that have the frontend sandbox turned on for your plugin, it arrives as an empty object.
+
 ## Limitations
 
 - **Bundle size**: Grafana's shared modules, such as `@grafana/data` and `lodash`, don't exist in a worker. Everything the worker imports is added to its file. Importing `@grafana/data` adds several hundred KB.
 - **No access to the page**: A worker can't use React, the DOM, or Grafana services such as `getBackendSrv`. Fetch the data in your component and send it to the worker.
-- **Typed arrays**: Send the underlying buffer, for example `worker.postMessage(values.buffer, [values.buffer])`, and create the typed array again in the worker. On Grafana versions that have the frontend sandbox turned on for your plugin, a typed array arrives as an empty object. The sandbox also copies the buffer instead of transferring it.
 - **Content Security Policy**: If a self-managed Grafana sets `worker-src` in its Content Security Policy, it has to include `blob:`. Otherwise the worker doesn't start and the browser console shows an error.
 - **Unit tests**: Jest uses a mock that never sends a message back. To test how your component handles messages, mock `@grafana/plugin-worker` in the test.
