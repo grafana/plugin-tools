@@ -37,7 +37,11 @@ const BUNDLER_FILES = [
   '.config/bundler/constants.ts',
   '.config/bundler/copyFiles.ts',
   '.config/bundler/externals.ts',
+  '.config/bundler/PluginWorker.ts',
   '.config/bundler/utils.ts',
+  '.config/bundler/workerPublicPath.ts',
+  '.config/bundler/workers.ts',
+  '.config/types/plugin-worker.d.ts',
 ];
 
 const WEBPACK_CONFIG_PATH = '.config/webpack/webpack.config.ts';
@@ -337,6 +341,7 @@ export const RSPACK_DEV_DEPENDENCIES = [
   '@rspack/core',
   '@types/ws',
   'diagnostics-webpack-plugin',
+  'imports-loader',
   'rspack-merge',
   'rspack-plugin-virtual-module',
   'ts-checker-rspack-plugin',
@@ -351,7 +356,6 @@ export const WEBPACK_ONLY_DEV_DEPENDENCIES = [
   'css-loader',
   'eslint-webpack-plugin',
   'fork-ts-checker-webpack-plugin',
-  'imports-loader',
   'style-loader',
   'swc-loader',
   'terser-webpack-plugin',

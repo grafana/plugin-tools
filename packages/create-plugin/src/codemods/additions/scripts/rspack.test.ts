@@ -267,6 +267,10 @@ describe('rspack', () => {
       expect(result.getFile('.config/bundler/constants.ts')).toBe('// rendered template stub');
       expect(result.getFile('.config/bundler/copyFiles.ts')).toBe('// rendered template stub');
       expect(result.getFile('.config/bundler/utils.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/PluginWorker.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/workerPublicPath.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/workers.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/types/plugin-worker.d.ts')).toBe('// rendered template stub');
     });
 
     it('should add bundler files that do not already exist', () => {
@@ -332,7 +336,6 @@ describe('rspack', () => {
       const pkg = JSON.parse(context.getFile('package.json')!);
       Object.assign(pkg.devDependencies, {
         'css-loader': '^7.1.0',
-        'imports-loader': '^5.0.0',
         'style-loader': '^4.0.0',
       });
       context.updateFile('package.json', JSON.stringify(pkg, null, 2));
@@ -341,7 +344,6 @@ describe('rspack', () => {
       const updated = JSON.parse(result.getFile('package.json')!);
 
       expect(updated.devDependencies['css-loader']).toBeUndefined();
-      expect(updated.devDependencies['imports-loader']).toBeUndefined();
       expect(updated.devDependencies['style-loader']).toBeUndefined();
     });
 

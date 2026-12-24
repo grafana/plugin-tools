@@ -26,7 +26,7 @@ import DiagnosticsRspackPlugin from './DiagnosticsRspackPlugin.ts';
 import { PluginCssRspackPlugin } from './PluginCssRspackPlugin.ts';
 import { DIST_DIR, SOURCE_DIR } from '../bundler/constants.ts';
 import { getCPConfigVersion, getEntries, getPackageJson, getPluginJson, isWSL } from '../bundler/utils.ts';
-import { externals } from '../bundler/externals.ts';
+import { externalsOutsideWorkers, isLazyChunk, WORKER_LAYER } from '../bundler/workers.ts';
 import { copyFilePatterns } from '../bundler/copyFiles.ts';
 
 const pluginJson = getPluginJson();
@@ -54,15 +54,20 @@ const config = async (env: Env): Promise<Configuration> => {
 
     devtool: env.production ? 'source-map' : 'eval-source-map',
 
+    // Only plugin entries are AMD modules. A library set in output would also wrap workers, which have no define()
     // grafana-public-path sets the public path first. grafana-plugin-css adds ./module.css to the define() dependencies
     entry: Object.fromEntries(
       Object.entries(await getEntries()).map(([name, entryPath]) => [
         name,
-        ['grafana-public-path', 'grafana-plugin-css', entryPath],
+        {
+          import: ['grafana-public-path', 'grafana-plugin-css', entryPath],
+          library: { type: 'amd' },
+        },
       ])
     ),
 
-    externals: [...externals, { 'grafana-plugin-css': './module.css' }],
+    externals: [...externalsOutsideWorkers, { 'grafana-plugin-css': './module.css' }],
+    externalsType: 'amd',
 
     // Support WebAssembly according to latest spec - makes WebAssembly module async
     experiments: {
@@ -73,6 +78,9 @@ const config = async (env: Env): Promise<Configuration> => {
 
     module: {
       parser: {
+        javascript: {
+          worker: ['PluginWorker from @grafana/plugin-worker', '...'],
+        },
         // keeps default imports of CSS modules working: `import styles from './x.module.css'`
         'css/auto': { namedExports: false },
       },
@@ -81,6 +89,22 @@ const config = async (env: Env): Promise<Configuration> => {
         'css/auto': { localIdentName: '[uniqueName]-[local]-[hash:6]' },
       },
       rules: [
+        // Workers get their own layer so everything they import is bundled
+        {
+          dependency: 'worker',
+          layer: WORKER_LAYER,
+          use: [
+            {
+              loader: 'imports-loader',
+              options: {
+                imports: {
+                  syntax: 'side-effects',
+                  moduleName: path.resolve(process.cwd(), '.config', 'bundler', 'workerPublicPath.ts'),
+                },
+              },
+            },
+          ],
+        },
         {
           exclude: /(node_modules)/,
           test: /\.[tj]sx?$/,
@@ -134,6 +158,7 @@ const config = async (env: Env): Promise<Configuration> => {
     optimization: {
       minimize: Boolean(env.production),
       splitChunks: {
+        chunks: isLazyChunk,
         cacheGroups: {
           // CSS used by more than one lazy chunk goes into one shared file instead of a copy per chunk
           sharedCss: {
@@ -165,9 +190,6 @@ const config = async (env: Env): Promise<Configuration> => {
       chunkFilename: env.production ? '[name].js?_cache=[contenthash]' : '[name].js',
       cssFilename: '[name].css',
       cssChunkFilename: env.production ? '[name].css?_cache=[contenthash]' : '[name].css',
-      library: {
-        type: 'amd',
-      },
       path: path.resolve(process.cwd(), DIST_DIR),
       publicPath: `public/plugins/${pluginId}/`,
       uniqueName: pluginId,
@@ -236,6 +258,9 @@ const config = async (env: Env): Promise<Configuration> => {
     ],
 
     resolve: {
+      alias: {
+        '@grafana/plugin-worker': path.resolve(process.cwd(), '.config', 'bundler', 'PluginWorker.ts'),
+      },
       extensions: ['.js', '.jsx', '.ts', '.tsx'],
       // handle resolving "rootDir" paths
       modules: [path.resolve(process.cwd(), 'src'), 'node_modules'],
