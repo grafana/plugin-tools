@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.2](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.3.1...@grafana/plugin-docs-cli@1.3.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** Update dependency chokidar to v6.0.1 ([#3239](https://github.com/grafana/plugin-tools/issues/3239)) ([4444eb2](https://github.com/grafana/plugin-tools/commit/4444eb2cdd5e82284c514c64fe3cf16adfd29137))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @grafana/plugin-docs-parser bumped from 1.3.1 to 1.3.2
+
 ## [1.3.1](https://github.com/grafana/plugin-tools/compare/@grafana/plugin-docs-cli@1.3.0...@grafana/plugin-docs-cli@1.3.1) (2026-12-08)
 
 

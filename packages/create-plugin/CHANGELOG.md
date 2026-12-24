@@ -1,5 +1,39 @@
 # Changelog
 
+## [10.3.0](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.2...@grafana/create-plugin@10.3.0) (2026-12-24)
+
+
+### Features
+
+* **create-plugin:** ask docs briefs for keys and stored JSON ([#3226](https://github.com/grafana/plugin-tools/issues/3226)) ([e00cd20](https://github.com/grafana/plugin-tools/commit/e00cd20e4c85ad2a0d976ff28abc0a988c7cb3ce))
+* **create-plugin:** update template to TypeScript 6 and prepare for TypeScript 7 ([#3210](https://github.com/grafana/plugin-tools/issues/3210)) ([3808f8e](https://github.com/grafana/plugin-tools/commit/3808f8ec1775b799b014389c059e6e4c6477ba6e))
+
+
+### Bug Fixes
+
+* **create-plugin:** bump default Go version in the Docker environment to 1.27.5 ([#3279](https://github.com/grafana/plugin-tools/issues/3279)) ([9ed4335](https://github.com/grafana/plugin-tools/commit/9ed433584d026389cdf8f13126691d149028f964))
+* **deps:** Update dependency @babel/parser to v7.29.19 ([#3237](https://github.com/grafana/plugin-tools/issues/3237)) ([61a8f53](https://github.com/grafana/plugin-tools/commit/61a8f5310c4a488a28076d6752acbb0fb80b9371))
+* **deps:** Update dependency @babel/parser to v7.29.20 ([#3261](https://github.com/grafana/plugin-tools/issues/3261)) ([c3ea845](https://github.com/grafana/plugin-tools/commit/c3ea845d772379850d8c25c9a2db8a1f8ef0fd79))
+* **deps:** Update dependency @babel/parser to v7.29.21 ([#3270](https://github.com/grafana/plugin-tools/issues/3270)) ([7340054](https://github.com/grafana/plugin-tools/commit/7340054958cb677e5d255c2d0f284e9f6c44aa01))
+* **deps:** Update dependency @grafana/eslint-config to v10.0.3 ([#3238](https://github.com/grafana/plugin-tools/issues/3238)) ([e97672e](https://github.com/grafana/plugin-tools/commit/e97672e8d45507c7479e2dbd0e849e18e1307f3a))
+* **deps:** Update dependency @grafana/ui to v100 ([#3274](https://github.com/grafana/plugin-tools/issues/3274)) ([d895ce7](https://github.com/grafana/plugin-tools/commit/d895ce7aab549d0585443c5a4d193f46c081a546))
+* **deps:** Update dependency glob to v14.0.9 ([#3240](https://github.com/grafana/plugin-tools/issues/3240)) ([8dc7f3b](https://github.com/grafana/plugin-tools/commit/8dc7f3b8e9472be4cf80a2052dcbbafd55b082c6))
+* **deps:** Update dependency glob to v15 ([#3275](https://github.com/grafana/plugin-tools/issues/3275)) ([6079649](https://github.com/grafana/plugin-tools/commit/60796494c9bb154ffcdeca42636942ee38e3f52b))
+* **deps:** Update dependency recast to v0.24.4 ([#3247](https://github.com/grafana/plugin-tools/issues/3247)) ([6eec1f7](https://github.com/grafana/plugin-tools/commit/6eec1f777566f895ce3e716e2f60e370dbcd2828))
+* **deps:** Update dependency valibot to v1.6.0 ([#3256](https://github.com/grafana/plugin-tools/issues/3256)) ([11fb743](https://github.com/grafana/plugin-tools/commit/11fb743e4b008129e24e39a4b98fc4d5ae21f3eb))
+* **templates:** Update create-plugin template github actions ([#3155](https://github.com/grafana/plugin-tools/issues/3155)) ([2edc6f1](https://github.com/grafana/plugin-tools/commit/2edc6f1d2796b2f1c2fa5639975abac3f49d53ff))
+* **templates:** Update dependency @grafana/plugin-e2e to v4.2.0 ([#3230](https://github.com/grafana/plugin-tools/issues/3230)) ([35828ad](https://github.com/grafana/plugin-tools/commit/35828ad1361fbeeba65ba6d3ed0ed3158e526b96))
+* **templates:** update grafana/plugin-actions/build-plugin action to v2.0.3 ([#3153](https://github.com/grafana/plugin-tools/issues/3153)) ([289b93c](https://github.com/grafana/plugin-tools/commit/289b93cb26395b615e4c8c99a78bbf3b9764826a))
+* **templates:** update grafana/plugin-actions/bundle-size action to v1.1.2 ([#3154](https://github.com/grafana/plugin-tools/issues/3154)) ([0079b17](https://github.com/grafana/plugin-tools/commit/0079b17c310d8ad64a14c71d39a7d6052fa962a7))
+* **templates:** update grafana/plugin-actions/create-plugin-update action to v2.1.1 ([#3176](https://github.com/grafana/plugin-tools/issues/3176)) ([5ed6755](https://github.com/grafana/plugin-tools/commit/5ed67554543a577b7fe7937b6e2f38e9bb3586cb))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @grafana/plugin-docs-parser bumped from 1.3.1 to 1.3.2
+
 ## [10.2.2](https://github.com/grafana/plugin-tools/compare/@grafana/create-plugin@10.2.1...@grafana/create-plugin@10.2.2) (2026-12-09)
 
 

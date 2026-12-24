@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.4](https://github.com/grafana/plugin-tools/compare/@grafana/react-detect@0.8.3...@grafana/react-detect@0.8.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** Update dependency @typescript-eslint/typescript-estree to v8.75.0 ([#3254](https://github.com/grafana/plugin-tools/issues/3254)) ([0d120a7](https://github.com/grafana/plugin-tools/commit/0d120a791f8495b26fdc6ac41c8e7247b449623f))
+* **deps:** Update dependency @typescript-eslint/typescript-estree to v8.76.0 ([#3263](https://github.com/grafana/plugin-tools/issues/3263)) ([f9ccaa5](https://github.com/grafana/plugin-tools/commit/f9ccaa54f0160c067ab2dbbcd2a7c79313decec0))
+* **deps:** Update dependency snyk-nodejs-lockfile-parser to v2.10.10 ([#3249](https://github.com/grafana/plugin-tools/issues/3249)) ([9848da4](https://github.com/grafana/plugin-tools/commit/9848da49056842926f2def3d61e4b2c08cd645aa))
+* **deps:** Update eslint config ([#3264](https://github.com/grafana/plugin-tools/issues/3264)) ([8b893d6](https://github.com/grafana/plugin-tools/commit/8b893d60dbbd2ae71aead4f5435e97f7af93a028))
+
 ## [0.8.3](https://github.com/grafana/plugin-tools/compare/@grafana/react-detect@0.8.2...@grafana/react-detect@0.8.3) (2026-12-02)
 
 
