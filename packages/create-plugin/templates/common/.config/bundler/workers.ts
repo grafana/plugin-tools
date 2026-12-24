@@ -12,23 +12,24 @@ export const WORKER_LAYER = 'worker';
 type ExternalCallback = (error?: Error, result?: string) => void;
 
 // Grafana's shared modules don't exist in a worker, so everything a worker imports is bundled.
+// webpack's own `byLayer` option only takes objects, and the list also has strings, patterns and functions.
 export const externalsOutsideWorkers = (externals as unknown[]).map(
-  (external) =>
-    ({ request, contextInfo }: ExternalItemFunctionData, callback: ExternalCallback) => {
-      if (!request || contextInfo?.issuerLayer === WORKER_LAYER) {
-        return callback();
-      }
-      if (typeof external === 'function') {
-        return external({ request, contextInfo }, callback);
-      }
-      if (typeof external === 'string') {
-        return callback(undefined, external === request ? request : undefined);
-      }
-      if (external instanceof RegExp) {
-        return callback(undefined, external.test(request) ? request : undefined);
-      }
-      return callback(undefined, (external as Record<string, string>)[request]);
+  (external) => (data: ExternalItemFunctionData, callback: ExternalCallback) => {
+    const { request, contextInfo } = data;
+    if (!request || contextInfo?.issuerLayer === WORKER_LAYER) {
+      return callback();
     }
+    if (typeof external === 'function') {
+      return external(data, callback);
+    }
+    if (typeof external === 'string') {
+      return callback(undefined, external === request ? request : undefined);
+    }
+    if (external instanceof RegExp) {
+      return callback(undefined, external.test(request) ? request : undefined);
+    }
+    return callback(undefined, (external as Record<string, string>)[request]);
+  }
 );
 
 // Splits lazy chunks only. A split worker would load its other parts before workerPublicPath.ts has run.

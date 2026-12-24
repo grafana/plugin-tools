@@ -729,6 +729,49 @@ describe('rspack', () => {
     });
   });
 
+  describe('jest config', () => {
+    const JEST_CONFIG_PATH = '.config/jest.config.js';
+    const jestConfig = `module.exports = {
+  moduleNameMapper: {
+    '\\\\.(css|scss|sass)$': 'identity-obj-proxy',
+  },
+};
+`;
+
+    it('should map @grafana/plugin-worker to its mock and keep the other mappings', () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, jestConfig);
+
+      const result = addRspack(context);
+
+      expect(result.doesFileExist('.config/jest/mocks/plugin-worker.ts')).toBe(true);
+      expect(result.getFile(JEST_CONFIG_PATH)).toBe(`module.exports = {
+  moduleNameMapper: {
+    '^@grafana/plugin-worker$': '<rootDir>/.config/jest/mocks/plugin-worker.ts',
+    '\\\\.(css|scss|sass)$': 'identity-obj-proxy',
+  },
+};
+`);
+    });
+
+    it('should report the mapping when the config has no moduleNameMapper', () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, 'module.exports = {};');
+
+      const result = addRspack(context);
+
+      expect(result.getFile(JEST_CONFIG_PATH)).toBe('module.exports = {};');
+      expect(result.getMessage()?.body?.join('\n')).toContain("'^@grafana/plugin-worker$'");
+    });
+
+    it('should be idempotent', async () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, jestConfig);
+
+      await expect(async (context: Context) => addRspack(context)).toBeIdempotent(context);
+    });
+  });
+
   describe('idempotency', () => {
     const run = async (context: Context) => addRspack(context);
 
