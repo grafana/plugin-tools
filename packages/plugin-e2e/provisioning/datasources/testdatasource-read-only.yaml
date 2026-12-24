@@ -1,0 +1,14 @@
+apiVersion: 1
+
+# a provisioned data source that isn't editable, so its settings page shows "Test" instead of "Save & test"
+datasources:
+  - name: 'test-datasource-read-only'
+    uid: 'test-datasource-read-only'
+    type: 'grafana-test-datasource'
+    access: proxy
+    isDefault: false
+    orgId: 1
+    version: 1
+    editable: false
+    jsonData:
+      path: '/resources'
