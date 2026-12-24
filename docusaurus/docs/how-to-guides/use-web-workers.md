@@ -94,11 +94,11 @@ A plain `new Worker()` fails when the plugin is served from a CDN, as in Grafana
 Send a copy of the data as a buffer, and create the typed array again in the worker:
 
 ```ts
-const copy = Float64Array.from(values);
+const copy = Float64Array.from(values, (value) => value ?? NaN);
 worker.postMessage(copy.buffer, [copy.buffer]);
 ```
 
-`Float64Array.from` also accepts plain arrays, which data frames often contain. If `values` is always a typed array, `values.slice()` works too.
+`Float64Array.from` also accepts plain arrays, which data frames often contain. Missing values in a data frame are usually `null`, and a typed array would store them as `0`. The example turns them into `NaN` instead, so check for `NaN` in the worker. If `values` is always a typed array, `values.slice()` works too.
 
 The second argument transfers the buffer to the worker, which empties the original array. Without the copy, you could remove data that other parts of Grafana still use. You can skip the copy if your code created the array, doesn't use it again, and the array covers its whole buffer.
 
