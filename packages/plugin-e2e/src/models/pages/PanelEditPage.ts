@@ -10,6 +10,22 @@ import { DashboardPage } from './DashboardPage';
 import { isDataQueryUrl } from '../../utils/dataSourceRequests';
 import { PanelEditOptionsGroup } from '../components/PanelEditOptionsGroup';
 
+function mergeQueryParams(...sources: Array<URLSearchParams | undefined>): URLSearchParams {
+  const merged = new URLSearchParams();
+  for (const source of sources) {
+    if (!source) {
+      continue;
+    }
+    for (const key of new Set(source.keys())) {
+      merged.delete(key);
+      for (const value of source.getAll(key)) {
+        merged.append(key, value);
+      }
+    }
+  }
+  return merged;
+}
+
 export class PanelEditPage extends GrafanaPage {
   datasource: DataSourcePicker;
   timeRange: TimeRange;
@@ -45,15 +61,17 @@ export class PanelEditPage extends GrafanaPage {
       ? this.ctx.selectors.pages.Dashboard.url(this.args.dashboard.uid)
       : this.ctx.selectors.pages.AddDashboard.url;
 
-    // navigate prefers options.queryParams over this.pageArgs.queryParams, so start from a copy
-    // of the active params to preserve caller objects and append panel/dashboard params safely.
-    const queryParams = new URLSearchParams(
-      options?.queryParams ?? this.pageArgs.queryParams ?? this.args.dashboard?.queryParams
+    const timeRangeParams = this.args.dashboard?.timeRange
+      ? new URLSearchParams({ from: this.args.dashboard.timeRange.from, to: this.args.dashboard.timeRange.to })
+      : undefined;
+
+    // Merge from lowest to highest precedence: dashboard params -> dashboard timeRange -> page args -> call options.
+    const queryParams = mergeQueryParams(
+      this.args.dashboard?.queryParams,
+      timeRangeParams,
+      this.pageArgs.queryParams,
+      options?.queryParams
     );
-    if (this.args.dashboard?.timeRange) {
-      queryParams.set('from', this.args.dashboard.timeRange.from);
-      queryParams.set('to', this.args.dashboard.timeRange.to);
-    }
     queryParams.set('editPanel', this.args.id);
 
     await super.navigate(url, { ...options, queryParams });

@@ -75,18 +75,28 @@ describe('PanelEditPage.goto', () => {
     expect(gotoUrls).toEqual(['/d/abc?var-job=node&editPanel=1']);
   });
 
-  it('prefers the query params passed to goto over those of the page and dashboard', async () => {
+  it('merges queryParams across dashboard, page args, and caller options with caller winning on conflicts', async () => {
     const { page, gotoUrls } = createPage({
       args: {
         id: '1',
-        dashboard: { uid: 'abc', queryParams: new URLSearchParams({ 'var-job': 'dash' }) },
-        queryParams: new URLSearchParams({ 'var-job': 'node' }),
+        dashboard: {
+          uid: 'abc',
+          queryParams: new URLSearchParams([
+            ['var-env', 'prod'],
+            ['var-job', 'dash'],
+            ['var-host', 'a'],
+            ['var-host', 'b'],
+          ]),
+        },
+        queryParams: new URLSearchParams({ 'var-job': 'node', 'var-region': 'us' }),
       },
     });
 
-    await page.goto({ queryParams: new URLSearchParams({ 'var-job': 'api' }) });
+    await page.goto({ queryParams: new URLSearchParams({ 'var-job': 'api', 'var-extra': '1' }) });
 
-    expect(gotoUrls).toEqual(['/d/abc?var-job=api&editPanel=1']);
+    expect(gotoUrls).toEqual([
+      '/d/abc?var-env=prod&var-host=a&var-host=b&var-region=us&var-job=api&var-extra=1&editPanel=1',
+    ]);
   });
 
   it('reads queryParams and timeRange from dashboard args', async () => {
@@ -95,7 +105,7 @@ describe('PanelEditPage.goto', () => {
         id: '2',
         dashboard: {
           uid: 'abc',
-          queryParams: new URLSearchParams({ 'var-env': 'prod' }),
+          queryParams: new URLSearchParams({ 'var-env': 'prod', from: 'now-1d' }),
           timeRange: { from: 'now-1h', to: 'now' },
         },
       },
@@ -126,9 +136,9 @@ describe('PanelEditPage.goto', () => {
     expect(pageQueryParams.toString()).toBe('var-job=node');
     expect(dashboardQueryParams.toString()).toBe('var-env=prod');
     expect(gotoUrls).toEqual([
-      '/d/abc?var-job=api&from=now-6h&to=now&editPanel=1',
-      '/d/abc?var-job=api&from=now-6h&to=now&editPanel=1',
-      '/d/abc?var-job=node&from=now-6h&to=now&editPanel=1',
+      '/d/abc?var-env=prod&from=now-6h&to=now&var-job=api&editPanel=1',
+      '/d/abc?var-env=prod&from=now-6h&to=now&var-job=api&editPanel=1',
+      '/d/abc?var-env=prod&from=now-6h&to=now&var-job=node&editPanel=1',
     ]);
   });
 
