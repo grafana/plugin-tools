@@ -110,3 +110,86 @@ describe('DashboardPage.enterEditMode', () => {
     ]);
   });
 });
+
+describe('DashboardPage.goto', () => {
+  function createCtx() {
+    const gotoUrls: string[] = [];
+    const ctx = {
+      page: {
+        on: vi.fn(),
+        goto: vi.fn(async (url: string) => void gotoUrls.push(url)),
+      },
+      grafanaVersion: '13.4.0',
+      selectors: {
+        pages: { Dashboard: { url: (uid: string) => `/d/${uid}` }, AddDashboard: { url: '/dashboard/new' } },
+        apis: { DataSource: {} },
+      },
+    } as unknown as PluginTestCtx;
+    return { ctx, gotoUrls };
+  }
+
+  const timeRange = { from: 'now-1h', to: 'now' };
+
+  it('keeps the query params of the page when a time range is set', async () => {
+    const { ctx, gotoUrls } = createCtx();
+    const queryParams = new URLSearchParams({ 'var-job': 'node' });
+
+    await new DashboardPage(ctx, { uid: 'abc', queryParams, timeRange }).goto();
+
+    expect(gotoUrls).toEqual(['/d/abc?var-job=node&from=now-1h&to=now']);
+  });
+
+  it('prefers the query params passed to goto over those of the page', async () => {
+    const { ctx, gotoUrls } = createCtx();
+    const page = new DashboardPage(ctx, {
+      uid: 'abc',
+      queryParams: new URLSearchParams({ 'var-job': 'node' }),
+      timeRange,
+    });
+
+    await page.goto({ queryParams: new URLSearchParams({ 'var-job': 'api' }) });
+
+    expect(gotoUrls).toEqual(['/d/abc?var-job=api&from=now-1h&to=now']);
+  });
+
+  it('does not change the query params or options of the caller', async () => {
+    const { ctx, gotoUrls } = createCtx();
+    const pageQueryParams = new URLSearchParams({ 'var-job': 'node' });
+    const options = { queryParams: new URLSearchParams({ 'var-job': 'api' }) };
+    const page = new DashboardPage(ctx, { uid: 'abc', queryParams: pageQueryParams, timeRange });
+
+    await page.goto(options);
+    await page.goto(options);
+    await page.goto();
+
+    expect(pageQueryParams.toString()).toBe('var-job=node');
+    expect(options.queryParams.toString()).toBe('var-job=api');
+    expect(gotoUrls).toEqual([
+      '/d/abc?var-job=api&from=now-1h&to=now',
+      '/d/abc?var-job=api&from=now-1h&to=now',
+      '/d/abc?var-job=node&from=now-1h&to=now',
+    ]);
+  });
+
+  it('replaces a from and to already in the query params with the time range', async () => {
+    const { ctx, gotoUrls } = createCtx();
+    const page = new DashboardPage(ctx, {
+      uid: 'abc',
+      queryParams: new URLSearchParams({ from: 'now-1d', to: 'now-2h', 'var-job': 'node' }),
+      timeRange,
+    });
+
+    await page.goto();
+    await page.goto({ queryParams: new URLSearchParams({ from: 'now-1d', 'var-job': 'api' }) });
+
+    expect(gotoUrls).toEqual(['/d/abc?from=now-1h&to=now&var-job=node', '/d/abc?from=now-1h&var-job=api&to=now']);
+  });
+
+  it('adds the time range to a new dashboard without query params', async () => {
+    const { ctx, gotoUrls } = createCtx();
+
+    await new DashboardPage(ctx, { timeRange }).goto();
+
+    expect(gotoUrls).toEqual(['/dashboard/new?from=now-1h&to=now']);
+  });
+});
