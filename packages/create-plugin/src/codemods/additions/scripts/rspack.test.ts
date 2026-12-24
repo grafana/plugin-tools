@@ -267,6 +267,10 @@ describe('rspack', () => {
       expect(result.getFile('.config/bundler/constants.ts')).toBe('// rendered template stub');
       expect(result.getFile('.config/bundler/copyFiles.ts')).toBe('// rendered template stub');
       expect(result.getFile('.config/bundler/utils.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/PluginWorker.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/workerPublicPath.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/bundler/workers.ts')).toBe('// rendered template stub');
+      expect(result.getFile('.config/types/plugin-worker.d.ts')).toBe('// rendered template stub');
     });
 
     it('should add bundler files that do not already exist', () => {
@@ -332,7 +336,6 @@ describe('rspack', () => {
       const pkg = JSON.parse(context.getFile('package.json')!);
       Object.assign(pkg.devDependencies, {
         'css-loader': '^7.1.0',
-        'imports-loader': '^5.0.0',
         'style-loader': '^4.0.0',
       });
       context.updateFile('package.json', JSON.stringify(pkg, null, 2));
@@ -341,7 +344,6 @@ describe('rspack', () => {
       const updated = JSON.parse(result.getFile('package.json')!);
 
       expect(updated.devDependencies['css-loader']).toBeUndefined();
-      expect(updated.devDependencies['imports-loader']).toBeUndefined();
       expect(updated.devDependencies['style-loader']).toBeUndefined();
     });
 
@@ -724,6 +726,49 @@ describe('rspack', () => {
 
       expect(result.getFile('pnpm-lock.yaml')).toBe("lockfileVersion: '9.0'\n");
       expect(result.getFile('yarn.lock')).toBe('# yarn lockfile v1\n');
+    });
+  });
+
+  describe('jest config', () => {
+    const JEST_CONFIG_PATH = '.config/jest.config.js';
+    const jestConfig = `module.exports = {
+  moduleNameMapper: {
+    '\\\\.(css|scss|sass)$': 'identity-obj-proxy',
+  },
+};
+`;
+
+    it('should map @grafana/plugin-worker to its mock and keep the other mappings', () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, jestConfig);
+
+      const result = addRspack(context);
+
+      expect(result.doesFileExist('.config/jest/mocks/plugin-worker.ts')).toBe(true);
+      expect(result.getFile(JEST_CONFIG_PATH)).toBe(`module.exports = {
+  moduleNameMapper: {
+    '^@grafana/plugin-worker$': '<rootDir>/.config/jest/mocks/plugin-worker.ts',
+    '\\\\.(css|scss|sass)$': 'identity-obj-proxy',
+  },
+};
+`);
+    });
+
+    it('should report the mapping when the config has no moduleNameMapper', () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, 'module.exports = {};');
+
+      const result = addRspack(context);
+
+      expect(result.getFile(JEST_CONFIG_PATH)).toBe('module.exports = {};');
+      expect(result.getMessage()?.body?.join('\n')).toContain("'^@grafana/plugin-worker$'");
+    });
+
+    it('should be idempotent', async () => {
+      const context = createBaseContext();
+      context.addFile(JEST_CONFIG_PATH, jestConfig);
+
+      await expect(async (context: Context) => addRspack(context)).toBeIdempotent(context);
     });
   });
 
