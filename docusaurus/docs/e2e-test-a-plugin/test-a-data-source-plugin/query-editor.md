@@ -114,10 +114,7 @@ type QueryResponse = {
   results: Record<string, { frames?: unknown[]; error?: string }>;
 };
 
-test('data query response should contain frames for refId A', async ({
-  panelEditPage,
-  readProvisionedDataSource,
-}) => {
+test('data query response should contain frames for refId A', async ({ panelEditPage, readProvisionedDataSource }) => {
   const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
   await panelEditPage.datasource.set(ds.name);
   await panelEditPage.getQueryEditorRow('A').getByRole('textbox', { name: 'Query Text' }).fill('SELECT * FROM dataset');
@@ -148,6 +145,54 @@ test('data query response for refId B should not contain an error', async ({
   const { body } = await queryResponse;
 
   expect(body?.results.B.error).toBeUndefined();
+});
+```
+
+### Assert on the query that Grafana sends
+
+To check the query that your query editor builds, read it from the data query request. The `findDataQuery` function returns the query with a given `refId` and data source UID from the request body. It returns `undefined` when the request isn't a data query request or has no matching query. It works for requests to `/api/ds/query` and to the query service, which Grafana uses when the data source querier feature flags route a query there.
+
+```ts title="queryEditor.spec.ts"
+import { expect, findDataQuery, test } from '@grafana/plugin-e2e';
+
+test('query editor should send the query text', async ({ panelEditPage, readProvisionedDataSource }) => {
+  const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
+  await panelEditPage.datasource.set(ds.name);
+  await panelEditPage.getQueryEditorRow('A').getByRole('textbox', { name: 'Query Text' }).fill('SELECT * FROM dataset');
+
+  const queryRequest = panelEditPage.waitForQueryDataRequest(
+    (request) => findDataQuery(request, { refId: 'A', dataSourceUid: ds.uid }) !== undefined
+  );
+  await panelEditPage.refreshPanel();
+  const query = findDataQuery(await queryRequest, { refId: 'A', dataSourceUid: ds.uid });
+
+  expect(query?.queryText).toBe('SELECT * FROM dataset');
+});
+```
+
+Pass the type of your data source's query to type its fields, for example `findDataQuery<MyQuery>(request, { refId: 'A' })`.
+
+To match data query requests in your own `page.waitForResponse` or `page.route` calls, use the `isDataQueryUrl` function. It matches both query routes. For the other request helpers, refer to [Request helpers](../use-the-api.md#request-helpers).
+
+### Retry a query with a timeout
+
+The `waitForQueryDataRequest`, `waitForQueryDataResponse` and `waitForQueryDataResponseWithBody` methods wait up to the Playwright default timeout. Pass a `timeout` in milliseconds to wait for less time. A bounded wait can run inside an [`expect(...).toPass()`](https://playwright.dev/docs/test-assertions#expecttopass) block, which retries the block until it passes:
+
+```ts title="queryEditor.spec.ts"
+test('data query should eventually return frames for refId A', async ({ panelEditPage, readProvisionedDataSource }) => {
+  const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
+  await panelEditPage.datasource.set(ds.name);
+  await panelEditPage.getQueryEditorRow('A').getByRole('textbox', { name: 'Query Text' }).fill('SELECT * FROM dataset');
+
+  await expect(async () => {
+    const queryResponse = panelEditPage.waitForQueryDataResponseWithBody<QueryResponse>(
+      (_response, body) => body?.results.A !== undefined,
+      { timeout: 5_000 }
+    );
+    await panelEditPage.refreshPanel();
+    const { body } = await queryResponse;
+    expect(body?.results.A.frames?.length).toBeGreaterThan(0);
+  }).toPass({ timeout: 30_000 });
 });
 ```
 

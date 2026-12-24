@@ -93,6 +93,32 @@ test('should fail and display an error alert box when time field is missing in t
 });
 ```
 
+#### Wait for the response of a specific query
+
+By default, `annotationEditPage.runQuery()` clicks **Test** and resolves with the next data query response. The annotation editor also runs the query when the annotation changes, so that response can belong to another run of the query. To wait for the response to a specific query, pass a callback to the `waitForResponsePredicateCallback` option. The `isDataQueryUrl` and `findDataQuery` functions match the data query request and read its query:
+
+```ts title="annotations.spec.ts"
+import { expect, findDataQuery, isDataQueryUrl, test } from '@grafana/plugin-e2e';
+
+test('should run the annotation query in the editor', async ({
+  annotationEditPage,
+  page,
+  readProvisionedDataSource,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
+  await annotationEditPage.datasource.set(ds.name);
+  await page.getByRole('textbox', { name: 'Query Text' }).fill('select time, text from events');
+  const queryResponse = annotationEditPage.runQuery({
+    waitForResponsePredicateCallback: (response) =>
+      isDataQueryUrl(response.url()) &&
+      findDataQuery(response.request(), { dataSourceUid: ds.uid })?.queryText === 'select time, text from events',
+  });
+  await expect(queryResponse).toBeOK();
+});
+```
+
+The `timeout` option still sets how long `runQuery` waits for the response.
+
 ### Testing an annotation in a provisioned dashboard
 
 Sometimes you may want to open the annotation edit page for an already existing dashboard and run the annotation query to make sure everything work as expected.

@@ -1,3 +1,4 @@
+import { Response } from '@playwright/test';
 import { gte, lt } from '../../utils/version';
 import { DataSourcePicker } from '../components/DataSourcePicker';
 import { DashboardEditViewArgs, NavigateOptions, PluginTestCtx, RequestOptions } from '../../types';
@@ -36,11 +37,26 @@ export class AnnotationEditPage extends GrafanaPage {
 
   /**
    * Executes the annotation query defined in the annotation page and returns the response promise
+   *
+   * By default, this method will wait for any data query response, sent to either '/api/ds/query' or the query apiserver.
+   * The annotation editor also runs the query when the annotation changes, so the first response may belong to another
+   * run of the query. If you need to wait for a specific response, you can pass a callback to the
+   * `waitForResponsePredicateCallback` option.
+   *
+   * @example
+   * ```ts
+   * annotationEditPage.runQuery({
+   *   waitForResponsePredicateCallback: (r) =>
+   *     isDataQueryUrl(r.url()) && findDataQuery(r.request(), { dataSourceUid: ds.uid })?.queryText === 'my query',
+   * });
+   * ```
+   *
    * @param options - Optional. RequestOptions to pass to waitForResponse
    */
   async runQuery(options?: RequestOptions) {
+    const defaultPredicate = (resp: Response) => isDataQueryUrl(resp.url(), this.ctx.selectors.apis.DataSource);
     const responsePromise = this.ctx.page.waitForResponse(
-      (resp) => isDataQueryUrl(resp.url(), this.ctx.selectors.apis.DataSource),
+      options?.waitForResponsePredicateCallback ?? defaultPredicate,
       options
     );
 
