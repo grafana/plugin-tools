@@ -24,7 +24,19 @@ Replace this brief with one H2 per category that has real failures, in this orde
 
 Add an H2 for another part of the app with real failures, named after that part.
 
-Open each H2 with one sentence on when its errors occur. Add an H3 per symptom, named after the error message in quotes, such as `### "Failed to load services"`, then **Symptoms:** and a **Possible causes and solutions:** table, or a numbered **Solutions:** list for a single cause.
+Open each H2 with one sentence on when its errors occur. Add one H3 per error message, named after the message in quotes as the source writes it, such as `### "Failed to load services"`.
+{{#if hasBackend}}
+Take the messages from these places:
+
+- The `message` from the health check API (`GET /api/plugins/{{pluginId}}/health`, from `CheckHealth` in the backend).
+- The error body of resource calls under `/api/plugins/{{pluginId}}/resources/`.
+- The error and empty-state messages the app pages render themselves.
+
+{{else}}
+Use the error and empty-state messages the app pages render themselves.
+
+{{/if}}
+Replace each changing part with `...`, such as `### "Failed to load ..."`. Under **Symptoms:**, say when the UI wraps or changes the message. Then add a **Possible causes and solutions:** table, or a numbered **Solutions:** list for a single cause. For a real failure with no message, such as a slow page, name the H3 after what users see, without quotes.
 -->
 
 ## Get more detail about an error
