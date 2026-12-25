@@ -2,7 +2,7 @@ import { gte, lt } from '../../utils/version';
 import { AlertRuleArgs, NavigateOptions, PluginTestCtx, RequestOptions } from '../../types';
 import { GrafanaPage } from './GrafanaPage';
 import { AlertRuleQuery } from '../components/AlertRuleQuery';
-import { expect, Locator } from '@playwright/test';
+import { expect, Locator, Response } from '@playwright/test';
 const QUERY_AND_EXPRESSION_STEP_ID = '2';
 // Alert pages render slowly on busy CI runners; give the rendering 15s headroom
 // before falling back to default 5s expect timeouts for downstream interactions.
@@ -155,6 +155,9 @@ export class AlertRuleEditPage extends GrafanaPage {
    * Note that this method intercepts the response of the alerting evaluation endpoint and returns the status code of the first failed query.
    * This means that any mocks defined with page.route in your tests will be overriden.
    *
+   * By default, this method will wait for any response from the alerting evaluation endpoint.
+   * If you need to wait for a specific response, you can pass a callback to the `waitForResponsePredicateCallback` option.
+   *
    * Only supported for Grafana version 9.5.0 ad later.
    */
   async evaluate(options?: RequestOptions) {
@@ -181,8 +184,9 @@ export class AlertRuleEditPage extends GrafanaPage {
         });
       });
     }
+    const defaultPredicate = (resp: Response) => resp.url().includes(this.ctx.selectors.apis.Alerting.eval);
     const responsePromise = this.ctx.page.waitForResponse(
-      (resp) => resp.url().includes(this.ctx.selectors.apis.Alerting.eval),
+      options?.waitForResponsePredicateCallback ?? defaultPredicate,
       options
     );
 

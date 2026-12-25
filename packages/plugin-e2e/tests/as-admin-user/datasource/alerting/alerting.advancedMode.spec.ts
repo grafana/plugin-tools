@@ -1,3 +1,4 @@
+import type { Response } from '@playwright/test';
 import * as semver from 'semver';
 import { test, expect } from '../../../../src';
 
@@ -52,6 +53,34 @@ test.describe('Test new alert rules', () => {
     await queryA.datasource.set(ds.name);
     await page.getByRole('textbox', { name: 'Query Text' }).fill('error');
     await expect(alertRuleEditPage.evaluate()).not.toBeOK();
+  });
+
+  test('should resolve with the response accepted by the predicate', async ({
+    grafanaVersion,
+    page,
+    alertRuleEditPage,
+    readProvisionedDataSource,
+    selectors,
+  }) => {
+    test.skip(semver.lt(grafanaVersion, '9.5.0'), skipMsg);
+    const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+    const queryA = await alertRuleEditPage.getQueryRow('A');
+    await queryA.datasource.set(ds.name);
+    await page.getByRole('textbox', { name: 'Query Text' }).fill('some query');
+
+    let acceptedResponse: Response | undefined;
+    const response = await alertRuleEditPage.evaluate({
+      waitForResponsePredicateCallback: (resp) => {
+        if (!resp.url().includes(selectors.apis.Alerting.eval)) {
+          return false;
+        }
+        acceptedResponse = resp;
+        return true;
+      },
+    });
+
+    expect(acceptedResponse).toBeDefined();
+    expect(response).toBe(acceptedResponse);
   });
 
   test('should be possible to add multiple rows', async ({
