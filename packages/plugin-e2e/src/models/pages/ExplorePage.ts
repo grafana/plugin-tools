@@ -1,5 +1,5 @@
 import { lt } from '../../utils/version';
-import { Locator } from '@playwright/test';
+import { Locator, Response } from '@playwright/test';
 import { GrafanaPageArgs, NavigateOptions, PluginTestCtx, RequestOptions } from '../../types';
 import { DataSourcePicker } from '../components/DataSourcePicker';
 import { GrafanaPage } from './GrafanaPage';
@@ -66,11 +66,15 @@ export class ExplorePage extends GrafanaPage {
 
   /**
    * Clicks the "Run Query" button in the refresh picker to run the query. Returns the response promise for the data query
+   *
+   * By default, this method will wait for any data query response, sent to either '/api/ds/query' or the query apiserver.
+   * If you need to wait for a specific response, you can pass a callback to the `waitForResponsePredicateCallback` option.
    */
   async runQuery(options?: RequestOptions) {
     const components = this.ctx.selectors.components;
+    const defaultPredicate = (resp: Response) => isDataQueryUrl(resp.url(), this.ctx.selectors.apis.DataSource);
     const responsePromise = this.ctx.page.waitForResponse(
-      (resp) => isDataQueryUrl(resp.url(), this.ctx.selectors.apis.DataSource),
+      options?.waitForResponsePredicateCallback ?? defaultPredicate,
       options
     );
     try {
