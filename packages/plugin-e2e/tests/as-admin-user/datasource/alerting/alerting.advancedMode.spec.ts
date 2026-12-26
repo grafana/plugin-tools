@@ -83,6 +83,34 @@ test.describe('Test new alert rules', () => {
     expect(response).toBe(acceptedResponse);
   });
 
+  test('should not resolve with a response rejected by the predicate', async ({
+    grafanaVersion,
+    page,
+    alertRuleEditPage,
+    readProvisionedDataSource,
+    selectors,
+  }) => {
+    test.skip(semver.lt(grafanaVersion, '9.5.0'), skipMsg);
+    const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+    const queryA = await alertRuleEditPage.getQueryRow('A');
+    await queryA.datasource.set(ds.name);
+    await page.getByRole('textbox', { name: 'Query Text' }).fill('some query');
+
+    let rejectedEvalResponses = 0;
+    await expect(
+      alertRuleEditPage.evaluate({
+        waitForResponsePredicateCallback: (resp) => {
+          if (resp.url().includes(selectors.apis.Alerting.eval)) {
+            rejectedEvalResponses++;
+          }
+          return false;
+        },
+        timeout: 5000,
+      })
+    ).rejects.toThrow('Timeout 5000ms exceeded');
+    expect(rejectedEvalResponses).toBeGreaterThan(0);
+  });
+
   test('should be possible to add multiple rows', async ({
     grafanaVersion,
     alertRuleEditPage,
