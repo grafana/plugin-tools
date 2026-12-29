@@ -16,28 +16,43 @@ keywords:
 
 A system transformation is a read-only [data transformation](https://grafana.com/docs/grafana/latest/panels-visualizations/query-transform-data/transform-data) that your panel plugin registers. Grafana applies it to the query result before your panel renders.
 
-Use system transformations when your panel needs data in a specific shape. For example, a logs table can turn a JSON `labels` field into one field per label. Users can then apply field overrides and their own transformations to those new fields, which isn't possible if you reshape the data inside your panel component.
+Use system transformations when your panel needs data in a specific shape. For example, a logs table can turn a JSON `labels` field into one field per label. Users can then apply field overrides and their own transformations to the new fields. This is not possible if you reshape the data inside your panel component.
 
 :::warning
 
-System transformations are experimental and the API can change. They require Grafana 13.3 or later with the `grafana.panelPluginTransformations` feature toggle enabled. The toggle is off by default.
+System transformations are experimental, and the API can change. They require Grafana 13.3 or later and the `grafana.panelPluginTransformations` feature toggle. The toggle is off by default.
 
 :::
 
 ## Before you begin
 
-- You have a panel plugin with a `module.ts` entry point.
-- Your plugin builds against `@grafana/data` 13.3 or later, so that TypeScript knows the API.
-- The feature toggle is enabled in your development Grafana instance:
+You need a panel plugin with a `module.ts` file. The plugin must build against `@grafana/data` 13.3 or later, so that TypeScript knows the API.
 
-  ```ini title="grafana.ini"
-  [feature_toggles]
-  grafana.panelPluginTransformations = true
-  ```
+If you created your plugin with `create-plugin`, prepare the Docker development environment:
+
+1. Enable the feature toggle in the `docker-compose.yaml` file of your plugin:
+
+   ```yaml title="docker-compose.yaml"
+   services:
+     grafana:
+       extends:
+         file: .config/docker-compose-base.yaml
+         service: grafana
+       environment:
+         GF_FEATURE_TOGGLES_ENABLE: grafana.panelPluginTransformations
+   ```
+
+2. Set `GRAFANA_VERSION` to 13.3.0 or later when you start the server:
+
+   ```shell npm2yarn
+   GRAFANA_VERSION=13.3.0 npm run server
+   ```
+
+If the Grafana version is earlier than 13.3, the examples in this guide do nothing and show no error.
 
 ## Register a transformation
 
-Call `setSystemTransformations` on your `PanelPlugin` instance. Pass a supplier function that returns a list of transformations:
+Call `setSystemTransformations` on your `PanelPlugin` instance. Pass a supplier, which is a function that returns a list of transformations:
 
 ```ts title="src/module.ts"
 import { DataTransformerID, PanelPlugin } from '@grafana/data';
@@ -50,13 +65,13 @@ plugin.setSystemTransformations?.(() => [
 ]);
 ```
 
-Each entry has the same `id` and `options` as a transformation in the dashboard JSON. To find the options that you need, configure the transformation in the panel editor and then inspect the panel JSON.
+Each entry has the same `id` and `options` as a transformation in the dashboard JSON. To find the `options` that you need, configure the transformation in the panel editor. Then inspect the panel JSON.
 
-Grafana doesn't save system transformations to the dashboard.
+Grafana does not save system transformations to the dashboard.
 
 :::warning
 
-Call `setSystemTransformations?.()` in its own statement, as the example shows. Don't add it to the chain that you export. To find out why, refer to [Support older Grafana versions](#support-older-grafana-versions).
+Call `setSystemTransformations?.()` in its own statement, as the example shows. If you add it to the chain that you export, the panel does not load on Grafana versions before 13.3. For an explanation, refer to [Conditionally call plugin builder methods](../runtime-checks#example-conditionally-call-plugin-builder-methods).
 
 :::
 
@@ -86,7 +101,7 @@ If you return an array, Grafana treats it as `prepend`.
 
 ## Return transformations based on the data
 
-The supplier receives the query result, before any transformations. Use it to return transformations only when the data needs them:
+The supplier receives the query result before any transformations run. Use it to return transformations only when the data needs them:
 
 ```ts title="src/module.ts"
 plugin.setSystemTransformations?.(({ series }) => {
@@ -96,17 +111,25 @@ plugin.setSystemTransformations?.(({ series }) => {
 });
 ```
 
-Grafana calls the supplier when the panel gets new data, and can call it again for the same data, for example when a user edits a transformation. Follow these rules:
+Grafana calls the supplier when the panel gets new data. It can also call the supplier again for the same data, for example when a user edits a transformation. Follow these rules:
 
-- **Keep it fast and free of side effects.** It runs as part of the panel's data pipeline.
-- **Use only the `series` argument to decide what to return.** Grafana doesn't call the supplier again when a panel option changes.
-- **Don't rely on it for empty results.** Grafana doesn't call the supplier when the query returns no frames.
+- Keep the supplier fast and free of side effects. It runs as part of the data pipeline of the panel.
+- Use only the `series` argument to decide what to return. Grafana does not call the supplier again when a panel option changes.
+- Do not rely on the supplier for empty results. Grafana does not call it when the query returns no frames.
 
-If the supplier throws an error, Grafana logs it to the browser console and applies no system transformations.
+If the supplier throws an error, Grafana logs the error to the browser console and applies no system transformations.
 
 ## Write a custom transformation
 
-If no built-in transformation does what you need, return a function instead of a configuration object:
+If no built-in transformation does what you need, return a function instead of a configuration object.
+
+The example uses `rxjs`, which new panel plugins do not list as a dependency. Add it to your plugin:
+
+```shell npm2yarn
+npm install rxjs@7.8.2
+```
+
+Then write the function and return it from the supplier:
 
 ```ts title="src/module.ts"
 import { map } from 'rxjs';
@@ -118,42 +141,27 @@ const dropEmptyFrames: CustomTransformOperator = () => (source) =>
 plugin.setSystemTransformations?.(() => [dropEmptyFrames]);
 ```
 
-Define the function outside the supplier, as the example shows. If the supplier creates a new function on each call, Grafana can't tell that the transformation is the same one. The transformation editors then flicker each time that the data refreshes.
+Return new frames. Do not change the input frames. Grafana can run the function again on the same data, and each run repeats the change. For example, a function that adds a field to an input frame adds a duplicate field on each run.
 
 ## Limitations
 
-- **Dashboards only.** Explore, alert rule previews, and visualization suggestions show your panel with untransformed data.
-- **Series only.** Grafana ignores system transformations with a `topic` other than `series`, such as annotations.
-- **No variables in options.** Grafana doesn't replace dashboard variables such as `$region` in the options of a system transformation. A few transformations, such as **Format time**, replace variables in their own options.
-- **Read-only.** Users can't edit, reorder, or remove system transformations. Grafana versions later than 13.4 show them as locked cards in the **Transformations** section of the query editor. In earlier versions, users can't see them.
+- System transformations run only in dashboards. Explore, alert rule previews, and visualization suggestions show your panel with untransformed data.
+- System transformations apply only to series. Grafana ignores a system transformation with a different `topic`, such as annotations.
+- Grafana does not replace dashboard variables, such as `$region`, in the `options` of a system transformation. A few transformations, such as **Format time**, replace variables in their own `options`.
+- Users cannot edit, reorder, or remove system transformations.
+- In Grafana 13.3 and 13.4, transformation editors do not list the fields that system transformations add.
 
 :::note
 
-Your panel can always receive untransformed data: outside dashboards, on older Grafana versions, or when the feature toggle is off. [Validate the data](./work-with-transformations#validate-data-before-using-it) in your panel component, and show a helpful message or a fallback when the fields that you need are missing.
+Your panel can always receive untransformed data: outside dashboards, on older Grafana versions, or when the feature toggle is off. [Validate the data](./work-with-transformations#validate-data-before-using-it) in your panel component. If the fields that you need are missing, show a helpful message or a fallback.
 
 :::
 
 ## Support older Grafana versions
 
-Grafana provides the `PanelPlugin` class at runtime, and `setSystemTransformations` doesn't exist before Grafana 13.3. If your plugin supports older versions, check that the method exists before you call it.
+Grafana provides the `PanelPlugin` class at runtime, and `setSystemTransformations` does not exist before Grafana 13.3. If your plugin supports older versions, make sure that the method exists before you call it. For the correct pattern, refer to [Conditionally call plugin builder methods](../runtime-checks#example-conditionally-call-plugin-builder-methods).
 
-Don't use optional chaining inside the exported chain:
-
-```ts title="src/module.ts"
-// Incorrect: on Grafana versions before 13.3, `plugin` is undefined and the panel doesn't load.
-export const plugin = new PanelPlugin(MyPanel).setSystemTransformations?.(() => [/* ... */]);
-```
-
-Call the method in its own statement instead:
-
-```ts title="src/module.ts"
-// Correct: on Grafana versions before 13.3, the call is skipped and `plugin` is still valid.
-export const plugin = new PanelPlugin(MyPanel);
-
-plugin.setSystemTransformations?.(() => [/* ... */]);
-```
-
-If your panel can't work without system transformations, set the minimum Grafana version in `plugin.json`:
+If your panel cannot work without system transformations, set the minimum Grafana version in `plugin.json`:
 
 ```json title="src/plugin.json"
 {
@@ -163,13 +171,12 @@ If your panel can't work without system transformations, set the minimum Grafana
 }
 ```
 
-This doesn't guarantee that the transformations run, because the feature toggle can still be off.
-
-For more patterns, refer to [Manage backwards compatibility with runtime checks](../runtime-checks).
+This does not guarantee that the transformations run, because the feature toggle can still be off.
 
 ## Test your transformations
 
 1. Enable the feature toggle and add your panel to a dashboard.
-2. Open the panel menu and click **Inspect > Data**. Expand **Data options** and turn on **Apply panel transformations**. Check that the data has the shape that you expect.
-3. Turn the feature toggle off and reload the dashboard. Check that your panel still renders or shows a helpful message.
-4. If you support Grafana versions before 13.3, load the plugin in one of them and check that the panel still loads.
+2. Open the panel menu and click **Inspect > Data**.
+3. Expand **Data options** and turn on **Apply panel transformations**. Make sure that the data has the shape that you expect.
+4. Turn off the feature toggle, restart Grafana, and reload the dashboard. Make sure that your panel still renders or shows a helpful message.
+5. If you support Grafana versions before 13.3, load the plugin in one of them. Make sure that the panel still loads.
