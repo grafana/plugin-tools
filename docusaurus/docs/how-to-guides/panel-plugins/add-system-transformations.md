@@ -20,7 +20,9 @@ Use system transformations when your panel needs data in a specific shape. For e
 
 :::warning
 
-System transformations are experimental, and the API can change. They require Grafana 13.3 or later and the `grafana.panelPluginTransformations` feature toggle. The toggle is off by default.
+System transformations are in [public preview](https://grafana.com/docs/release-life-cycle/) in Grafana 14.0 and later, and the API can change. In Grafana 13.3 and 13.4, they are experimental.
+
+In all of these versions, you must enable the `grafana.panelPluginTransformations` feature toggle. The toggle is off by default.
 
 :::
 
@@ -119,6 +121,18 @@ Grafana calls the supplier when the panel gets new data. It can also call the su
 
 If the supplier throws an error, Grafana logs the error to the browser console and applies no system transformations.
 
+### Handle data that is already transformed
+
+A panel can use the **-- Dashboard --** data source to read the transformed data of another panel. If both panels use your plugin, the second panel receives data that your system transformations already changed. A second run on this data can add duplicate fields.
+
+If your transformation adds fields, make sure that the supplier returns an empty list when the data already has those fields.
+
+## What users see in the panel editor
+
+In Grafana 14.0 and later, the query editor shows each system transformation as a locked card in the **Transformations** section. The `prepend` cards are above the transformations of the user, and the `append` cards are below them. Each card shows the name of its transformation. For a [custom transformation](#write-a-custom-transformation), it shows **Custom transformation (code defined)**.
+
+Users cannot edit, reorder, or remove these cards.
+
 ## Write a custom transformation
 
 If no built-in transformation does what you need, return a function instead of a configuration object.
@@ -145,11 +159,10 @@ Return new frames. Do not change the input frames. Grafana can run the function 
 
 ## Limitations
 
-- System transformations run only in dashboards. Explore, alert rule previews, and visualization suggestions show your panel with untransformed data.
+- System transformations run only in dashboards, including in library panels and repeated panels. Explore, alert rule previews, and visualization suggestions show your panel with untransformed data.
 - System transformations apply only to series. Grafana ignores a system transformation with a different `topic`, such as annotations.
 - Grafana does not replace dashboard variables, such as `$region`, in the `options` of a system transformation. A few transformations, such as **Format time**, replace variables in their own `options`.
-- Users cannot edit, reorder, or remove system transformations.
-- In Grafana 13.3 and 13.4, transformation editors do not list the fields that system transformations add.
+- In Grafana 13.3 and 13.4, the panel editor does not show system transformations, and transformation editors do not list the fields that they add.
 
 :::note
 
