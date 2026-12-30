@@ -2,6 +2,12 @@ import { test, expect } from '../../../src';
 import { resolveGrafanaSelector } from '../../../src/models/utils';
 
 test.describe('scanForA11yViolations', () => {
+  test('checks WCAG 2.2 AA target size by default', async ({ page, scanForA11yViolations }) => {
+    await page.setContent('<button style="width: 48px; height: 48px">Save</button>');
+    const report = await scanForA11yViolations();
+    expect(report.passes.map((rule) => rule.id)).toContain('target-size');
+  });
+
   test('runs a11y audit against a basic page', async ({
     selectors,
     gotoDashboardPage,
