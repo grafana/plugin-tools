@@ -33,6 +33,23 @@ function getDataFrame(data: DataFrameDTO) {
 }
 ```
 
+## Example: Conditionally call plugin builder methods
+
+New Grafana versions can add methods to classes such as `PanelPlugin`. For example, Grafana 13.3.0 introduced `setSystemTransformations`. If you call a method that doesn't exist, the plugin fails to load.
+
+These methods are usually chained, but don't use optional chaining inside the chain. When the method doesn't exist, the whole expression becomes `undefined`, and so does your exported plugin. Call the method in its own statement instead:
+
+```ts
+import { PanelPlugin } from '@grafana/data';
+
+export const plugin = new PanelPlugin(MyPanel);
+
+// skipped on versions where the method doesn't exist
+plugin.setSystemTransformations?.(() => [{ id: 'extractFields', options: { source: 'labels', format: 'json' } }]);
+```
+
+For more information about this method, refer to [Add system transformations to panel plugins](./panel-plugins/add-system-transformations).
+
 ## Example: Conditionally use React hooks
 
 In Grafana 11.1.0, the synchronous `getPluginLinkExtensions` function was deprecated and replaced by the reactive `usePluginLinks` hook. The following example demonstrates how to dynamically switch between the two APIs based on their availability.

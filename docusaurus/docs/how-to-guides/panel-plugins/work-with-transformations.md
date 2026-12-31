@@ -183,4 +183,8 @@ Use the **Table view** toggle in the panel editor to inspect exactly what data y
 
 ## Can my plugin add custom transformations?
 
-No. The transformations available in the **Transformations** tab are built into Grafana core, and there is currently no plugin API for registering new ones. If your panel needs custom data processing, implement it inside your panel component — ideally controlled through panel options so users can configure it, and memoized with [`structureRev`](#detect-structure-changes-with-structurerev) if it's expensive.
+No. The transformations available in the **Transformations** tab are built into Grafana core, and there is currently no plugin API for registering new ones.
+
+If your panel needs data in a specific shape, you can register read-only transformations that Grafana applies automatically. This feature is in [public preview](https://grafana.com/docs/release-life-cycle/). Refer to [Add system transformations to panel plugins](./add-system-transformations).
+
+For other custom data processing, implement it inside your panel component — ideally controlled through panel options so users can configure it, and memoized with [`structureRev`](#detect-structure-changes-with-structurerev) if it's expensive.

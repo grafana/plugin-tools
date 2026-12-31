@@ -157,6 +157,7 @@ const sidebars: SidebarsConfig = {
         'how-to-guides/panel-plugins/read-data-from-a-data-source',
         'how-to-guides/panel-plugins/subscribe-events',
         'how-to-guides/panel-plugins/work-with-transformations',
+        'how-to-guides/panel-plugins/add-system-transformations',
         'how-to-guides/panel-plugins/add-suggestions-support',
       ],
     },
