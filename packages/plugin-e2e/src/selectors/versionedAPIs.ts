@@ -50,6 +50,16 @@ export const versionedAPIs = {
     delete: {
       [MIN_GRAFANA_VERSION]: (uid: string) => `/api/dashboards/uid/${uid}`,
     },
+    save: {
+      [MIN_GRAFANA_VERSION]: '/api/dashboards/db',
+    },
+    // the dashboard apiserver creates a new dashboard on the collection and updates an existing one on its own path
+    appPlatformDashboardsPattern: {
+      [MIN_GRAFANA_VERSION]: '**/apis/dashboard.grafana.app/*/namespaces/*/dashboards',
+    },
+    appPlatformDashboardPattern: {
+      [MIN_GRAFANA_VERSION]: (uid: string) => `**/apis/dashboard.grafana.app/*/namespaces/*/dashboards/${uid}`,
+    },
   },
   Plugin: {
     settings: {

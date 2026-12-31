@@ -119,3 +119,30 @@ Grafana normalizes colors to lowercase hexadecimal values, so always pass a lowe
 :::
 
 To see the full list of matchers, refer to the Github [repository](https://github.com/grafana/plugin-tools/tree/main/packages/plugin-e2e/src/matchers).
+
+## Request helpers
+
+Depending on its version and feature flags, Grafana sends the same request to different routes. For example, a data query goes to `/api/ds/query`, or to the query service at `/apis/<group>/<version>/namespaces/<namespace>/query` when the data source querier feature flags route it there. The page models handle this for you. When your test waits for or mocks a request itself, use the request helpers instead of writing your own regular expressions:
+
+| Function                                  | Returns                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `isDataQueryUrl(url)`                     | `true` for a data query, on `/api/ds/query` or the query service                                             |
+| `isAppPlatformQueryUrl(url)`              | `true` for a data query on the query service                                                                 |
+| `isHealthCheckUrl(url, dataSourceUid)`    | `true` for the health check of the data source, on the legacy API or the data source API server              |
+| `isDataSourceSaveUrl(url, dataSourceUid)` | `true` for the route that saves the data source, on the legacy API or the data source API server             |
+| `isDashboardSaveUrl(url, dashboardUid?)`  | `true` for the route that saves a dashboard: `/api/dashboards/db`, or the dashboard API server in Grafana 13 |
+| `findDataQuery(request, options?)`        | The query with the given `refId` and `dataSourceUid` in a data query request, or `undefined`                 |
+
+The URL functions accept a string or a `URL`, so you can pass them `request.url()`, `response.url()` or the URL that `page.route` receives. They only check the URL. Grafana also reads data sources and dashboards from the routes that save them, so check `request.method()` when your test can see both. For example, to wait for the save of a dashboard:
+
+```ts
+import { isDashboardSaveUrl } from '@grafana/plugin-e2e';
+
+const saveResponse = page.waitForResponse(
+  (response) => isDashboardSaveUrl(response.url(), dashboard.uid) && response.request().method() !== 'GET'
+);
+```
+
+Without a dashboard UID, `isDashboardSaveUrl` matches the save of any dashboard, including a new one. The legacy API sends the dashboard UID in the request body, so `/api/dashboards/db` matches with or without a UID.
+
+For examples of `findDataQuery`, refer to [Test data queries](./test-a-data-source-plugin/query-editor.md#assert-on-the-query-that-grafana-sends).

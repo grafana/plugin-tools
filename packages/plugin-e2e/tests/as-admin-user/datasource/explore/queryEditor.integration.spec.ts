@@ -57,6 +57,45 @@ test('waitForQueryDataResponseWithBody filters by the parsed body', async ({
   expect(body?.results?.A).toBeDefined();
 });
 
+test('query data waits reject when nothing matches before the timeout', async ({ explorePage }) => {
+  const neverMatches = () => false;
+
+  await expect(explorePage.waitForQueryDataRequest(neverMatches, { timeout: 500 })).rejects.toThrow(
+    'Timeout 500ms exceeded'
+  );
+  await expect(explorePage.waitForQueryDataResponse(neverMatches, { timeout: 500 })).rejects.toThrow(
+    'Timeout 500ms exceeded'
+  );
+  await expect(explorePage.waitForQueryDataResponseWithBody(neverMatches, { timeout: 500 })).rejects.toThrow(
+    'Timeout 500ms exceeded'
+  );
+});
+
+test('waitForQueryDataResponseWithBody with a timeout can be retried in toPass', async ({
+  explorePage,
+  readProvisionedDataSource,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  await explorePage.datasource.set(ds.name);
+  const editorRow = await explorePage.getQueryEditorRow('A');
+  await editorRow.getByRole('textbox', { name: 'Query Text' }).fill('query');
+
+  // the first attempt filters out every response, so it only passes if its wait times out and toPass retries
+  let attempts = 0;
+  await expect(async () => {
+    attempts++;
+    const responseWithBody = explorePage.waitForQueryDataResponseWithBody<{ results?: Record<string, unknown> }>(
+      (_response, body) => attempts > 1 && body?.results?.A !== undefined,
+      { timeout: 2_000 }
+    );
+    await explorePage.runQuery();
+    const { body } = await responseWithBody;
+    expect(body?.results?.A).toBeDefined();
+  }).toPass({ intervals: [100], timeout: 20_000 });
+
+  expect(attempts).toBe(2);
+});
+
 test('explore page should display table and time series panel only for certain query', async ({
   explorePage,
   grafanaVersion,
