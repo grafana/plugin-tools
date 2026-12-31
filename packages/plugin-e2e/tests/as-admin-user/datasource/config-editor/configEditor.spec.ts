@@ -47,3 +47,52 @@ test('should call a custom health endpoint when healthCheckPath is provided', as
   await expect(configPage.saveAndTest({ path: healthCheckPath })).toBeOK();
   await expect(configPage).toHaveAlert('success', { hasNotText: 'Datasource updated' });
 });
+
+test('should test a provisioned data source that is not editable', async ({
+  gotoDataSourceConfigPage,
+  readProvisionedDataSource,
+  page,
+  selectors,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource-read-only.yaml' });
+  const configPage = await gotoDataSourceConfigPage(ds.uid);
+  // the page can't save this data source, so it shows "Test" instead of "Save & test"
+  await expect(page.getByRole('button', { name: 'Test', exact: true })).toBeVisible();
+  await expect(configPage.getByGrafanaSelector(selectors.pages.DataSource.saveAndTest)).toBeHidden();
+  const saveRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PUT') {
+      saveRequests.push(request.url());
+    }
+  });
+
+  await expect(configPage.saveAndTest()).toBeOK();
+  await expect(configPage).toHaveAlert('success');
+  expect(saveRequests).toEqual([]);
+});
+
+test('should test the stored settings without saving them when skipSave is set', async ({
+  createDataSourceConfigPage,
+  readProvisionedDataSource,
+  grafanaAPIClient,
+  page,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  const configPage = await createDataSourceConfigPage({ type: ds.type });
+  const getStoredPath = async () => {
+    const { jsonData } = await grafanaAPIClient.getDataSourceSettingsByUID(configPage.datasource.uid);
+    return (jsonData as { path?: string }).path;
+  };
+  // the new data source has no stored path, so its health check only passes once the path in the form is saved
+  await page.getByLabel('Path').fill('example.com');
+
+  // the save is answered with the stored settings, and the health check reaches the backend and tests them
+  await expect(configPage.saveAndTest({ skipSave: true })).not.toBeOK();
+  await expect(configPage).toHaveAlert('error', { hasText: 'API key is missing' });
+  expect(await getStoredPath()).toBeFalsy();
+
+  // the next "Save & test" saves again. The test plugin's input keeps the value it showed, so it gets a new one
+  await page.getByLabel('Path').fill('example.org');
+  await expect(configPage.saveAndTest()).toBeOK();
+  expect(await getStoredPath()).toBe('example.org');
+});

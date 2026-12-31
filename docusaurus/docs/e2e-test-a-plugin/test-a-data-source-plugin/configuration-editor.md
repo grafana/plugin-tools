@@ -127,3 +127,20 @@ test('provisioned data source with valid credentials should return a 200 status 
   await expect(configPage.saveAndTest()).toBeOK();
 });
 ```
+
+A provisioned data source isn't editable unless its provisioning file sets `editable: true`. For a data source that isn't editable, the configuration page shows a **Test** button instead of **Save & test**. In that case, `saveAndTest` clicks **Test** and waits only for the health check response.
+
+#### Test without saving
+
+**Save & test** saves the data source before it runs the health check. If other tests or users depend on the data source, pass `skipSave: true`. Grafana still sends the save request, but `saveAndTest` answers it with the stored settings, so the data source doesn't change. The health check still reaches the backend and tests the stored settings, not the values in the form.
+
+```ts title="configurationEditor.spec.ts"
+test('shared data source should pass the health check', async ({
+  readProvisionedDataSource,
+  gotoDataSourceConfigPage,
+}) => {
+  const datasource = await readProvisionedDataSource({ fileName: 'datasources.yml' });
+  const configPage = await gotoDataSourceConfigPage(datasource.uid);
+  await expect(configPage.saveAndTest({ skipSave: true })).toBeOK();
+});
+```

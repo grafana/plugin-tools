@@ -776,6 +776,18 @@ export type TriggerRequestOptions = {
    * The path to the endpoint to trigger
    */
   path?: string;
+
+  /**
+   * Set to true to test the data source without changing its stored settings. Defaults to false.
+   *
+   * "Save & test" saves the data source before it runs the health check. With this option, Grafana still sends the
+   * save request, but it's answered with the stored settings, so nothing is written. The health check then reaches
+   * the backend and tests the stored settings, not the values in the form. Use it to test a shared or provisioned data
+   * source that other tests or users depend on.
+   *
+   * Has no effect when the page shows "Test" instead of "Save & test", because then Grafana doesn't save.
+   */
+  skipSave?: boolean;
 };
 
 export interface ContainTextOptions {

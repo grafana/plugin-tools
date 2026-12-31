@@ -59,6 +59,13 @@ export const versionedConstants = {
       [MIN_GRAFANA_VERSION]: 'Remove',
     },
   },
+  DataSource: {
+    // the data source settings page shows this button instead of "Save & test" when the user can't save the data
+    // source, for example a provisioned data source that isn't editable. It has no e2e selector, so it's found by name
+    testButton: {
+      [MIN_GRAFANA_VERSION]: 'Test',
+    },
+  },
 } satisfies VersionedSelectorGroup;
 
 export type VersionedConstants = typeof versionedConstants;

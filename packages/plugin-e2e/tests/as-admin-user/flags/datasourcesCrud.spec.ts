@@ -25,4 +25,29 @@ test.describe('datasources.config.ui.useNewDatasourceCRUDAPIs on', () => {
     await expect(configPage.saveAndTest()).toBeOK();
     await expect(configPage).toHaveAlert('success');
   });
+
+  test('saveAndTest with skipSave answers the save with the stored settings', async ({
+    createDataSourceConfigPage,
+    grafanaAPIClient,
+    request,
+    page,
+  }) => {
+    // the apiserver only serves groups for core data sources, so this uses Prometheus, whose health check runs in the
+    // backend
+    const type = 'prometheus';
+    const group = await request.get(`/apis/${type}.datasource.grafana.app/v0alpha1`);
+    test.skip(!group.ok(), 'the backend does not serve the datasource apiserver');
+
+    const configPage = await createDataSourceConfigPage({ type });
+    const getStoredVersion = async () =>
+      (await grafanaAPIClient.getDataSourceSettingsByUID(configPage.datasource.uid)).version;
+    const storedVersion = await getStoredVersion();
+    const saveResponse = page.waitForResponse((response) => response.request().method() === 'PUT');
+
+    // the data source has no URL, so the health check, which still reaches the backend, fails
+    await expect(configPage.saveAndTest({ skipSave: true })).not.toBeOK();
+    expect(new URL((await saveResponse).url()).pathname).toContain(`/apis/${type}.datasource.grafana.app/`);
+    // every save bumps the stored version, so an unchanged version shows that nothing was written
+    expect(await getStoredVersion()).toBe(storedVersion);
+  });
 });
