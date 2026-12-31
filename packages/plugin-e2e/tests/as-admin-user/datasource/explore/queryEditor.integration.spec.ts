@@ -1,3 +1,4 @@
+import type { Response } from '@playwright/test';
 import { lt } from 'semver';
 import { expect, test } from '../../../../src';
 
@@ -20,6 +21,44 @@ test('should return an error and display panel error when query is invalid', asy
   const editorRow = await explorePage.getQueryEditorRow('A');
   await editorRow.getByRole('textbox', { name: 'Query Text' }).fill('error');
   await expect(explorePage.runQuery()).not.toBeOK();
+});
+
+test('runQuery resolves with the response accepted by the predicate', async ({
+  explorePage,
+  readProvisionedDataSource,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  await explorePage.datasource.set(ds.name);
+  const editorRow = await explorePage.getQueryEditorRow('A');
+  await editorRow.getByRole('textbox', { name: 'Query Text' }).fill('query');
+
+  let acceptedResponse: Response | undefined;
+  const response = await explorePage.runQuery({
+    waitForResponsePredicateCallback: (resp) => {
+      if (!resp.request().postData()?.includes('"queryText":"query"')) {
+        return false;
+      }
+      acceptedResponse = resp;
+      return true;
+    },
+  });
+
+  expect(acceptedResponse).toBeDefined();
+  expect(response).toBe(acceptedResponse);
+});
+
+test('runQuery does not resolve with a response rejected by the predicate', async ({
+  explorePage,
+  readProvisionedDataSource,
+}) => {
+  const ds = await readProvisionedDataSource({ fileName: 'testdatasource.yaml' });
+  await explorePage.datasource.set(ds.name);
+  const editorRow = await explorePage.getQueryEditorRow('A');
+  await editorRow.getByRole('textbox', { name: 'Query Text' }).fill('query');
+
+  await expect(explorePage.runQuery({ waitForResponsePredicateCallback: () => false, timeout: 5000 })).rejects.toThrow(
+    'Timeout 5000ms exceeded'
+  );
 });
 
 test('waitForQueryDataResponseWithBody exposes the parsed response body', async ({
