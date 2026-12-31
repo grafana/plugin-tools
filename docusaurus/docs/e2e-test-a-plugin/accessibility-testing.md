@@ -18,7 +18,7 @@ sidebar_position: 70
 
 ## Introduction
 
-Grafana targets [WCAG 2.1 level AA](https://www.w3.org/TR/WCAG21/), and plugins are part of that experience. To help you meet the same bar, `@grafana/plugin-e2e` integrates with [axe](https://github.com/dequelabs/axe-core), an accessibility testing engine, through two APIs:
+To help you test plugins against [WCAG 2.2 level AA](https://www.w3.org/TR/WCAG22/), `@grafana/plugin-e2e` integrates with [axe](https://github.com/dequelabs/axe-core), an accessibility testing engine, through two APIs:
 
 - **`scanForA11yViolations` fixture:** Runs an axe scan against the current page and returns the raw axe results.
 - **`toHaveNoA11yViolations` matcher:** Asserts on those results, with support for thresholds and ignored rules.
@@ -99,12 +99,12 @@ const results = await scanForA11yViolations({ exclude: '[data-testid="third-part
 
 ## Use the default Grafana rules
 
-By default, a scan runs the axe rules that map to the WCAG levels Grafana targets. The package exports that tag list as `DEFAULT_A11Y_TAGS`:
+By default, a scan runs the axe rules that map to WCAG 2.2 levels A and AA. The package exports that tag list as `DEFAULT_A11Y_TAGS`:
 
 ```ts
 import { DEFAULT_A11Y_TAGS } from '@grafana/plugin-e2e';
 
-// ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+// ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 ```
 
 Rules outside these tags, such as the axe `best-practice` rules, aren't run. For the full list of rules behind each tag, refer to the [axe rule descriptions](https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md).

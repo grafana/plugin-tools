@@ -3,7 +3,7 @@ import type { AxeResults } from 'axe-core';
 
 import { PlaywrightArgs, AxeScanContext } from '../types';
 
-export const DEFAULT_A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa' /* 'best-practice' */];
+export const DEFAULT_A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // @axe-core/playwright >=4.14 ships separate types for `import` and `require`. Deriving the type from the
 // dynamic import keeps it on the same resolution as the value we assign to it.
