@@ -37,11 +37,18 @@ const BUNDLER_FILES = [
   '.config/bundler/constants.ts',
   '.config/bundler/copyFiles.ts',
   '.config/bundler/externals.ts',
+  '.config/bundler/PluginWorker.ts',
   '.config/bundler/utils.ts',
+  '.config/bundler/workerPublicPath.ts',
+  '.config/bundler/workers.ts',
+  '.config/types/plugin-worker.d.ts',
+  '.config/jest/mocks/plugin-worker.ts',
 ];
 
 const WEBPACK_CONFIG_PATH = '.config/webpack/webpack.config.ts';
 const RSPACK_CONFIG_PATH = '.config/rspack/rspack.config.ts';
+const JEST_CONFIG_PATH = '.config/jest.config.js';
+const WORKER_JEST_MAPPING = `'^@grafana/plugin-worker$': '<rootDir>/.config/jest/mocks/plugin-worker.ts',`;
 
 // every file create-plugin has scaffolded into .config/webpack over time. anything else in there
 // was added by the plugin author, so it is kept and reported instead of deleted
@@ -79,6 +86,7 @@ export default function rspack(context: Context): Context {
   renderTemplateFiles(context, DOC_FILES, false);
   replaceExperimentalRspackFlag(context, { enable: true });
 
+  followUps.push(...addWorkerJestMapping(context));
   followUps.push(...addRootRspackConfigStub(context));
   followUps.push(...updatePackageJson(context));
   followUps.push(...raiseGrafanaDependency(context));
@@ -86,6 +94,25 @@ export default function rspack(context: Context): Context {
   reportFollowUps(context, followUps);
 
   return context;
+}
+
+// '@grafana/plugin-worker' is an alias in the bundler config, so Jest needs to know it too
+function addWorkerJestMapping(context: Context): string[] {
+  const jestConfig = context.getFile(JEST_CONFIG_PATH);
+  if (!jestConfig || jestConfig.includes('@grafana/plugin-worker')) {
+    return [];
+  }
+
+  const updated = jestConfig.replace(/moduleNameMapper:\s*\{/, (match) => `${match}\n    ${WORKER_JEST_MAPPING}`);
+  if (updated === jestConfig) {
+    return [
+      `Could not find moduleNameMapper in ${JEST_CONFIG_PATH}. To test code that uses PluginWorker, add this to it:`,
+      `  ${WORKER_JEST_MAPPING}`,
+    ];
+  }
+
+  context.updateFile(JEST_CONFIG_PATH, updated);
+  return [];
 }
 
 function deleteRetiredRspackFiles(context: Context): void {
@@ -337,6 +364,7 @@ export const RSPACK_DEV_DEPENDENCIES = [
   '@rspack/core',
   '@types/ws',
   'diagnostics-webpack-plugin',
+  'imports-loader',
   'rspack-merge',
   'rspack-plugin-virtual-module',
   'ts-checker-rspack-plugin',
@@ -351,7 +379,6 @@ export const WEBPACK_ONLY_DEV_DEPENDENCIES = [
   'css-loader',
   'eslint-webpack-plugin',
   'fork-ts-checker-webpack-plugin',
-  'imports-loader',
   'style-loader',
   'swc-loader',
   'terser-webpack-plugin',

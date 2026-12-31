@@ -19,7 +19,7 @@ import VirtualModulesPlugin from 'webpack-virtual-modules';
 import { BuildModeWebpackPlugin } from './BuildModeWebpackPlugin.ts';
 import { DIST_DIR, SOURCE_DIR } from '../bundler/constants.ts';
 import { getCPConfigVersion, getEntries, getPackageJson, getPluginJson, hasReadme, isWSL } from '../bundler/utils.ts';
-import { externals } from '../bundler/externals.ts';
+import { externalsOutsideWorkers, isLazyChunk, WORKER_LAYER } from '../bundler/workers.ts';
 import { copyFilePatterns } from '../bundler/copyFiles.ts';
 
 const pluginJson = getPluginJson();
@@ -56,18 +56,31 @@ const config = async (env: Env): Promise<Configuration> => {
 
     devtool: env.production ? 'source-map' : 'eval-source-map',
 
-    entry: await getEntries(),
+    // Only plugin entries are AMD modules. A library set in output would also wrap workers, which have no define()
+    entry: Object.fromEntries(
+      Object.entries(await getEntries()).map(([name, entryPath]) => [
+        name,
+        { import: entryPath, library: { type: 'amd' } },
+      ])
+    ),
 
-    externals,
+    externals: externalsOutsideWorkers,
+    externalsType: 'amd',
 
     // Support WebAssembly according to latest spec - makes WebAssembly module async
     experiments: {
       asyncWebAssembly: true,
+      layers: true,
     },
 
     mode: env.production ? 'production' : 'development',
 
     module: {
+      parser: {
+        javascript: {
+          worker: ['PluginWorker from @grafana/plugin-worker', '...'],
+        },
+      },
       rules: [
         // This must come first in the rules array otherwise it breaks sourcemaps.
         {
@@ -77,6 +90,22 @@ const config = async (env: Env): Promise<Configuration> => {
               loader: 'imports-loader',
               options: {
                 imports: `side-effects grafana-public-path`,
+              },
+            },
+          ],
+        },
+        // Workers get their own layer so everything they import is bundled
+        {
+          dependency: 'worker',
+          layer: WORKER_LAYER,
+          use: [
+            {
+              loader: 'imports-loader',
+              options: {
+                imports: {
+                  syntax: 'side-effects',
+                  moduleName: path.resolve(process.cwd(), '.config', 'bundler', 'workerPublicPath.ts'),
+                },
               },
             },
           ],
@@ -128,6 +157,9 @@ const config = async (env: Env): Promise<Configuration> => {
 
     optimization: {
       minimize: Boolean(env.production),
+      splitChunks: {
+        chunks: isLazyChunk,
+      },
       minimizer: [
         new TerserPlugin({
           // Emit a single LICENSE.txt file for all comments.
@@ -153,9 +185,6 @@ const config = async (env: Env): Promise<Configuration> => {
       },
       filename: '[name].js',
       chunkFilename: env.production ? '[name].js?_cache=[contenthash]' : '[name].js',
-      library: {
-        type: 'amd',
-      },
       path: path.resolve(process.cwd(), DIST_DIR),
       publicPath: `public/plugins/${pluginJson.id}/`,
       uniqueName: pluginJson.id,
@@ -216,6 +245,9 @@ const config = async (env: Env): Promise<Configuration> => {
     ],
 
     resolve: {
+      alias: {
+        '@grafana/plugin-worker': path.resolve(process.cwd(), '.config', 'bundler', 'PluginWorker.ts'),
+      },
       extensions: ['.js', '.jsx', '.ts', '.tsx'],
       // handle resolving "rootDir" paths
       modules: [path.resolve(process.cwd(), 'src'), 'node_modules'],

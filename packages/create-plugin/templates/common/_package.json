@@ -45,8 +45,8 @@
     "eslint-plugin-react": "^7.37.0",
     "eslint-plugin-react-hooks": "^7.1.0",{{#unless useRspack}}
     "fork-ts-checker-webpack-plugin": "^9.1.0",{{/unless}}
-    "identity-obj-proxy": "^3.0.0",{{#unless useRspack}}
-    "imports-loader": "^5.0.0",{{/unless}}
+    "identity-obj-proxy": "^3.0.0",
+    "imports-loader": "^5.0.0",
     "intersection-observer": "^0.12.2",
     "jest": "^30.5.0",
     "jest-canvas-mock": "^2.5.2",
