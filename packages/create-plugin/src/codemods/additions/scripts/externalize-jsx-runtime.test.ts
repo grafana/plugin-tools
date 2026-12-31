@@ -14,7 +14,8 @@ vi.mock(import('../../utils.js'), async (importOriginal) => {
   // Disk I/O is slow so render template once and return in mocked renderTemplate function.
   const externalsTemplatePath = new URL('../../../../templates/common/.config/bundler/externals.ts', import.meta.url)
     .pathname;
-  const renderedExternalsTemplate = originalModule.renderTemplate(externalsTemplatePath, true);
+  const { getTemplateData } = await import('../../../utils/utils.templates.js');
+  const renderedExternalsTemplate = originalModule.renderTemplate(externalsTemplatePath, true, getTemplateData());
   return {
     ...originalModule,
     renderTemplate: () => renderedExternalsTemplate,

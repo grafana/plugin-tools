@@ -62,7 +62,7 @@ export async function runAgenticStep(options: AgenticStepOptions): Promise<Agent
   ensureRunDir(runDir);
   const handoffPath = getHandoffPath(runDir, addition.name);
 
-  const { packageManagerName, packageManagerVersion } = getPackageManagerWithFallback();
+  const { packageManagerName, packageManagerVersion } = getPackageManagerWithFallback(basePath);
   const systemPrompt = buildSystemPrompt({
     workspaceRoot: basePath,
     packageManagerName,

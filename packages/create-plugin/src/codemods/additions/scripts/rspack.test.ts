@@ -43,7 +43,7 @@ vi.mock(import('../../utils.js'), async (importOriginal) => {
   // All other templates just need a non-empty stub.
   return {
     ...originalModule,
-    renderTemplate: (path: string, includeWarning?: boolean, data?: Record<string, unknown>) => {
+    renderTemplate: (path: string, includeWarning: boolean | undefined, data: Record<string, unknown>) => {
       if (path.includes('.config/bundler/externals.ts')) {
         return originalModule.renderTemplate(path, includeWarning, data);
       }
