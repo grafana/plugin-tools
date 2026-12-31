@@ -2,7 +2,7 @@ import React, { ChangeEvent, useState } from 'react';
 import { lastValueFrom } from 'rxjs';
 import { css } from '@emotion/css';
 import { AppPluginMeta, GrafanaTheme2, PluginConfigPageProps, PluginMeta } from '@grafana/data';
-import { getBackendSrv } from '@grafana/runtime';
+import { getBackendSrv, isFetchError } from '@grafana/runtime';
 import { Button, Field, FieldSet, Input, SecretInput, useStyles2 } from '@grafana/ui';
 import { testIds } from '../testIds';
 
@@ -129,7 +129,7 @@ const updatePluginAndReload = async (pluginId: string, data: Partial<PluginMeta<
     // This is not ideal, however unfortunately currently there is no supported way for updating the plugin state.
     window.location.reload();
   } catch (e) {
-    console.error('Error while updating the plugin', e);
+    console.error('Error while updating the plugin', isFetchError(e) ? e.status : e);
   }
 };
 
