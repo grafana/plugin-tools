@@ -32,7 +32,12 @@ Replace this brief with one H2 per category that has real failures, in this orde
 
 Add an H2 if the backend classifies its errors, or for another feature with real failures, such as ad hoc filters.
 
-Open each H2 with one sentence on when its errors occur. Add an H3 per symptom, named after the error message in quotes, such as `### "Password authentication failed"`, then **Symptoms:** and a **Possible causes and solutions:** table, or a numbered **Solutions:** list for a single cause.
+Open each H2 with one sentence on when its errors occur. Add one H3 per error message, named after the message in quotes as the API returns it:
+
+- For connection and authentication errors, {{#if hasBackend}}use the `message` from the health check API (`GET /api/datasources/uid/<uid>/health`, from `CheckHealth` in the backend){{else}}use the message `testDatasource` in the frontend returns{{/if}}.
+- For query errors, {{#if hasBackend}}use `results.<refId>.error` from `/api/ds/query`{{else}}use the error the frontend `query()` method throws{{/if}}.
+
+Replace each changing part with `...`, such as `### "Error retrieving data: ..."`. Under **Symptoms:**, say when the UI wraps or changes the message. Then add a **Possible causes and solutions:** table, or a numbered **Solutions:** list for a single cause. For a real failure with no message, such as a slow dashboard or a query that returns no data, name the H3 after what users see, without quotes.
 -->
 
 ## Get more detail about an error

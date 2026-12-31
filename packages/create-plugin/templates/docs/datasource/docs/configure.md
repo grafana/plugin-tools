@@ -78,7 +78,7 @@ Keep this section only if the backend supports the secure SOCKS proxy (look for 
 Click **Save & test** to verify the connection.
 
 <!-- section-brief
-Fill this in: Give the message the reader sees when the connection works and the most common failure messages, each with what it means. Take the messages from the health check in source (`CheckHealth` in the backend, or `testDatasource` in the frontend). Link failures to [troubleshooting](./troubleshooting.md) with a relative link.
+Fill this in: Give the message the reader sees when the connection works and the most common failure messages, each with what it means. Quote each message as the health check returns it. {{#if hasBackend}}That's the `message` field of `GET /api/datasources/uid/<uid>/health`, from `CheckHealth` in the backend.{{else}}That's the message `testDatasource` in the frontend returns.{{/if}} Say when **Save & test** shows the message differently, such as with a prefix or inside a longer alert. Replace each changing part of a message with `...`, such as `"Error retrieving data: ..."`. Use the same quoted text as the matching H3 in [troubleshooting](./troubleshooting.md), so the message reads the same on both pages. Link failures to troubleshooting with a relative link and no `#anchor`.
 -->
 
 ## Provision the data source

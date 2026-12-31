@@ -728,6 +728,18 @@ describe('docs codemod', () => {
       expect(context.doesFileExist('docs/README.md')).toBe(true);
     });
 
+    it('asks panel troubleshooting.md for categories and one H3 per message the panel renders itself', () => {
+      const context = makeContext();
+      docs(context, { docsPath: 'docs' });
+      const content = context.getFile('docs/troubleshooting.md') ?? '';
+      expect(content).toContain('`## Data errors`');
+      expect(content).toContain('Add an H3 per message the panel renders itself');
+      expect(content).toContain('`## Panel shows No data`');
+      expect(content).not.toContain('one H2 per real failure mode');
+      expect(content).not.toContain('{{');
+      expect(content).not.toMatch(/\n\n\n/);
+    });
+
     it('uses the expected H2s in each panel file', () => {
       const context = makeContext();
       docs(context, { docsPath: 'docs' });
@@ -1019,6 +1031,39 @@ describe('docs codemod', () => {
       expect(content).toContain('Follow every example with the annotation as dashboard JSON stores it');
       expect(content).toContain('<details>\n<summary>Stored annotation JSON</summary>\n\n');
     });
+
+    it.each([true, false])(
+      'asks the configure.md connection check for health messages as the API returns them with backend %s',
+      (backend) => {
+        const context = makeContext({ ...datasource, backend });
+        docs(context, { docsPath: 'docs' });
+        const content = context.getFile('docs/configure.md') ?? '';
+        expect(content.includes('`GET /api/datasources/uid/<uid>/health`')).toBe(backend);
+        expect(content.includes('`CheckHealth` in the backend.')).toBe(backend);
+        expect(content.includes('the message `testDatasource` in the frontend returns')).toBe(!backend);
+        expect(content).toContain('Replace each changing part of a message with `...`');
+        expect(content).toContain('Say when **Save & test** shows the message differently');
+        expect(content).toContain('Use the same quoted text as the matching H3');
+        expect(content).not.toContain('{{');
+        expect(content).not.toMatch(/\n\n\n/);
+      }
+    );
+
+    it.each([true, false])(
+      'asks the troubleshooting.md for one H3 per error message as the API returns it with backend %s',
+      (backend) => {
+        const context = makeContext({ ...datasource, backend });
+        docs(context, { docsPath: 'docs' });
+        const content = context.getFile('docs/troubleshooting.md') ?? '';
+        expect(content.includes('`results.<refId>.error`')).toBe(backend);
+        expect(content.includes('`GET /api/datasources/uid/<uid>/health`')).toBe(backend);
+        expect(content.includes('the error the frontend `query()` method throws')).toBe(!backend);
+        expect(content).toContain('Add one H3 per error message');
+        expect(content).toContain('Under **Symptoms:**, say when the UI wraps or changes the message.');
+        expect(content).not.toContain('{{');
+        expect(content).not.toMatch(/\n\n\n/);
+      }
+    );
 
     it('scaffolds the pages every data source needs, and no feature pages when plugin.json declares none', () => {
       const context = makeContext(datasource);
@@ -1342,6 +1387,20 @@ describe('docs codemod', () => {
       expect(content).toContain('`secureJsonData.apiKey`');
       expect(content).toContain('Say "Secure" for each `secureJsonData` key.');
     });
+
+    it.each([true, false])(
+      'asks the troubleshooting.md for one H3 per error message, with API sources only with backend %s',
+      (backend) => {
+        const context = scaffold({ ...app, backend });
+        const content = context.getFile('docs/troubleshooting.md') ?? '';
+        expect(content.includes('`GET /api/plugins/acme-test-app/health`')).toBe(backend);
+        expect(content.includes('`/api/plugins/acme-test-app/resources/`')).toBe(backend);
+        expect(content).toContain('Add one H3 per error message');
+        expect(content).toContain('Under **Symptoms:**, say when the UI wraps or changes the message.');
+        expect(content).not.toContain('{{');
+        expect(content).not.toMatch(/\n\n\n/);
+      }
+    );
 
     it.each(['Configuration', 'Configure'])('uses an app page named %s as the root configure page', (name) => {
       const includes = ['One', 'Two', 'Three', 'Four'].map((n) => page(n, `/a/%PLUGIN_ID%/${n.toLowerCase()}`));

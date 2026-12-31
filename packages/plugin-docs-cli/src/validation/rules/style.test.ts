@@ -169,6 +169,16 @@ describe('checkWritingStyle', () => {
       expect(findings[0].line).toBeGreaterThan(5);
     });
 
+    it('should not flag an ellipsis inside a quoted message', async () => {
+      const tmp = await withDoc(
+        '### "Error retrieving data: ..."\n\nSave & test shows "Failed to connect to ...: connection refused".\n\nWait for the data to load...'
+      );
+      const findings = await checkWritingStyle(input(tmp)).then((f) =>
+        f.filter((x) => x.rule === 'style-google-ellipses')
+      );
+      expect(findings.map((f) => f.line)).toEqual([10]);
+    });
+
     it('should honour a rule exception list', async () => {
       const tmp = await withDoc('Enable read-only-mode for this panel.');
       const findings = await checkWritingStyle(input(tmp));

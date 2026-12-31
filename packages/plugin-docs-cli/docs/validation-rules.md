@@ -160,7 +160,7 @@ Fix them at your own pace.
 | `style-exclamation`                | Avoid exclamation points in body text.                                                                               | Warning    | `Grafana.Exclamation`              |
 | `style-google-ampm`                | Write `AM` and `PM` in caps with a space before them.                                                                | Warning    | `Grafana.GoogleAMPM`               |
 | `style-google-date-format`         | Write dates as `July 31, 2016` rather than a numeric format.                                                         | Warning    | `Grafana.GoogleDateFormat`         |
-| `style-google-ellipses`            | Avoid ellipses in prose.                                                                                             | Warning    | `Grafana.GoogleEllipses`           |
+| `style-google-ellipses`            | Avoid ellipses in prose. One inside a double-quoted message, such as `"Error retrieving data: ..."`, is fine.        | Warning    | `Grafana.GoogleEllipses`           |
 | `style-google-em-dash`             | Write an em dash without spaces around it.                                                                           | Warning    | `Grafana.GoogleEmDash`             |
 | `style-google-en-dash`             | Use an em dash rather than an en dash (`–`).                                                                         | Warning    | `Grafana.GoogleEnDash`             |
 | `style-google-gender`              | Use a gender-neutral alternative to the constructs `he/she`, `s/he` or `(s)he`, not pronouns generally.              | Warning    | `Grafana.GoogleGender`             |

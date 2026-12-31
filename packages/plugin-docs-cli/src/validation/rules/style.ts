@@ -725,7 +725,10 @@ export const ALLOWED_RULES: Readonly<Record<string, StyleOverride>> = {
   // punctuation and mechanics
   GoogleEmDash: {},
   GoogleEnDash: {},
-  GoogleEllipses: {},
+  GoogleEllipses: {
+    // a quoted error message marks its changing parts with `...`, so only flag one outside double quotes
+    tokens: ['\\.\\.\\.(?=(?:[^"\\n]*"[^"\\n]*")*[^"\\n]*$)'],
+  },
   GooglePeriods: {},
   GoogleRanges: {},
   GoogleOptionalPlurals: {},
